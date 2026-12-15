@@ -1,10 +1,10 @@
 'use client';
 
-import type Konva from 'konva';
+import Konva from 'konva';
 import React from 'react';
-import { Group, Label, Layer, Line, Rect, Tag, Text } from 'react-konva';
+import { Group, Layer, Rect, Text } from 'react-konva';
 import CardNode from '../../canvas/CardNode';
-import { PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300, WHITE } from '../../color';
+import { PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300 } from '../../color';
 import { readDuration } from '../../ui/motion';
 import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
 import { selectedLast, type CanvasProps } from '../types';
@@ -137,30 +137,33 @@ function handleSizes() {
     delay: readDuration('--tb-handle-hover-delay'),
   };
 }
-// Its glow and its grip, a pill holding three dots, chosen by eye (see Exceptions)
+// Its glow, chosen by eye (see Exceptions)
 const EDGE_GLOW = 8;
 const EDGE_GLOW_OPACITY = 0.6;
-const GRIP = { width: 10, height: 32, dot: 2, dotWidth: 4 };
-// The lines marking the other widths while it's dragged: dashed, faint white, 1px
-const STOP_DASH = [4, 4];
-const STOP_OPACITY = 0.35;
-const STOP_LINE = 1;
-// The name beside it while it's dragged ("Label Width: Wide"): 12px (text-caption) at
-// 500 weight, in a popup box (1px line, radius-small corners) 4px inside, 8px past the grip
+// The ticks at the board's top and foot marking each width while it's dragged: 8px
+// (space-3) long, the line's width, the width in use lit and the others faint
+const TICK_LENGTH = 8;
+const TICK_FAINT = 0.45;
+// The name beside it while it's dragged ("Medium"), as the sidebar handle's readout shows
+// its width: 12px (text-caption, its 16px line) in a popup box (1px line, radius-small
+// corners, the popup shadow) 4px by 8px inside, 8px past the line at the pointer's height
 const NAME_SIZE = 12;
-const NAME_PADDING = 4;
+const NAME_LINE_HEIGHT = 16;
+const NAME_PADDING = { x: 8, y: 4 };
 const NAME_GAP = 8;
 const NAME_LINE = 1;
 const NAME_RADIUS = 4;
+const NAME_SHADOW = { y: 8, blur: 24, opacity: 0.45 };
 
 // Dragging the labels' edge with a mouse or pen snaps it to Narrow, Medium and Wide (the
-// same Label Width as in Customize), cards making room as it goes. Hovering it (after the
-// handle's delay) lights it with the col-resize cursor; while it's dragged the other
-// widths show as dashed lines, and its name shows beside it. A pointer shortcut, in an
-// editor-only layer, so exports leave it out, and only where there's a mouse or pen
-// (any-pointer: fine), so it never takes taps on touch screens: they, keyboards and screen
-// readers use Customize's Label Width. (On a device with both, a tap on the strip lands on
-// it and does nothing.)
+// same Label Width as in Customize), cards making room as it goes. It looks and acts like
+// the sidebar's resize handle: hovering it (after the handle's delay) lights it with the
+// col-resize cursor, and while it's dragged its name shows beside the pointer. Ticks at
+// the board's top and foot mark the widths it snaps to, fading in as a drag starts and
+// out as it ends. A pointer shortcut, in an editor-only layer, so exports leave it out,
+// and only where there's a mouse or pen (any-pointer: fine), so it never takes taps on
+// touch screens: they, keyboards and screen readers use Customize's Label Width. (On a
+// device with both, a tap on the strip lands on it and does nothing.)
 function LabelEdge(props: {
   list: TierList;
   height: number;
@@ -187,9 +190,12 @@ function LabelEdgeLayer({
 }) {
   const [sizes] = React.useState(handleSizes);
   const [hovered, setHovered] = React.useState(false);
-  const [dragging, setDragging] = React.useState(false);
+  // The pointer's height on the board while dragging, where the name shows; null otherwise
+  const [dragY, setDragY] = React.useState<number | null>(null);
+  const dragging = dragY !== null;
   const hoverTimer = React.useRef<number | undefined>(undefined);
   const hitRef = React.useRef<Konva.Rect>(null);
+  const ticksRef = React.useRef<Konva.Group>(null);
   // The list as it is now, so a drag never writes back one from before an undo or an
   // import that landed meanwhile
   const listRef = React.useRef(list);
@@ -205,6 +211,27 @@ function LabelEdgeLayer({
     },
     []
   );
+  // The ticks fade in as a drag starts and out as it ends (at once under reduced motion)
+  React.useEffect(() => {
+    const ticks = ticksRef.current;
+    if (!ticks) return;
+    const opacity = dragging ? 1 : 0;
+    const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 0
+      : readDuration('--duration-fade');
+    if (!ms) {
+      ticks.opacity(opacity);
+      return;
+    }
+    const tween = new Konva.Tween({
+      node: ticks,
+      opacity,
+      duration: ms / 1000,
+      easing: Konva.Easings.EaseOut,
+    });
+    tween.play();
+    return () => tween.destroy();
+  }, [dragging]);
   const px = (n: number) => n / (scale || 1);
   const half = Math.min(px(sizes.hit / 2), CARDS_PADDING);
   const lit = hovered || dragging;
@@ -223,12 +250,16 @@ function LabelEdgeLayer({
     const layer = e.target.getLayer();
     if (!stage || !layer) return;
     window.clearTimeout(hoverTimer.current);
-    setDragging(true);
     let width = listRef.current.labelWidth;
-    const move = (evt: PointerEvent) => {
+    const pointer = (evt: PointerEvent) => {
       stage.setPointersPositions(evt);
-      const point = layer.getRelativePointerPosition();
+      return layer.getRelativePointerPosition();
+    };
+    setDragY(pointer(e.evt)?.y ?? height / 2);
+    const move = (evt: PointerEvent) => {
+      const point = pointer(evt);
       if (!point) return;
+      setDragY(point.y);
       const next = nearestLabelWidth(point.x);
       if (next === width) return;
       width = next;
@@ -242,10 +273,9 @@ function LabelEdgeLayer({
     };
     const end = (evt: PointerEvent) => {
       stop();
-      setDragging(false);
+      setDragY(null);
       // It stays lit, with the resize cursor, only while the pointer is still on the strip
-      stage.setPointersPositions(evt);
-      const point = layer.getRelativePointerPosition();
+      const point = pointer(evt);
       const over =
         point !== null && Math.abs(point.x - width) <= half && point.y >= 0 && point.y <= height;
       setHovered(over);
@@ -258,75 +288,73 @@ function LabelEdgeLayer({
   };
 
   const name = LABEL_WIDTH_NAMES[LABEL_WIDTHS.findIndex((w) => w === x)] ?? '';
+  const nameWidth = textWidth(name, font, NAME_SIZE) + NAME_PADDING.x * 2 + NAME_LINE * 2;
+  const nameHeight = NAME_LINE_HEIGHT + NAME_PADDING.y * 2 + NAME_LINE * 2;
+  // Centered on the pointer, kept on the board
+  const nameY = Math.min(
+    Math.max(dragY ?? 0, px(nameHeight / 2)),
+    Math.max(px(nameHeight / 2), height - px(nameHeight / 2))
+  );
   return (
     <Layer name="editor">
-      {dragging &&
-        LABEL_WIDTHS.filter((w) => w !== x).map((w) => (
-          <Line
-            key={w}
-            points={[w, 0, w, height]}
-            stroke={WHITE}
-            strokeWidth={px(STOP_LINE)}
-            dash={STOP_DASH.map(px)}
-            opacity={STOP_OPACITY}
-            listening={false}
-          />
-        ))}
-      {lit && (
-        <Group listening={false}>
-          <Rect
-            x={x - px(sizes.line) / 2}
-            width={px(sizes.line)}
-            height={height}
-            fill={STORM_300}
-            shadowColor={STORM_300}
-            shadowBlur={px(EDGE_GLOW)}
-            shadowOpacity={EDGE_GLOW_OPACITY}
-          />
-          <Group x={x - px(GRIP.width) / 2} y={height / 2 - px(GRIP.height) / 2}>
+      <Group ref={ticksRef} opacity={0} listening={false}>
+        {LABEL_WIDTHS.flatMap((w) =>
+          [0, height - px(TICK_LENGTH)].map((y) => (
             <Rect
-              width={px(GRIP.width)}
-              height={px(GRIP.height)}
-              cornerRadius={px(GRIP.width) / 2}
+              key={`${w}-${y}`}
+              x={w - px(sizes.line) / 2}
+              y={y}
+              width={px(sizes.line)}
+              height={px(TICK_LENGTH)}
+              cornerRadius={px(sizes.line) / 2}
               fill={STORM_300}
+              opacity={w === x ? 1 : TICK_FAINT}
             />
-            {[-1, 0, 1].map((i) => (
-              <Rect
-                key={i}
-                x={px(GRIP.width - GRIP.dotWidth) / 2}
-                y={px(GRIP.height / 2 - GRIP.dot / 2 + i * GRIP.dot * 2)}
-                width={px(GRIP.dotWidth)}
-                height={px(GRIP.dot)}
-                cornerRadius={px(GRIP.dot) / 2}
-                fill={PETREL_950}
-              />
-            ))}
-          </Group>
-        </Group>
+          ))
+        )}
+      </Group>
+      {lit && (
+        <Rect
+          x={x - px(sizes.line) / 2}
+          width={px(sizes.line)}
+          height={height}
+          fill={STORM_300}
+          shadowColor={STORM_300}
+          shadowBlur={px(EDGE_GLOW)}
+          shadowOpacity={EDGE_GLOW_OPACITY}
+          listening={false}
+        />
       )}
       {dragging && (
-        <Label
-          x={x + px(GRIP.width / 2 + NAME_GAP)}
-          // Centered on the grip: its text's line (lineHeight 1) and the padding around it
-          y={height / 2 - px(NAME_SIZE / 2 + NAME_PADDING)}
+        <Group
+          x={x + px(sizes.line / 2 + NAME_GAP)}
+          y={nameY - px(nameHeight / 2)}
           listening={false}
         >
-          <Tag
+          <Rect
+            x={px(NAME_LINE / 2)}
+            y={px(NAME_LINE / 2)}
+            width={px(nameWidth - NAME_LINE)}
+            height={px(nameHeight - NAME_LINE)}
             fill={PETREL_850}
             stroke={PETREL_700}
             strokeWidth={px(NAME_LINE)}
             cornerRadius={px(NAME_RADIUS)}
+            shadowColor={PETREL_950}
+            shadowOffsetY={px(NAME_SHADOW.y)}
+            shadowBlur={px(NAME_SHADOW.blur)}
+            shadowOpacity={NAME_SHADOW.opacity}
           />
           <Text
-            text={`Label Width: ${name}`}
+            x={px(NAME_LINE + NAME_PADDING.x)}
+            y={px(NAME_LINE + NAME_PADDING.y)}
+            text={name}
             fontFamily={font}
-            fontStyle="500"
             fontSize={px(NAME_SIZE)}
-            lineHeight={1}
+            lineHeight={NAME_LINE_HEIGHT / NAME_SIZE}
             fill={PETREL_100}
-            padding={px(NAME_PADDING)}
           />
-        </Label>
+        </Group>
       )}
       <Rect
         ref={hitRef}
@@ -349,6 +377,14 @@ function LabelEdgeLayer({
       />
     </Layer>
   );
+}
+
+// A line of text's width in on-screen pixels, at `size`px in `fontFamily`
+function textWidth(text: string, fontFamily: string, size: number) {
+  measureContext ??= document.createElement('canvas').getContext('2d');
+  if (!measureContext) return 0;
+  measureContext.font = `${size}px ${fontFamily}`;
+  return measureContext.measureText(text).width;
 }
 
 const LABEL_PADDING = 6;
