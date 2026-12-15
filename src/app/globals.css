@@ -548,7 +548,6 @@ textarea.tierbinder-field {
   padding: var(--spacing-2) var(--spacing-3);
   color: var(--tb-text);
   font-size: var(--text-caption);
-  line-height: var(--text-caption--line-height);
   font-weight: 500;
   pointer-events: none;
   transform-origin: center top;

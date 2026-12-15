@@ -96,20 +96,6 @@
   }
 }
 
-/* From the keyboard (Ctrl+\, or Enter on its buttons: data-input on <html>,
-   ui/modality.ts) it goes and comes back at once, as under reduced motion: a shortcut
-   that animates feels slow */
-:root[data-input='key'] {
-  & .sideColumn,
-  & .sideColumnHidden {
-    transition: none;
-  }
-
-  & .showSidebar {
-    animation-delay: 0s;
-  }
-}
-
 /* While the sidebar is hidden: the light binder mark where the top bar's logo was (the
    same box: as tall as the top bar, 16px in; the light logo cut to its mark), under the
    top bar as it slides away with the colored logo. It fades in once the slide is over
@@ -415,6 +401,20 @@
   z-index: 10;
   margin: 0;
   animation: view-fade var(--duration-fade) ease-out var(--duration-move) both;
+}
+
+/* From the keyboard (Ctrl+\, or Enter on its buttons: data-input on <html>,
+   ui/modality.ts) it goes and comes back at once, as under reduced motion: a shortcut
+   that animates feels slow */
+:root[data-input='key'] {
+  & .sideColumn,
+  & .sideColumnHidden {
+    transition: none;
+  }
+
+  & .showSidebar {
+    animation-delay: 0s;
+  }
 }
 
 /* Below the board on narrow screens (the column's header stays first); beside it, under
