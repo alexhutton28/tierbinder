@@ -1,0 +1,8 @@
+# Launch
+
+Part of TierBinder's notes, indexed in `CLAUDE.md`. Keep them matching the code in the same PR that changes it.
+
+- **Where it lives and whether it's listed** is in `site.ts`: `SITE_URL` (the address links and the share card point at, `metadataBase` in `layout.tsx`) and `LAUNCHED`. While `LAUNCHED` is false every page has `<meta name="robots" content="noindex, nofollow">` and the sitemap is empty. `INDEXED` is `LAUNCHED` on production only (`VERCEL_ENV`), so preview deployments never get listed.
+- **`robots.txt` never blocks pages** (`robots.ts`: everything but `/api/`). Link previews obey it (X's bot does), so blocking crawlers there would blank the card on every shared link; keeping pages out of search is the meta tag's job. Once indexed, it names the sitemap.
+- **The share card** (Open Graph and X's `summary_large_image`) is the title, `SITE_DESCRIPTION`, and `opengraph-image.tsx`: a 1200 × 630 PNG drawn at build time with `next/og` (the logo on Storm 400 over a sketch of a tier list on Petrel 900, in the bundled Geist font). It's a stand-in until the logo is chosen (#82). Share links (`#board=…`) show the same card: the fragment never reaches the server, so the card can't show the shared board.
+- **Moving to the real domain** (#24): add the domain in Vercel, set `SITE_URL` to it and `LAUNCHED` to true in one PR, and redirect `tierbinder.big-a.fun` to it in Vercel (a permanent redirect keeps old share links working, since the fragment survives redirects). Saved boards live in each domain's `localStorage` and don't move: boards made on the old address stay there. Then check a link's card with each site's preview tool and submit the sitemap in Google Search Console.

@@ -3,6 +3,7 @@ import { Figtree, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 import Measure from './Measure';
+import { INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site';
 
 // Tier labels: Inter Black
 const inter = Inter({
@@ -17,11 +18,23 @@ const figtree = Figtree({
   subsets: ['latin'],
 });
 
-// Kept out of search results until the tool has its real domain
+// The page's title and description, and its card where a link to it is shared (the image
+// is opengraph-image.tsx). Kept out of search results until the real domain (site.ts).
 export const metadata: Metadata = {
-  title: 'TierBinder',
-  description: 'Make TCG tier lists and graphics.',
-  robots: { index: false, follow: false },
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: 'summary_large_image', title: SITE_NAME, description: SITE_DESCRIPTION },
+  robots: INDEXED ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 // Lets the page draw under the iOS status bar. Browser bar color matches the top bar.
