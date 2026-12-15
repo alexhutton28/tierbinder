@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Frame, FrameMessage } from './Loader';
+import { Frame, FrameMessage } from './Frame';
 import Button from './ui/Button';
 
 const STORAGE_KEY = 'tierbinder-doc';
@@ -12,7 +12,7 @@ const BACKUP_KEY = 'tierbinder-doc-backup';
 // again; if the saved board is what breaks it, every reload would break again, so Start a
 // New Board sets the saved document aside under BACKUP_KEY (see docs/notes/saving.md) and
 // reloads with a new one.
-export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
+export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -20,10 +20,12 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
   const startNew = () => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved !== null) {
+      // A backup already there is kept: after one new board, the saved document is that
+      // new board, and backing it up again would replace the board that broke
+      if (saved !== null && localStorage.getItem(BACKUP_KEY) === null) {
         localStorage.setItem(BACKUP_KEY, saved);
-        localStorage.removeItem(STORAGE_KEY);
       }
+      localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Storage blocked: the page couldn't have read a board either, so reloading is enough
     }
@@ -33,14 +35,15 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
   return (
     <Frame>
       <FrameMessage
-        role="alert"
+        alert
         title="Something Went Wrong"
         actions={
           <>
             <Button size="large" onClick={startNew}>
               Start a New Board
             </Button>
-            <Button size="large" variant="primary" onClick={reset}>
+            {/* Focused, since the editor that had focus is gone */}
+            <Button size="large" variant="primary" onClick={() => retry()} autoFocus>
               Try Again
             </Button>
           </>

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Frame, FrameMessage } from './Loader';
+import { Frame, FrameMessage } from './Frame';
 import buttonStyles from './ui/Button.module.css';
 
 // Any address but the editor's: the frame with a way back to it
