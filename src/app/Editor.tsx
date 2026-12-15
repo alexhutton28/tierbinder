@@ -154,6 +154,13 @@ const TRAY_MENU = 'tray';
 // inside the board's right edge
 const MENU_WIDTH = 160;
 
+// The card tray's width in design pixels beside the sidebar: the workspace's width (`room`,
+// screen pixels) at the board's `scale`, never narrower than the board nor wider than a
+// 16:9 board's (TRAY_WIDTH)
+function wideTrayWidth(width: number, scale: number, room: number) {
+  return Math.max(width, Math.min(TRAY_WIDTH, scale > 0 ? room / scale : TRAY_WIDTH));
+}
+
 // Under b8 the board and the card tray stay on screen above the sidebar, which scrolls on
 // its own: they take at most this share of the page's height (top bar included), leaving
 // the rest to the sidebar, so a tall shape (9:16) or a landscape phone still has room for it
@@ -845,9 +852,10 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [trayFlyoutClosing]);
   const trayFlyoutRowRef = React.useRef<HTMLButtonElement>(null);
-  // It opens to the row's right, or its left when that wouldn't fit in the window, EDGE in
-  // (measured from layout sizes, from the board's box, since the menu opens stretching from
-  // a scale; the flyout's own offset includes its gap).
+  // It opens to the row's right, or its left when that wouldn't fit, EDGE inside the
+  // workspace (which scrolls, so it cuts off anything past its edges, and ends before the
+  // window does) and the window (measured from layout sizes, from the board's box, since the
+  // menu opens stretching from a scale; the flyout's own offset includes its gap).
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     const row = trayFlyoutRowRef.current;
@@ -861,7 +869,10 @@ export default function Editor() {
       row.offsetLeft +
       flyout.offsetLeft +
       flyout.offsetWidth;
-    if (right > window.innerWidth - EDGE) flyout.dataset.side = 'left';
+    const room = workspaceRef.current?.getBoundingClientRect();
+    const maxRight = Math.min(window.innerWidth, room?.right ?? Infinity) - EDGE;
+    const maxBottom = Math.min(window.innerHeight, room?.bottom ?? Infinity) - EDGE;
+    if (right > maxRight) flyout.dataset.side = 'left';
     // Presentation mode's Add to flyout is a list of every place, from a row that isn't the
     // menu's last: it moves up to end EDGE above the window's foot when it would pass it,
     // as the result menu's does
@@ -872,7 +883,7 @@ export default function Editor() {
       row.offsetTop +
       flyout.offsetTop +
       flyout.offsetHeight;
-    const over = bottom - (window.innerHeight - EDGE);
+    const over = bottom - maxBottom;
     if (over > 0) flyout.style.translate = `0 ${-over}px`;
   }, [trayFlyout]);
   // A menu that would run past the window's foot moves up just enough to end EDGE above it
@@ -1275,12 +1286,16 @@ export default function Editor() {
     () => readDuration('--duration-fade') / (readDuration('--duration-move') || 1)
   );
   const trayOpacity = Math.min(1, trayOpen / (fadeShare || 1));
-  // The tray on screen: a 16:9 board's width beside the sidebar; on phones and tablets the
+  // The tray on screen: beside the sidebar, as wide as the workspace at the board's scale,
+  // up to a 16:9 board's width (wideTrayWidth), so a narrow board fills the workspace's
+  // height rather than shrinking until a 16:9 tray fits across under it; on phones and tablets the
   // workspace's whole width at the board's scale, its one row scrolling sideways, so a
   // narrow board isn't drawn smaller to fit a wider tray under it, and the tray still spans
   // the page (the image's tray is always the board's width)
   const [trayRoom, setTrayRoom] = React.useState(0);
-  const shownTrayWidth = rowTray ? Math.max(width, scale > 0 ? trayRoom / scale : 0) : TRAY_WIDTH;
+  const shownTrayWidth = rowTray
+    ? Math.max(width, scale > 0 ? trayRoom / scale : 0)
+    : wideTrayWidth(width, scale, trayRoom);
   const stageWidth = width + (Math.max(shownTrayWidth, width) - width) * trayOpen;
   const boardLeft = (stageWidth - width) / 2;
   // The tray's left edge from the board's: centered on the stage, also while the stage
@@ -1950,11 +1965,26 @@ export default function Editor() {
       const tray = TRAY_GAP * trayOpen;
       const designHeight = BOARD_HEIGHT + shownTrayHeight;
       // (with the one-row tray it takes whatever width the board leaves, so only the board's
-      // counts)
-      const next = Math.min(
-        room / (rowTray ? width : stageWidth),
-        (height - around - tray) / designHeight
-      );
+      // counts; so does it beside the sidebar, where the tray takes the workspace's width at
+      // the board's scale, up to TRAY_WIDTH: the largest scale whose board and tray, laid
+      // out at that width, fit the height. A larger scale leaves the tray less width, so
+      // more rows: the fit only gets tighter, so halving finds it)
+      const fits = (s: number) => {
+        const trayWidth = wideTrayWidth(width, s, room);
+        const trayTall = trayDrawn ? trayHeight(trayCount, trayWidth) * trayOpen : 0;
+        return s * (BOARD_HEIGHT + trayTall) <= height - around - tray;
+      };
+      let next = Math.min(room / width, (height - around - tray) / designHeight);
+      if (!rowTray) {
+        let low = 0;
+        let high = room / width;
+        for (let i = 0; i < 30; i++) {
+          const mid = (low + high) / 2;
+          if (fits(mid)) low = mid;
+          else high = mid;
+        }
+        next = low;
+      }
       setTrayRoom(Math.floor(room));
       // Folded on a phone, a board limited by the width leaves height under it: the tray's
       // cards fill it (at the width-limited scale, which the tray doesn't change), as wide as
@@ -1975,7 +2005,18 @@ export default function Editor() {
     return () => {
       observer.disconnect();
     };
-  }, [wide, rowTray, trayOpen, shownTrayHeight, stageWidth, width, fold, searchMode]);
+  }, [
+    wide,
+    rowTray,
+    trayOpen,
+    trayDrawn,
+    trayCount,
+    shownTrayHeight,
+    stageWidth,
+    width,
+    fold,
+    searchMode,
+  ]);
 
   // The floating logo's size: the biggest that clears the board (and its toolbar) by
   // LOGO_CLEARANCE. Measured whenever the workspace or the board changes size: as the
