@@ -431,12 +431,15 @@
 
   /* Under b8 it scrolls as one, its nav with it, so the nav moves out of the way as the
      finger does (the tab panels grow to their content there; beside the board each
-     scrolls on its own under the nav) */
-  overflow-y: auto;
+     scrolls on its own under the nav). Only up and down: touch targets that reach past
+     an edge (the thumbnail slider's end icons) would otherwise let it slide sideways. It
+     doesn't stretch past its ends either, as the page doesn't (globals.css) */
+  overflow: hidden auto;
+  overscroll-behavior: none;
 
   @variant beside {
     position: static;
-    overflow-y: visible;
+    overflow: visible;
     border-top: 0;
     border-right: var(--tb-line-width) solid var(--tb-line);
   }
@@ -1047,7 +1050,7 @@ img.poolCard:not([data-loaded]) {
    they skipped while off screen, which iOS drew late), and the credits' touch target
    doesn't hang past the foot. */
 .side[data-one-scroll] {
-  overflow-y: auto;
+  overflow: hidden auto;
 
   & [role='tabpanel'] {
     flex: 1 0 auto;
