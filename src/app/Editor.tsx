@@ -72,6 +72,7 @@ import Credits from './ui/Credits';
 import SidebarHandle from './ui/SidebarHandle';
 import styles from './Editor.module.css';
 import { FOLD_CLEARANCE, readDuration } from './ui/motion';
+import { keyed, useInputModality } from './ui/modality';
 import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
 import { titleCase, cardCount } from './text';
 
@@ -476,6 +477,7 @@ const FEATURED_POOLS: Pool[] = [
 const POOL_PREVIEW_CARDS = 6;
 
 export default function Editor() {
+  useInputModality();
   const [doc, setDoc] = React.useState<TierBinderDoc>(loadSaved);
   // The latest document, for work that finishes after an await (bulk import)
   const docRef = React.useRef(doc);
@@ -898,7 +900,7 @@ export default function Editor() {
       if (menu?.contains(document.activeElement)) board?.focus({ preventScroll: true });
     };
   }, [openMenuKey]);
-  // Removed on a timer just after its 180ms fold (globals.css) rather than on
+  // Removed on a timer just after its 150ms fold (globals.css) rather than on
   // animationend, which doesn't fire in a tab that isn't painting
   React.useEffect(() => {
     if (!menuClosing) return;
@@ -1161,10 +1163,12 @@ export default function Editor() {
   React.useEffect(() => {
     const logo = floatingLogoRef.current;
     if (!sidebarCollapsed || !logo) return;
-    // The slide's length (none under reduced motion, where the sidebar goes at once)
-    const slide = matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? 0
-      : durationOf('--duration-move');
+    // The slide's length (none under reduced motion, or from the keyboard, where the
+    // sidebar goes at once)
+    const slide =
+      matchMedia('(prefers-reduced-motion: reduce)').matches || keyed()
+        ? 0
+        : durationOf('--duration-move');
     const timer = setTimeout(() => logo.toggleAttribute('data-settled', true), slide);
     return () => {
       clearTimeout(timer);
@@ -1430,7 +1434,7 @@ export default function Editor() {
   const viewClosing = !viewing && shownView !== null;
   React.useEffect(() => {
     if (!viewClosing) return;
-    // Just after the 180ms shrink (Editor.module.css), as the card menu's timer does
+    // Just after the 150ms shrink (Editor.module.css), as the card menu's timer does
     const timer = setTimeout(() => setShownView(null), FOLD_CLEARANCE);
     return () => clearTimeout(timer);
   }, [viewClosing]);
@@ -1464,6 +1468,8 @@ export default function Editor() {
   // result's thumbnail), as a transform of the cards' place in the middle (--from),
   // measured without that transform
   const viewRef = React.useRef<HTMLDivElement>(null);
+  // The view the cards last grew in for
+  const grownView = React.useRef<typeof shownView>(null);
   const viewedPlace = placements.find((p) => p.item.id === shownView?.id);
   const viewedFrom = shownView?.from;
   React.useLayoutEffect(() => {
@@ -1484,6 +1490,16 @@ export default function Editor() {
     const dy = origin.y - (cards.offsetTop + cards.offsetHeight / 2);
     const shrink = origin.height / cards.offsetHeight;
     cards.style.setProperty('--from', `translate(${dx}px, ${dy}px) scale(${shrink})`);
+    // Opening, it starts there and the transition (Editor.module.css) grows it to the middle:
+    // put at --from with no transition, then let go. Once per view, not as the board moves.
+    if (!viewClosing && grownView.current !== shownView) {
+      grownView.current = shownView;
+      cards.style.transition = 'none';
+      cards.style.transform = 'var(--from)';
+      void cards.offsetWidth;
+      cards.style.transition = '';
+      cards.style.transform = '';
+    }
     // The card's place by value: placements are new objects every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [

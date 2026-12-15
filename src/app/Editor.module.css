@@ -96,6 +96,20 @@
   }
 }
 
+/* From the keyboard (Ctrl+\, or Enter on its buttons: data-input on <html>,
+   ui/modality.ts) it goes and comes back at once, as under reduced motion: a shortcut
+   that animates feels slow */
+:root[data-input='key'] {
+  & .sideColumn,
+  & .sideColumnHidden {
+    transition: none;
+  }
+
+  & .showSidebar {
+    animation-delay: 0s;
+  }
+}
+
 /* While the sidebar is hidden: the light binder mark where the top bar's logo was (the
    same box: as tall as the top bar, 16px in; the light logo cut to its mark), under the
    top bar as it slides away with the colored logo. It fades in once the slide is over
@@ -156,9 +170,16 @@
   /* An import's results are a line each */
   white-space: pre-line;
   pointer-events: none;
-  animation:
-    toast-in var(--duration-drop) var(--ease-spring),
-    view-fade var(--duration-fade) ease-out;
+
+  /* Transitions, so one that goes while still dropping in leaves from where it is */
+  transition:
+    transform var(--duration-drop) var(--ease-spring),
+    opacity var(--duration-fade) ease-out;
+
+  @starting-style {
+    transform: translateY(calc(-1 * var(--spacing-3)));
+    opacity: 0;
+  }
 
   /* With Undo after its words, which takes presses */
   &[data-undo] {
@@ -191,15 +212,13 @@
   }
 }
 
-@keyframes toast-in {
-  from {
-    transform: translateY(calc(-1 * var(--spacing-3)));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .toast {
-    animation: view-fade var(--duration-fade) ease-out;
+    transition: opacity var(--duration-fade) ease-out;
+
+    @starting-style {
+      transform: none;
+    }
   }
 
   .toastClosing {
@@ -563,7 +582,11 @@
   place-items: center;
   padding: var(--spacing-5);
   background: var(--tb-view-backdrop);
-  animation: view-fade var(--duration-fade) ease-out;
+  transition: opacity var(--duration-fade) ease-out;
+
+  @starting-style {
+    opacity: 0;
+  }
 }
 
 /* A long press on a card opens its menu (CardNode.tsx), not iOS's own callout */
@@ -585,17 +608,29 @@
 
 .viewerClosing {
   pointer-events: none;
-  animation: view-fade var(--duration-fold) ease-in reverse forwards;
+  opacity: 0;
+  transition: opacity var(--duration-fold) var(--ease-fold);
 }
 
+/* Transitions, so closing it while it's still growing shrinks it back from where it is.
+   It starts at --from, put there by Editor.tsx once it's measured (which @starting-style
+   can't wait for). */
 .viewCards {
   display: flex;
   gap: var(--spacing-4);
-  animation: view-grow var(--duration-move) var(--ease-spring);
+  transition: transform var(--duration-move) var(--ease-spring);
 }
 
 .viewerClosing .viewCards {
-  animation: view-shrink var(--duration-fold) var(--ease-fold) forwards;
+  transform: var(--from);
+  transition: transform var(--duration-fold) var(--ease-fold);
+}
+
+/* A plain fade in (the show-sidebar button, the floating logo, the shared board dialog) */
+@keyframes view-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .viewCard {
@@ -608,28 +643,11 @@
   box-shadow: var(--tb-popup-shadow);
 }
 
-@keyframes view-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes view-grow {
-  from {
-    transform: var(--from);
-  }
-}
-
-@keyframes view-shrink {
-  to {
-    transform: var(--from);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .viewCards,
   .viewerClosing .viewCards {
-    animation: none;
+    transform: none;
+    transition: none;
   }
 
   .clearSearch,
