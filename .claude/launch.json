@@ -4,25 +4,8 @@
     {
       "name": "tierbinder-dev",
       "runtimeExecutable": "/usr/local/bin/npm",
-      "runtimeArgs": [
-        "run",
-        "dev"
-      ],
+      "runtimeArgs": ["run", "dev"],
       "port": 3000
-    },
-    {
-      "name": "tierbinder-motion",
-      "runtimeExecutable": "/usr/local/bin/npm",
-      "runtimeArgs": [
-        "--prefix",
-        "/Users/alexhutton/Developer/tierbinder-motion",
-        "run",
-        "dev",
-        "--",
-        "-p",
-        "3001"
-      ],
-      "port": 3001
     }
   ]
 }

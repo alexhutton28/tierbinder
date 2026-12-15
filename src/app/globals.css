@@ -159,6 +159,9 @@ body {
   /* Chosen by eye (see Exceptions) */
   --tb-sidebar-min: 250px;
 
+  /* A tooltip's widest, so a long one (every ticked set) wraps into a few lines */
+  --tb-tooltip-max: 40ch;
+
   /* The workspace never gets narrower than this, which caps the sidebar: the main area
      keeps its space, as in most editors with resizable panels */
   --tb-workspace-min: var(--breakpoint-b5);
@@ -472,71 +475,115 @@ textarea.tierbinder-field {
   border-color: var(--color-storm-600);
 }
 
-/* Card menu and dropdowns (ui/Dropdown.tsx): stretches out from its edge
-   on a spring that goes 1.5% past (chosen from a demo of four openings and three bounce
-   amounts, then eased down from 3% after seeing it live), fading in over the first
-   120ms. Closing folds it back in (picked from a demo of three closings). --ease-spring
-   is a damped spring (damping ratio 0.801) sampled into linear(), which settles by the
-   end; it and the durations are in design/hutton-design-system.md. */
+/* Card menu and dropdowns (ui/Dropdown.tsx): stretches out from its edge on a spring that
+   goes 1.5% past (chosen from a demo of four openings and three bounce amounts, then eased
+   down from 3% after seeing it live), fading in over the first 120ms, over duration-menu,
+   or duration-dropdown for dropdowns, which people open all the time. Closing folds it
+   back to its edge on ease-fold (an ease-out: fast at once, so it feels instant), fading
+   with it. --ease-spring is a damped spring (damping ratio 0.801) sampled into linear(),
+   which settles by the end; it and the durations are in design/hutton-design-system.md.
+   Transitions, not keyframes, so a menu closed while still opening folds back from where
+   it is instead of jumping open first; @starting-style is where it opens from. Opened or
+   closed from the keyboard (data-input on <html>, ui/modality.ts), it shows and goes at
+   once: motion would only make the shortcut feel slow. */
 .tierbinder-menu {
   --menu-folded: scaleX(0.2);
-  --menu-open: var(--duration-move);
+  --menu-open: var(--duration-menu);
 
   transform-origin: left center;
-  animation:
-    tierbinder-menu-stretch var(--menu-open) var(--ease-spring),
-    tierbinder-menu-fade var(--duration-fade) ease-out;
+  transition:
+    transform var(--menu-open) var(--ease-spring),
+    opacity var(--duration-fade) ease-out;
+
+  @starting-style {
+    transform: var(--menu-folded);
+    opacity: 0;
+  }
 }
 
 /* Dropdowns open below their button, so they stretch and fold from the top edge */
 .tierbinder-menu.dropdown {
   --menu-folded: scaleY(0.2);
-  --menu-open: var(--duration-drop);
+  --menu-open: var(--duration-dropdown);
 
   transform-origin: center top;
 }
 
-/* Closing folds it back to its edge, speeding up, and fades over the last 60% */
 .tierbinder-menu.closing {
-  animation:
-    tierbinder-menu-fold var(--duration-fold) var(--ease-fold) forwards,
-    tierbinder-menu-fold-fade var(--duration-fold) linear forwards;
+  transform: var(--menu-folded);
+  opacity: 0;
+  transition:
+    transform var(--duration-fold) var(--ease-fold),
+    opacity var(--duration-fold) var(--ease-fold);
 }
 
-@keyframes tierbinder-menu-stretch {
-  from {
-    transform: var(--menu-folded);
+:root[data-input='key'] .tierbinder-menu {
+  transition: none;
+}
+
+/* (visibility, so it's gone at once rather than waiting out its timer) */
+:root[data-input='key'] .tierbinder-menu.closing {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tierbinder-menu,
+  .tierbinder-menu.closing {
+    transform: none;
+  }
+
+  .tierbinder-menu {
+    transition: opacity var(--duration-fade) ease-out;
+
+    @starting-style {
+      transform: none;
+    }
+  }
+
+  .tierbinder-menu.closing {
+    transition: opacity var(--duration-fold-fade) ease-out;
   }
 }
 
-@keyframes tierbinder-menu-fold {
-  to {
-    transform: var(--menu-folded);
-  }
-}
+/* Tooltips (ui/tooltip.ts): a small popup under (or above) what's pointed at, in the
+   popups' colors, caption-sized. The first fades in growing from 97% toward its element
+   over duration-fade; the next ones, shown while one is up or just was, show at once
+   (data-instant). Never from nothing: scale(0) reads as spawning, not appearing. */
+.tierbinder-tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: min(calc(100vw - 2 * var(--spacing-3)), var(--tb-tooltip-max));
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  color: var(--tb-text);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  pointer-events: none;
+  transform-origin: center top;
+  transition:
+    opacity var(--duration-fade) ease-out,
+    transform var(--duration-fade) ease-out;
 
-@keyframes tierbinder-menu-fade {
-  from {
+  @starting-style {
     opacity: 0;
-  }
-}
-
-@keyframes tierbinder-menu-fold-fade {
-  40% {
-    opacity: 1;
+    transform: scale(0.97);
   }
 
-  100% {
-    opacity: 0;
+  &[data-side='above'] {
+    transform-origin: center bottom;
+  }
+
+  &[data-instant] {
+    transition: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tierbinder-menu {
-    animation: tierbinder-menu-fade var(--duration-fade) ease-out;
-  }
+  .tierbinder-tooltip {
+    transition: opacity var(--duration-fade) ease-out;
 
-  .tierbinder-menu.closing {
-    animation: tierbinder-menu-fade var(--duration-fold-fade) ease-in reverse forwards;
+    @starting-style {
+      transform: none;
+    }
   }
 }

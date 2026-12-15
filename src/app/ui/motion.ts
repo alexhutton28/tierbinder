@@ -1,7 +1,7 @@
 // How long a closing popup (the card menu, dropdowns, the Sets popup, View) stays on screen:
-// just past its fold (--duration-fold, 180ms). Timed rather than waiting for animationend,
+// just past its fold (--duration-fold, 150ms). Timed rather than waiting for transitionend,
 // which doesn't fire in a tab that isn't painting.
-export const FOLD_CLEARANCE = 220;
+export const FOLD_CLEARANCE = 190;
 
 // An easing token (a cubic-bezier()) as a function of time, or null if it can't be read
 // (what uses it then finishes at once)
