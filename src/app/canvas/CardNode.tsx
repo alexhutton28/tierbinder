@@ -28,7 +28,9 @@ function coverCrop(img: HTMLImageElement) {
 // Draws a card image with the browser's best downscaling. A card's image is 600px wide and
 // the board draws it far smaller; a canvas's default smoothing ("low") shrinks it with
 // cheap filtering that leaves it smeared and jagged. Set per draw, since Konva saves and
-// restores the context around each shape and resizing a canvas resets it.
+// restores the context around each shape and resizing a canvas resets it. `_sceneFunc`
+// is Konva's own drawing for an image, not public API: check it still exists after a
+// Konva upgrade.
 function drawSmooth(context: Konva.Context, shape: Konva.Shape) {
   context.setAttr('imageSmoothingQuality', 'high');
   (shape as Konva.Image)._sceneFunc(context);
