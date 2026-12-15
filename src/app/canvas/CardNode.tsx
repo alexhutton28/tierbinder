@@ -7,6 +7,7 @@ import { loadImage, type CardFace, type CardItem } from '../cards';
 import type { Point } from '../graphics/types';
 import { readDuration } from '../ui/motion';
 import { LONG_PRESS, TOUCH_SLOP } from '../ui/pointer';
+import { useStableHandlers } from './stableHandlers';
 import { CARD_BORDER_WIDTH, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './size';
 
 // A card on the board, shared by every graphic: its image (or both halves of a split
@@ -347,6 +348,106 @@ export default function CardNode({
   };
   React.useEffect(() => () => cancelLongPress(), []);
 
+  // Given to Konva once (useStableHandlers): a re-render, as when the board rescales every
+  // frame of a slide, then doesn't make react-konva unbind and rebind every listener
+  const on = useStableHandlers({
+    // Rounded like the card images; a split card's bottom half (the middle of a card)
+    // would otherwise have square corners
+    clipFunc: (ctx: Konva.Context) =>
+      Konva.Util.drawRoundedRectPath(ctx, CARD_WIDTH, height, CARD_CORNER_RADIUS),
+    // Keeps the spot a resizing card was picked up by under the pointer
+    dragBoundFunc: function (this: Konva.Node, pos: Konva.Vector2d) {
+      const stage = this.getStage();
+      const center = stage && dragCenter(stage);
+      if (!stage || !center || !drag.current) return pos;
+      if (dragWidth) resizeTo(this, dragWidth(center));
+      return cornerAt(stage, center, drag.current.scale);
+    },
+    // A click or tap selects the card; its menu opens on a right-click (in place of the
+    // browser's) or a long press, so selecting a card to move or delete it doesn't. A press
+    // selects at once, so the card can be dragged straight away; a second click or tap on
+    // the selected card deselects it once it's over without a drag (Konva doesn't fire
+    // click or tap after one), and not the tap that ends a long press
+    onMouseDown: () => {
+      pressedSelected.current = raised;
+      if (!raised) onSelect();
+    },
+    onClick: (e: Konva.KonvaEventObject<MouseEvent>) => {
+      if (e.evt.button === 0 && pressedSelected.current) onDeselect?.();
+      pressedSelected.current = false;
+    },
+    onTap: () => {
+      if (longPressed.current) return;
+      if (raised) onDeselect?.();
+      else onSelect();
+    },
+    onPointerDown: startLongPress,
+    onContextMenu: (e: Konva.KonvaEventObject<PointerEvent>) => {
+      e.evt.preventDefault();
+      // (Android's own long press can come first: this one then doesn't open it again)
+      cancelLongPress();
+      if (longPressed.current) return;
+      onSelect();
+      openMenu(e.target.getStage());
+    },
+    // Above everything while dragging, then back in order (later cards overlap earlier)
+    onDragStart: (e: Konva.KonvaEventObject<DragEvent>) => {
+      cancelLongPress();
+      const node = e.target;
+      const stage = node.getStage();
+      const parent = node.getParent();
+      const dragGroup = stage?.findOne<Konva.Group>(DRAG_GROUP);
+      if (parent && dragGroup) {
+        home.current = { parent, zIndex: node.zIndex() };
+        const corner = node.getAbsolutePosition();
+        node.moveTo(dragGroup);
+        node.absolutePosition(corner);
+        parent.getLayer()?.batchDraw();
+      }
+      const pointer = stage?.getPointerPosition();
+      if (!dragWidth || !stage || !pointer) return;
+      const corner = node.getAbsolutePosition();
+      const stageScale = stage.scaleX();
+      drag.current = {
+        offset: {
+          x: ((corner.x - pointer.x) / stageScale + (CARD_WIDTH * scale) / 2) / scale,
+          y: ((corner.y - pointer.y) / stageScale + (height * scale) / 2) / scale,
+        },
+        scale,
+        target: scale,
+        frame: 0,
+      };
+    },
+    onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => {
+      const node = e.target;
+      const dragScale = drag.current?.scale ?? scale;
+      if (drag.current) cancelAnimationFrame(drag.current.frame);
+      drag.current = null;
+      // Back in its own layer, where it was, before its spot is read in that layer's terms
+      const back = home.current;
+      home.current = null;
+      if (back) {
+        const corner = node.getAbsolutePosition();
+        const dragLayer = node.getLayer();
+        node.moveTo(back.parent);
+        dragLayer?.batchDraw();
+        // On top again if it's raised, even if the drawing order changed during the drag
+        // (React reordering the layer while the card was out of it)
+        if (raised) node.moveToTop();
+        else node.zIndex(Math.min(back.zIndex, back.parent.children.length - 1));
+        node.absolutePosition(corner);
+      }
+      if (unmounting.current) return;
+      // Reported at its laid-out size around the dragged card's center
+      const centerX = node.x() + (CARD_WIDTH * dragScale) / 2;
+      const centerY = node.y() + (height * dragScale) / 2;
+      onDragEnd(centerX - (CARD_WIDTH * scale) / 2, centerY - (height * scale) / 2);
+      // Back to its laid-out spot and size; the new layout moves it if the drop changed it
+      node.scale({ x: scale, y: scale });
+      node.position({ x, y });
+    },
+  });
+
   return (
     <Group
       name="card"
@@ -357,103 +458,8 @@ export default function CardNode({
       visible={!hidden}
       scaleX={scale}
       scaleY={scale}
-      // Rounded like the card images; a split card's bottom half (the middle of a card)
-      // would otherwise have square corners
-      clipFunc={(ctx) =>
-        Konva.Util.drawRoundedRectPath(ctx, CARD_WIDTH, height, CARD_CORNER_RADIUS)
-      }
       draggable={draggable}
-      // Keeps the spot a resizing card was picked up by under the pointer
-      dragBoundFunc={function (this: Konva.Node, pos) {
-        const stage = this.getStage();
-        const center = stage && dragCenter(stage);
-        if (!stage || !center || !drag.current) return pos;
-        if (dragWidth) resizeTo(this, dragWidth(center));
-        return cornerAt(stage, center, drag.current.scale);
-      }}
-      // A click or tap selects the card; its menu opens on a right-click (in place of the
-      // browser's) or a long press, so selecting a card to move or delete it doesn't. A press
-      // selects at once, so the card can be dragged straight away; a second click or tap on
-      // the selected card deselects it once it's over without a drag (Konva doesn't fire
-      // click or tap after one), and not the tap that ends a long press
-      onMouseDown={() => {
-        pressedSelected.current = raised;
-        if (!raised) onSelect();
-      }}
-      onClick={(e) => {
-        if (e.evt.button === 0 && pressedSelected.current) onDeselect?.();
-        pressedSelected.current = false;
-      }}
-      onTap={() => {
-        if (longPressed.current) return;
-        if (raised) onDeselect?.();
-        else onSelect();
-      }}
-      onPointerDown={startLongPress}
-      onContextMenu={(e) => {
-        e.evt.preventDefault();
-        // (Android's own long press can come first: this one then doesn't open it again)
-        cancelLongPress();
-        if (longPressed.current) return;
-        onSelect();
-        openMenu(e.target.getStage());
-      }}
-      // Above everything while dragging, then back in order (later cards overlap earlier)
-      onDragStart={(e) => {
-        cancelLongPress();
-        const node = e.target;
-        const stage = node.getStage();
-        const parent = node.getParent();
-        const dragGroup = stage?.findOne<Konva.Group>(DRAG_GROUP);
-        if (parent && dragGroup) {
-          home.current = { parent, zIndex: node.zIndex() };
-          const corner = node.getAbsolutePosition();
-          node.moveTo(dragGroup);
-          node.absolutePosition(corner);
-          parent.getLayer()?.batchDraw();
-        }
-        const pointer = stage?.getPointerPosition();
-        if (!dragWidth || !stage || !pointer) return;
-        const corner = node.getAbsolutePosition();
-        const stageScale = stage.scaleX();
-        drag.current = {
-          offset: {
-            x: ((corner.x - pointer.x) / stageScale + (CARD_WIDTH * scale) / 2) / scale,
-            y: ((corner.y - pointer.y) / stageScale + (height * scale) / 2) / scale,
-          },
-          scale,
-          target: scale,
-          frame: 0,
-        };
-      }}
-      onDragEnd={(e) => {
-        const node = e.target;
-        const dragScale = drag.current?.scale ?? scale;
-        if (drag.current) cancelAnimationFrame(drag.current.frame);
-        drag.current = null;
-        // Back in its own layer, where it was, before its spot is read in that layer's terms
-        const back = home.current;
-        home.current = null;
-        if (back) {
-          const corner = node.getAbsolutePosition();
-          const dragLayer = node.getLayer();
-          node.moveTo(back.parent);
-          dragLayer?.batchDraw();
-          // On top again if it's raised, even if the drawing order changed during the drag
-          // (React reordering the layer while the card was out of it)
-          if (raised) node.moveToTop();
-          else node.zIndex(Math.min(back.zIndex, back.parent.children.length - 1));
-          node.absolutePosition(corner);
-        }
-        if (unmounting.current) return;
-        // Reported at its laid-out size around the dragged card's center
-        const centerX = node.x() + (CARD_WIDTH * dragScale) / 2;
-        const centerY = node.y() + (height * dragScale) / 2;
-        onDragEnd(centerX - (CARD_WIDTH * scale) / 2, centerY - (height * scale) / 2);
-        // Back to its laid-out spot and size; the new layout moves it if the drop changed it
-        node.scale({ x: scale, y: scale });
-        node.position({ x, y });
-      }}
+      {...on}
     >
       {item.split ? (
         <>
