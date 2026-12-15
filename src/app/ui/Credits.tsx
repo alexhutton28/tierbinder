@@ -31,7 +31,7 @@ export default function Credits() {
   const legalRef = React.useRef<HTMLButtonElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
   // Lined up with the whole credits line, so it starts where the line's text does
-  useAnchored(shown !== null, boxRef, popupRef);
+  useAnchored(shown !== null, boxRef, popupRef, shown);
 
   // Opening moves focus into the popup, so screen readers read it and Escape closes it
   React.useEffect(() => {
@@ -59,7 +59,10 @@ export default function Credits() {
       className={`${styles.credits} text-caption`}
       // Closes when focus moves on past it, as a disclosure does
       onBlur={(e) => {
-        if (!(e.relatedTarget instanceof Node && boxRef.current?.contains(e.relatedTarget))) {
+        // Only when focus lands somewhere else: Safari doesn't focus a clicked button, so a
+        // press on Credits or Legal blurs the popup to nothing, and closing then would have
+        // the click open it again (a press outside closes it, above)
+        if (e.relatedTarget instanceof Node && !boxRef.current?.contains(e.relatedTarget)) {
           setOpen(null);
         }
       }}
@@ -81,7 +84,8 @@ export default function Credits() {
             <span aria-hidden className={styles.icon} />
           </button>
         </span>
-      </span>
+      </span>{' '}
+      {/* The space the justified line stretches, putting Legal at its end */}
       <button
         ref={legalRef}
         type="button"
@@ -131,8 +135,8 @@ export default function Credits() {
                 server.
               </p>
               <p>
-                TierBinder counts visits with Vercel Web Analytics, which uses no cookies and
-                doesn&apos;t identify you.
+                TierBinder counts visits and page speed with Vercel Web Analytics and Speed
+                Insights, which use no cookies and don&apos;t identify you.
               </p>
               <p>
                 Pokémon is a trademark of Nintendo, Creatures, GAME FREAK and The Pokémon Company.
