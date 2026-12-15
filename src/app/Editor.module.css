@@ -89,11 +89,6 @@
   .showSidebar {
     animation-delay: 0s;
   }
-
-  /* Toasts close as popups do under reduced motion: a quicker fade */
-  .toastClosing {
-    transition-duration: var(--duration-fold-fade);
-  }
 }
 
 /* While the sidebar is hidden: the light binder mark where the top bar's logo was (the
@@ -207,8 +202,10 @@
     }
   }
 
+  /* Closes as popups do under reduced motion: a quicker fade */
   .toastClosing {
     transform: none;
+    transition-duration: var(--duration-fold-fade);
   }
 }
 
@@ -641,6 +638,16 @@
   aspect-ratio: var(--card-ratio);
   object-fit: cover;
   box-shadow: var(--tb-popup-shadow);
+}
+
+/* Opened or closed from the keyboard (data-input, ui/modality.ts): at once */
+:root[data-input='key'] .viewer,
+:root[data-input='key'] .viewCards {
+  transition: none;
+}
+
+:root[data-input='key'] .viewerClosing {
+  visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

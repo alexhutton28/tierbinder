@@ -153,6 +153,9 @@ body {
   /* Chosen by eye (see Exceptions) */
   --tb-sidebar-min: 250px;
 
+  /* A tooltip's widest, so a long one (every ticked set) wraps into a few lines */
+  --tb-tooltip-max: 40ch;
+
   /* The workspace never gets narrower than this, which caps the sidebar: the main area
      keeps its space, as in most editors with resizable panels */
   --tb-workspace-min: var(--breakpoint-b5);
@@ -543,7 +546,7 @@ textarea.tierbinder-field {
 .tierbinder-tooltip {
   position: fixed;
   inset: auto;
-  max-width: min(calc(100vw - 2 * var(--spacing-3)), 40ch);
+  max-width: min(calc(100vw - 2 * var(--spacing-3)), var(--tb-tooltip-max));
   margin: 0;
   padding: var(--spacing-2) var(--spacing-3);
   color: var(--tb-text);

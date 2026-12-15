@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.39 · November 22, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.40 · December 14, 2026 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
@@ -160,6 +160,8 @@ Seven steps, from 2px to 128px, the HuttonDesign default. Tailwind's numbered sp
 - The board is one Tab stop: the arrow keys pick a card (the selection outline shows which; the board shows the focus ring only while none is picked), Alt and the arrows move it (along its tier or into the next, or nudged on the blank canvas, finer with Shift), Enter or the menu key opens its menu, which takes focus, and Delete removes it, picking the card beside it. Screen readers hear each card picked or moved, with its place ("Charizard ex (OBF 125), S, 2 of 3"). Every card's menu has Move to Tier, its flyout listing the places it can go (with one place, a plain item naming it: "Move to Card Tray"). Below `b8` the page is in the order it shows (top bar, board, sidebar) for Tab and screen readers too.
 - Options in menus and dropdowns light up while pressed on every device, in their hover color, so a tap shows.
 
+- Tooltips are our own: components set a plain `title`, and `ui/tooltip.ts` shows it (see Motion). Never on touch screens.
+
 ### Focus
 
 - `.tierbinder-page :focus-visible` draws a 2px `--tb-focus` outline, 2px out.
@@ -195,7 +197,7 @@ Seven steps, from 2px to 128px, the HuttonDesign default. Tailwind's numbered sp
 - Cards added from the sidebar (a click on a search result, or a featured pool) fly in: a copy of each leaves its thumbnail and lands on its spot on the board or in the card tray, along a slight arc on `ease-flight` (easing in and out, without going past) over `duration-flight`, growing or shrinking to the card's size there, in the popup shadow, a pool's cards 40ms apart; those past its preview leave from the preview's thumbnails again in turn, so a big pool goes out in waves across the row, and each copy shows only once it leaves. The arc bows to one side of the straight line by 15% of the distance at its middle, toward where the card lands: down when the spot is lower than the thumbnail (the tray, beside the sidebar), up when it's higher (on a phone, where the board is above the pools); the card itself shows once it lands. Beside the sidebar, where the workspace scrolls, a result whose spot is scrolled off screen appears there at once, and a pool scrolls the card tray into view first. Reduced motion: cards appear at once, a pool still scrolling the tray into view, at once.
 - View (in the card menu) grows the card from the board to the middle of the window on the spring over `duration-move`, over a page dimmed with Petrel 950, and shrinks it back like a closing popup.
 - Closing folds back over `duration-fold` (150ms) on `ease-fold`, an ease-out that moves at once and settles, fading with it (never an ease-in: starting slow reads as lag right as someone watches). The timers in `Editor.tsx` and `usePopup` (`ui/anchored.ts`: the dropdowns, the Sets popup and the color picker) wait for it (`FOLD_CLEARANCE`, `ui/motion.ts`).
-- The keyboard doesn't animate: a popup opened or closed with a key (the card menu from the board, Escape, Enter on a dropdown) shows and goes at once, and so does the sidebar from Ctrl+\ (`data-input` on `<html>`, `ui/modality.ts`). Motion only makes a shortcut feel delayed; the pointer keeps it.
+- The keyboard doesn't animate: a popup opened or closed with a key (the card menu from the board, Escape, Enter on a dropdown) shows and goes at once, and so do View and the sidebar from Ctrl+\ (`data-input` on `<html>`, `ui/modality.ts`). Motion only makes a shortcut feel delayed; the pointer keeps it.
 - Tooltips are our own (`ui/tooltip.ts`, over every `title`), in the popups' colors and caption-sized, under what's pointed at (above it when it doesn't fit). The first waits `duration-tooltip-wait` (500ms), so passing over a button doesn't flash one, and fades in growing from 97% over `duration-fade`; while one is up, or for `duration-tooltip-linger` (300ms) after, the next shows at once with no fade. A press, Escape or a scroll puts it away. Keyboard focus shows it too; touch screens never do.
 - Reduced motion: fades only, closing over `duration-fold-fade`.
 - Every animation respects `prefers-reduced-motion`.
@@ -346,6 +348,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
+- **December 14, 2026 · v1.40:** Motion polish. Menus open over `duration-menu` (250ms) and dropdowns over `duration-dropdown` (200ms), both under 300ms; closing is `duration-fold` 150ms on an ease-out `ease-fold` (was 180ms on an ease-in). Popups, toasts and View are interruptible transitions instead of keyframes. What the keyboard opens or closes (popups, View, the sidebar's Ctrl+\) shows at once. Toasts wait while the tab is hidden. Our own tooltips replace the browser's: 500ms for the first (`duration-tooltip-wait`), then instant for 300ms (`duration-tooltip-linger`).
 - **November 22, 2026 · v1.39:** Searching on a phone ([#53](https://github.com/alexhutton28/tierbinder/issues/53)). While a search shows below `b8`, or someone is at the search, the top bar rises away and the board takes at most 40% of the page's height instead of 60%, sliding on `ease-slide` over `duration-move` as the fold does, so the results get about three rows where a tall board left under two; a board already shorter (Wide) keeps its size. It goes back once the search is cleared and the field left, so moving between the search's controls doesn't bounce the board; its clear button brings the top bar and board back, and typing the next search eases them away again. On phones pressing Search closes the keyboard, which otherwise stayed up over the results.
 - **November 19, 2026 · v1.38:** Short but wide windows go side by side: the sidebar sits beside the board from `b8` up and also on a landscape window from `b6` (a phone turned sideways), where stacking left the board about 100 to 150px tall. Code uses the new `beside` variant in place of `b8` for the layout. Under `b8` width the card tray is the phone's one swipeable row in that layout too, rather than two rows shrunk to a narrow workspace. The hide-sidebar button sits at the right of the main nav.
 - **November 18, 2026 · v1.37:** For short screens. The credits show only under Save & Share, at every width, and the button that hides the sidebar moves from its foot to the right of the main nav, where touch screens without a keyboard can still reach it. On touch screens beside the board (a phone turned sideways, a tablet), the sidebar column scrolls as one, its top bar and nav with it, as the sidebar does under `b8`, with the search pinned during a search.
