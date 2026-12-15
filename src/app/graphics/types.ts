@@ -123,6 +123,12 @@ export type GraphicType<G extends { kind: string }> = {
   // a color for its swatch in the picker if it has one, and an `id` if targets can come
   // and go (a tier list's tiers), so the chosen one stays chosen as the others change
   targets: (graphic: G) => { id?: string; name: string; color?: string }[];
+  // The target at a point on the board (design pixels), for the board menu's Clear
+  // (a tier list: the tier there); none where the graphic has no targets on the board
+  targetAt?: (graphic: G, point: Point) => number;
+  // Empties a target, its cards going to the end of the card tray as removing a tier's do:
+  // the new graphic, how many cards moved, and how many didn't fit. Null when it's empty.
+  clearTarget?: (graphic: G, index: number) => { graphic: G; moved: number; left: number } | null;
   addCard: (graphic: G, item: CardItem, target: number) => Placed<G>;
   // Moves a card on the board to the end of a target: a tier clicked while the card is
   // selected. Without it (the blank canvas, whose targets have no place), clicking does

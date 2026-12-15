@@ -2,6 +2,7 @@ import type { GraphicType } from '../types';
 import TierListCanvas from './TierListCanvas';
 import TierListSettings, { TierListBoardSettings } from './TierListSettings';
 import {
+  clearTier,
   defaultTierList,
   defaultTierStyle,
   dropTarget,
@@ -11,6 +12,7 @@ import {
   insertCard,
   layoutCards,
   parseTierList,
+  tierAt,
   tierCardWidth,
   type TierList,
 } from './model';
@@ -52,6 +54,11 @@ const tierList: GraphicType<TierList> = {
   reshape: (list, shape) => ({ ...list, shape }),
   cardWidth: (list) => tierCardWidth(list.tiers.length),
   targets: (list) => list.tiers.map((t) => ({ id: t.id, name: t.name, color: t.color })),
+  targetAt: (list, point) => tierAt(list, point.y),
+  clearTarget: (list, index) => {
+    const cleared = clearTier(list, index);
+    return cleared && { graphic: cleared.list, moved: cleared.moved, left: cleared.left };
+  },
   // At the end of the tier
   addCard: (list, item, tier) => insertCard(list, item, tier, list.tiers[tier].items.length),
   // At the end of the tier, from wherever it is on the board
