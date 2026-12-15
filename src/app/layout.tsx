@@ -3,7 +3,7 @@ import { Figtree, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 import Measure from './Measure';
-import { INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site';
+import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site';
 
 // Tier labels: Inter Black
 const inter = Inter({
@@ -21,11 +21,11 @@ const figtree = Figtree({
 // The page's title and description, and its card where a link to it is shared (the image
 // is opengraph-image.tsx). Kept out of search results until the real domain (site.ts).
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(DEPLOY_URL),
   title: SITE_NAME,
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  alternates: { canonical: '/' },
+  alternates: { canonical: SITE_URL },
   openGraph: {
     type: 'website',
     url: '/',

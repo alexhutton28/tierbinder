@@ -6,29 +6,38 @@ import { SITE_DESCRIPTION } from './site';
 // The card a shared link to TierBinder shows (X, Discord, iMessage and the rest), drawn
 // once at build time: the logo on the top bar's Storm 400 over a sketch of a tier list on
 // Petrel 900, its labels in the tier colors and its cards as blank shapes. A stand-in
-// until the logo and share image are chosen (#82); colors are design/theme.css's.
-export const alt = 'TierBinder: make TCG tier lists and graphics';
+// until the logo and share image are chosen (#82). ImageResponse can't read CSS
+// variables, so the colors are read from design/theme.css's tokens.
+export const alt =
+  'The TierBinder logo over a sketch of a tier list, with red, orange, yellow and green tiers';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const STORM_400 = '#78A5BD';
-const PETREL_900 = '#1B2125';
-const PETREL_800 = '#2D373D';
-const PETREL_700 = '#3E4B53';
-
-// Each tier's color and how many cards the sketch puts in it
+// Each tier's token and how many cards the sketch puts in it
 const TIERS = [
-  { color: '#F0392B', cards: 5 },
-  { color: '#F78C1E', cards: 7 },
-  { color: '#FFCB2E', cards: 4 },
-  { color: '#3CC65A', cards: 2 },
+  { token: 'tier-goated', cards: 5 },
+  { token: 'tier-solid', cards: 7 },
+  { token: 'tier-mid', cards: 4 },
+  { token: 'tier-fraud', cards: 2 },
 ];
+
+// The sketch's sizes: the logo's band, a tier's label, and a card (about a card's shape
+// at the rows' height)
+const BAND_HEIGHT = 180;
+const LABEL_WIDTH = 120;
+const CARD_WIDTH = 52;
 
 // The logo's own size (public/tierbinder-combined-dark.svg), drawn at LOGO_SCALE
 const LOGO = { width: 114, height: 25 };
 const LOGO_SCALE = 3.5;
 
 export default async function Image() {
+  const theme = await readFile(join(process.cwd(), 'design/theme.css'), 'utf8');
+  const color = (name: string) => {
+    const value = theme.match(new RegExp(`--color-${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1];
+    if (!value) throw new Error(`opengraph-image: no --color-${name} in design/theme.css`);
+    return value;
+  };
   const logo = await readFile(join(process.cwd(), 'public/tierbinder-combined-dark.svg'));
   const logoSrc = `data:image/svg+xml;base64,${logo.toString('base64')}`;
 
@@ -40,18 +49,17 @@ export default async function Image() {
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '0 64px',
-          height: 180,
-          background: STORM_400,
+          height: BAND_HEIGHT,
+          background: color('storm-400'),
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- drawn by ImageResponse */}
         <img
           src={logoSrc}
           width={LOGO.width * LOGO_SCALE}
           height={LOGO.height * LOGO_SCALE}
           alt=""
         />
-        <div style={{ display: 'flex', fontSize: 36, color: PETREL_900 }}>
+        <div style={{ display: 'flex', fontSize: 36, color: color('petrel-900') }}>
           {SITE_DESCRIPTION.replace(/\.$/, '')}
         </div>
       </div>
@@ -60,9 +68,9 @@ export default async function Image() {
           display: 'flex',
           flexDirection: 'column',
           flex: 1,
-          gap: 12,
+          gap: 8,
           padding: '32px 64px',
-          background: PETREL_900,
+          background: color('petrel-900'),
         }}
       >
         {TIERS.map((tier, i) => (
@@ -71,15 +79,18 @@ export default async function Image() {
             style={{
               display: 'flex',
               flex: 1,
-              gap: 12,
+              gap: 8,
               padding: 8,
               borderRadius: 12,
-              background: PETREL_800,
+              background: color('petrel-800'),
             }}
           >
-            <div style={{ width: 120, borderRadius: 8, background: tier.color }} />
+            <div style={{ width: LABEL_WIDTH, borderRadius: 8, background: color(tier.token) }} />
             {Array.from({ length: tier.cards }, (_, j) => (
-              <div key={j} style={{ width: 52, borderRadius: 4, background: PETREL_700 }} />
+              <div
+                key={j}
+                style={{ width: CARD_WIDTH, borderRadius: 4, background: color('petrel-700') }}
+              />
             ))}
           </div>
         ))}

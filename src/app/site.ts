@@ -7,5 +7,12 @@ export const SITE_URL = 'https://tierbinder.big-a.fun';
 export const LAUNCHED = false;
 export const INDEXED = LAUNCHED && process.env.VERCEL_ENV === 'production';
 
+// Where this deployment's own links and share card point: a preview deployment's own
+// address, so its card can be checked before it ships; production's SITE_URL otherwise
+export const DEPLOY_URL =
+  process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : SITE_URL;
+
 export const SITE_NAME = 'TierBinder';
 export const SITE_DESCRIPTION = 'Make TCG tier lists and graphics.';
