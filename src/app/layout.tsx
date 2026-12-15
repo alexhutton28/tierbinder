@@ -1,22 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Figtree, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { figtree, inter } from './fonts';
 import './globals.css';
 import Measure from './Measure';
 import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site';
-
-// Tier labels: Inter Black
-const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin'],
-  weight: '900',
-});
-
-// The controls
-const figtree = Figtree({
-  variable: '--font-figtree',
-  subsets: ['latin'],
-});
 
 // The page's title and description, and its card where a link to it is shared (the image
 // is opengraph-image.tsx). Kept out of search results until the real domain (site.ts).
