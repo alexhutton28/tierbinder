@@ -1,21 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { Figtree, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { figtree, inter } from './fonts';
 import './globals.css';
 import Measure from './Measure';
-
-// Tier labels: Inter Black
-const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin'],
-  weight: '900',
-});
-
-// The controls
-const figtree = Figtree({
-  variable: '--font-figtree',
-  subsets: ['latin'],
-});
 
 // Kept out of search results until the tool has its real domain
 export const metadata: Metadata = {
