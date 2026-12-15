@@ -8,6 +8,7 @@
 // Reduced motion is the caller's to check (Editor.tsx's flyIn and removePool skip flights
 // under it): these always fly.
 
+import { CARD_IMAGE_CORS } from '../cards';
 import styles from './flights.module.css';
 import { readDuration, readEasing } from './motion';
 
@@ -64,6 +65,8 @@ export function launchFlights(
   const start = performance.now();
   const live = flights.map((flight, i) => {
     const img = document.createElement('img');
+    // As every card image is (cards.ts), so this copy never caches one without CORS
+    img.crossOrigin = CARD_IMAGE_CORS;
     img.src = flight.src;
     img.alt = '';
     img.className = styles.flight;
