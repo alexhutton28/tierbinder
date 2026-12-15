@@ -146,7 +146,8 @@ const TICK_LENGTH = 8;
 const TICK_FAINT = 0.45;
 // The name beside it while it's dragged ("Medium"), as the sidebar handle's readout shows
 // its width: 12px (text-caption, its 16px line) in a popup box (1px line, radius-small
-// corners, the popup shadow) 4px by 8px inside, 8px past the line at the pointer's height
+// corners, the popup shadow) 4px by 8px inside, 8px past the handle's strip at the
+// pointer's height
 const NAME_SIZE = 12;
 const NAME_LINE_HEIGHT = 16;
 const NAME_PADDING = { x: 8, y: 4 };
@@ -196,6 +197,7 @@ function LabelEdgeLayer({
   const hoverTimer = React.useRef<number | undefined>(undefined);
   const hitRef = React.useRef<Konva.Rect>(null);
   const ticksRef = React.useRef<Konva.Group>(null);
+  const lineRef = React.useRef<Konva.Rect>(null);
   // The list as it is now, so a drag never writes back one from before an undo or an
   // import that landed meanwhile
   const listRef = React.useRef(list);
@@ -211,30 +213,12 @@ function LabelEdgeLayer({
     },
     []
   );
-  // The ticks fade in as a drag starts and out as it ends (at once under reduced motion)
-  React.useEffect(() => {
-    const ticks = ticksRef.current;
-    if (!ticks) return;
-    const opacity = dragging ? 1 : 0;
-    const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? 0
-      : readDuration('--duration-fade');
-    if (!ms) {
-      ticks.opacity(opacity);
-      return;
-    }
-    const tween = new Konva.Tween({
-      node: ticks,
-      opacity,
-      duration: ms / 1000,
-      easing: Konva.Easings.EaseOut,
-    });
-    tween.play();
-    return () => tween.destroy();
-  }, [dragging]);
   const px = (n: number) => n / (scale || 1);
   const half = Math.min(px(sizes.hit / 2), CARDS_PADDING);
   const lit = hovered || dragging;
+  // The line fades in and out as the sidebar handle's does, the ticks with the drag
+  useFade(lineRef, lit, '--duration-hover');
+  useFade(ticksRef, dragging, '--duration-fade');
   const x = list.labelWidth;
 
   const setCursor = (cursor: string) => {
@@ -288,7 +272,10 @@ function LabelEdgeLayer({
   };
 
   const name = LABEL_WIDTH_NAMES[LABEL_WIDTHS.findIndex((w) => w === x)] ?? '';
-  const nameWidth = textWidth(name, font, NAME_SIZE) + NAME_PADDING.x * 2 + NAME_LINE * 2;
+  const nameWidth = React.useMemo(
+    () => textWidth(name, font, NAME_SIZE) + NAME_PADDING.x * 2 + NAME_LINE * 2,
+    [name, font]
+  );
   const nameHeight = NAME_LINE_HEIGHT + NAME_PADDING.y * 2 + NAME_LINE * 2;
   // Centered on the pointer, kept on the board
   const nameY = Math.min(
@@ -313,21 +300,21 @@ function LabelEdgeLayer({
           ))
         )}
       </Group>
-      {lit && (
-        <Rect
-          x={x - px(sizes.line) / 2}
-          width={px(sizes.line)}
-          height={height}
-          fill={STORM_300}
-          shadowColor={STORM_300}
-          shadowBlur={px(EDGE_GLOW)}
-          shadowOpacity={EDGE_GLOW_OPACITY}
-          listening={false}
-        />
-      )}
+      <Rect
+        ref={lineRef}
+        opacity={0}
+        x={x - px(sizes.line) / 2}
+        width={px(sizes.line)}
+        height={height}
+        fill={STORM_300}
+        shadowColor={STORM_300}
+        shadowBlur={px(EDGE_GLOW)}
+        shadowOpacity={EDGE_GLOW_OPACITY}
+        listening={false}
+      />
       {dragging && (
         <Group
-          x={x + px(sizes.line / 2 + NAME_GAP)}
+          x={x + px(sizes.hit / 2 + NAME_GAP)}
           y={nameY - px(nameHeight / 2)}
           listening={false}
         >
@@ -377,6 +364,31 @@ function LabelEdgeLayer({
       />
     </Layer>
   );
+}
+
+// Fades a node in or out over a duration token, from wherever it is (at once under reduced
+// motion; nothing when it's already there, so nothing runs as it mounts)
+function useFade(ref: React.RefObject<Konva.Node | null>, shown: boolean, token: string) {
+  React.useEffect(() => {
+    const node = ref.current;
+    const opacity = shown ? 1 : 0;
+    if (!node || node.opacity() === opacity) return;
+    const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 0
+      : readDuration(token);
+    if (!ms) {
+      node.opacity(opacity);
+      return;
+    }
+    const tween = new Konva.Tween({
+      node,
+      opacity,
+      duration: ms / 1000,
+      easing: Konva.Easings.EaseOut,
+    });
+    tween.play();
+    return () => tween.destroy();
+  }, [ref, shown, token]);
 }
 
 // A line of text's width in on-screen pixels, at `size`px in `fontFamily`
