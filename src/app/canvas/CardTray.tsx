@@ -453,6 +453,9 @@ export default function CardTray({
             if (trayLongPressed.current) return;
             const pointer = e.target.getStage()?.getPointerPosition();
             if (pointer) onTrayMenu(pointer.x, pointer.y);
+            // ...and the tap its finger ends with doesn't also pick the tray (moving a
+            // selected card into it)
+            if (e.evt.pointerType && e.evt.pointerType !== 'mouse') trayLongPressed.current = true;
           }}
         />
         {showHint && tray.items.length === 0 && (

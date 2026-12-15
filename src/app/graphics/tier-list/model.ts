@@ -262,6 +262,25 @@ export function removeTier(list: TierList, index: number) {
   };
 }
 
+// Empties a tier, its cards going to the end of the card tray as removing it does (as
+// many as fit, which turns the tray on; the rest are dropped): the new list, how many
+// cards moved, and how many were left out. Null when it's already empty.
+export function clearTier(list: TierList, index: number) {
+  const tier = list.tiers[index];
+  if (!tier?.items.length) return null;
+  const { tray } = importTrayCards(list.tray, tier.items);
+  const moved = tray.items.length - list.tray.items.length;
+  return {
+    list: {
+      ...list,
+      tiers: list.tiers.map((t, i) => (i === index ? { ...t, items: [] } : t)),
+      tray,
+    },
+    moved,
+    left: tier.items.length - moved,
+  };
+}
+
 // Each import group fills the next tier, after the cards already in it, and renames it
 // if the group has a name; groups past the last tier add tiers, up to MAX_TIERS, and
 // groups past the last tier there's room for are left out.
