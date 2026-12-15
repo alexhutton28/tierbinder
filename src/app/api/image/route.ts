@@ -1,12 +1,9 @@
+import { IMAGE_HOSTS } from '../../imageHosts';
+
 // Serves card images from our own origin: the backup when loading one straight from its
 // host fails (loadImage in cards.ts), since an image from our origin never blocks canvas
-// export. Only known image hosts are allowed, so this can't be used as an open proxy.
-const ALLOWED_HOSTS = new Set([
-  'assets.tcgdex.net',
-  // pokemon-tcg-data's images, for cards TCGdex has none for (extra-images.json)
-  'images.scrydex.com',
-  'images.pokemontcg.io',
-]);
+// export. Only the card image hosts (imageHosts.ts) are allowed, so this can't be used as
+// an open proxy.
 
 // Only raster images: an SVG served from our own origin could run script if opened
 // directly, and nothing TierBinder loads is one (the hosts send WebP, PNG and JPEG)
@@ -25,7 +22,7 @@ export async function GET(req: Request) {
   } catch {
     return Response.json({ error: 'Need an Image URL' }, { status: 400 });
   }
-  if (url.protocol !== 'https:' || !ALLOWED_HOSTS.has(url.hostname)) {
+  if (url.protocol !== 'https:' || !IMAGE_HOSTS.has(url.hostname)) {
     return Response.json({ error: 'Image Host Not Allowed' }, { status: 400 });
   }
 

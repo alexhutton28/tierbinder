@@ -20,6 +20,7 @@ import {
 import {
   CARD_IMAGE_CORS,
   cardLabel,
+  imageSrc,
   faceOf,
   loadImage,
   mapLimit,
@@ -32,6 +33,7 @@ import {
   type CardItem,
   type CardResult,
 } from './cards';
+import { isImageHost } from './imageHosts';
 import CardTray from './canvas/CardTray';
 import { ARROWS, nextCard, type Direction } from './canvas/keyboard';
 import {
@@ -4819,12 +4821,14 @@ export default function Editor() {
                 // eslint-disable-next-line @next/next/no-img-element -- the board's own image, already loaded (loadImage)
                 <img
                   key={i}
-                  src={face.image}
+                  // The copy the board loaded (its host or the proxy); through the proxy if
+                  // the host fails here
+                  src={imageSrc(face.image)}
                   crossOrigin={CARD_IMAGE_CORS}
-                  // Through the proxy if the host fails, as the board does
                   onError={(e) => {
                     const proxy = proxied(face.image);
-                    if (!e.currentTarget.src.endsWith(proxy)) e.currentTarget.src = proxy;
+                    if (isImageHost(face.image) && !e.currentTarget.src.endsWith(proxy))
+                      e.currentTarget.src = proxy;
                   }}
                   alt={face.name}
                   draggable={false}
