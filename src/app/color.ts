@@ -11,6 +11,8 @@ export const STORM_300 = '#9cc0d4';
 export const PETREL_100 = '#e3e8eb';
 export const PETREL_700 = '#3e4b53';
 export const PETREL_850 = '#232b30';
+// White (outside the palette): the faint dashed lines marking the label edge's other widths
+export const WHITE = '#ffffff';
 
 // A color from a saved or shared board: only #rrggbb (all the picker writes) is kept,
 // anything else is `fallback`. Colors reach CSS backgrounds, so a link can't slip in a

@@ -4,10 +4,12 @@ import type Konva from 'konva';
 import React from 'react';
 import { Group, Label, Layer, Line, Rect, Tag, Text } from 'react-konva';
 import CardNode from '../../canvas/CardNode';
-import { PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300 } from '../../color';
+import { PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300, WHITE } from '../../color';
+import { readDuration } from '../../ui/motion';
 import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
 import { selectedLast, type CanvasProps } from '../types';
 import {
+  CARDS_PADDING,
   LABEL_WIDTHS,
   LABEL_WIDTH_NAMES,
   SEPARATOR_WIDTH,
@@ -121,32 +123,56 @@ export default function TierListCanvas({
   );
 }
 
-// The labels' edge, in on-screen pixels (divided by the board's scale where it's drawn),
-// matching the sidebar's resize handle (--tb-handle-hit, --tb-handle-line and
-// --tb-handle-hover-delay in globals.css): how far either side of the edge grabs it, its
-// line, and how long the pointer rests before it lights, so passing over doesn't flash it
-const EDGE_HIT = 8;
-const EDGE_LINE = 2;
-const EDGE_HOVER_DELAY = 150;
+// The labels' edge's sizes, in on-screen pixels (divided by the board's scale where
+// they're drawn). Its hit strip, line and hover delay are the sidebar's resize handle's
+// (--tb-handle-hit, --tb-handle-line, --tb-handle-hover-delay in globals.css, read once);
+// the strip never reaches past the gap before the cards (CARDS_PADDING), so it doesn't
+// cover them.
+function handleSizes() {
+  const style = getComputedStyle(document.body);
+  const size = (name: string) => parseFloat(style.getPropertyValue(name)) || 0;
+  return {
+    hit: size('--tb-handle-hit'),
+    line: size('--tb-handle-line'),
+    delay: readDuration('--tb-handle-hover-delay'),
+  };
+}
 // Its glow and its grip, a pill holding three dots, chosen by eye (see Exceptions)
 const EDGE_GLOW = 8;
+const EDGE_GLOW_OPACITY = 0.6;
 const GRIP = { width: 10, height: 32, dot: 2, dotWidth: 4 };
-// The lines marking the other widths while it's dragged: dashed, faint white
+// The lines marking the other widths while it's dragged: dashed, faint white, 1px
 const STOP_DASH = [4, 4];
 const STOP_OPACITY = 0.35;
+const STOP_LINE = 1;
 // The name beside it while it's dragged ("Label Width: Wide"): 12px (text-caption) at
-// 500 weight, in a popup box 4px inside, 8px past the grip
+// 500 weight, in a popup box (1px line, radius-small corners) 4px inside, 8px past the grip
 const NAME_SIZE = 12;
 const NAME_PADDING = 4;
 const NAME_GAP = 8;
+const NAME_LINE = 1;
+const NAME_RADIUS = 4;
 
 // Dragging the labels' edge with a mouse or pen snaps it to Narrow, Medium and Wide (the
-// same Label Width as in Customize), cards making room as it goes. Hovering it (after
-// EDGE_HOVER_DELAY) lights it with the col-resize cursor; while it's dragged the other
+// same Label Width as in Customize), cards making room as it goes. Hovering it (after the
+// handle's delay) lights it with the col-resize cursor; while it's dragged the other
 // widths show as dashed lines, and its name shows beside it. A pointer shortcut, in an
-// editor-only layer, so exports leave it out: touch screens, keyboards and screen readers
-// use Customize's Label Width.
-function LabelEdge({
+// editor-only layer, so exports leave it out, and only where there's a mouse or pen
+// (any-pointer: fine), so it never takes taps on touch screens: they, keyboards and screen
+// readers use Customize's Label Width. (On a device with both, a tap on the strip lands on
+// it and does nothing.)
+function LabelEdge(props: {
+  list: TierList;
+  height: number;
+  scale: number;
+  font: string;
+  onChange: (list: TierList) => void;
+}) {
+  const [fine] = React.useState(() => window.matchMedia('(any-pointer: fine)').matches);
+  return fine ? <LabelEdgeLayer {...props} /> : null;
+}
+
+function LabelEdgeLayer({
   list,
   height,
   scale,
@@ -159,12 +185,28 @@ function LabelEdge({
   font: string;
   onChange: (list: TierList) => void;
 }) {
+  const [sizes] = React.useState(handleSizes);
   const [hovered, setHovered] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
   const hoverTimer = React.useRef<number | undefined>(undefined);
   const hitRef = React.useRef<Konva.Rect>(null);
-  React.useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  // The list as it is now, so a drag never writes back one from before an undo or an
+  // import that landed meanwhile
+  const listRef = React.useRef(list);
+  React.useLayoutEffect(() => {
+    listRef.current = list;
+  });
+  // Ends a drag under way: on unmount too, so it never writes to another board
+  const stopDrag = React.useRef<(() => void) | null>(null);
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(hoverTimer.current);
+      stopDrag.current?.();
+    },
+    []
+  );
   const px = (n: number) => n / (scale || 1);
+  const half = Math.min(px(sizes.hit / 2), CARDS_PADDING);
   const lit = hovered || dragging;
   const x = list.labelWidth;
 
@@ -182,7 +224,7 @@ function LabelEdge({
     if (!stage || !layer) return;
     window.clearTimeout(hoverTimer.current);
     setDragging(true);
-    let width = list.labelWidth;
+    let width = listRef.current.labelWidth;
     const move = (evt: PointerEvent) => {
       stage.setPointersPositions(evt);
       const point = layer.getRelativePointerPosition();
@@ -190,19 +232,26 @@ function LabelEdge({
       const next = nearestLabelWidth(point.x);
       if (next === width) return;
       width = next;
-      onChange({ ...list, labelWidth: next });
+      onChange({ ...listRef.current, labelWidth: next });
     };
-    const end = () => {
+    const stop = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
+      stopDrag.current = null;
+    };
+    const end = (evt: PointerEvent) => {
+      stop();
       setDragging(false);
-      // The cursor stays a resize one only while the pointer is still over the edge
+      // It stays lit, with the resize cursor, only while the pointer is still on the strip
+      stage.setPointersPositions(evt);
       const point = layer.getRelativePointerPosition();
-      const over = point !== null && Math.abs(point.x - width) <= px(EDGE_HIT);
+      const over =
+        point !== null && Math.abs(point.x - width) <= half && point.y >= 0 && point.y <= height;
       setHovered(over);
       setCursor(over ? 'col-resize' : '');
     };
+    stopDrag.current = stop;
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
@@ -216,8 +265,8 @@ function LabelEdge({
           <Line
             key={w}
             points={[w, 0, w, height]}
-            stroke="#ffffff"
-            strokeWidth={px(1)}
+            stroke={WHITE}
+            strokeWidth={px(STOP_LINE)}
             dash={STOP_DASH.map(px)}
             opacity={STOP_OPACITY}
             listening={false}
@@ -226,13 +275,13 @@ function LabelEdge({
       {lit && (
         <Group listening={false}>
           <Rect
-            x={x - px(EDGE_LINE) / 2}
-            width={px(EDGE_LINE)}
+            x={x - px(sizes.line) / 2}
+            width={px(sizes.line)}
             height={height}
             fill={STORM_300}
             shadowColor={STORM_300}
             shadowBlur={px(EDGE_GLOW)}
-            shadowOpacity={0.6}
+            shadowOpacity={EDGE_GLOW_OPACITY}
           />
           <Group x={x - px(GRIP.width) / 2} y={height / 2 - px(GRIP.height) / 2}>
             <Rect
@@ -262,7 +311,12 @@ function LabelEdge({
           y={height / 2 - px(NAME_SIZE / 2 + NAME_PADDING)}
           listening={false}
         >
-          <Tag fill={PETREL_850} stroke={PETREL_700} strokeWidth={px(1)} cornerRadius={px(4)} />
+          <Tag
+            fill={PETREL_850}
+            stroke={PETREL_700}
+            strokeWidth={px(NAME_LINE)}
+            cornerRadius={px(NAME_RADIUS)}
+          />
           <Text
             text={`Label Width: ${name}`}
             fontFamily={font}
@@ -276,14 +330,14 @@ function LabelEdge({
       )}
       <Rect
         ref={hitRef}
-        x={x - px(EDGE_HIT)}
-        width={px(EDGE_HIT * 2)}
+        x={x - half}
+        width={half * 2}
         height={height}
         onPointerEnter={(e) => {
           if (e.evt.pointerType === 'touch') return;
           setCursor('col-resize');
           window.clearTimeout(hoverTimer.current);
-          hoverTimer.current = window.setTimeout(() => setHovered(true), EDGE_HOVER_DELAY);
+          hoverTimer.current = window.setTimeout(() => setHovered(true), sizes.delay);
         }}
         onPointerLeave={() => {
           window.clearTimeout(hoverTimer.current);

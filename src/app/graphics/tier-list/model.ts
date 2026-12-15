@@ -63,7 +63,7 @@ export function nearestLabelWidth(x: number) {
 }
 // Between the label and the first card, and between a full row's last card and the
 // board's edge
-const CARDS_PADDING = 20;
+export const CARDS_PADDING = 20;
 // Where a tier's cards start, after its label
 const cardsLeft = (list: TierList) => list.labelWidth + CARDS_PADDING;
 // The width a tier's cards have to themselves, on a board of the list's shape

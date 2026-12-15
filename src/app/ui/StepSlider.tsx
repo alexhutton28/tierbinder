@@ -33,14 +33,11 @@ export default function StepSlider<T extends string>({
     options.findIndex((o) => o.value === value)
   );
   const end = (icon: string, to: number) => (
-    <button
-      type="button"
-      tabIndex={-1}
-      aria-hidden
-      className={styles.end}
-      style={{ maskImage: `url('${icon}')` } as React.CSSProperties}
-      onClick={() => onChange(options[to].value)}
-    />
+    // A plain element, not a button, so a click never focuses something screen readers
+    // can't see
+    <span aria-hidden className={styles.endTarget} onClick={() => onChange(options[to].value)}>
+      <span className={styles.end} style={{ maskImage: `url('${icon}')` } as React.CSSProperties} />
+    </span>
   );
   return (
     <div className={styles.slider} title={`${label}: ${options[index].label}`}>

@@ -66,7 +66,7 @@ Petrel and storm are for the interface, and the tier colors are the brand's colo
 
 Board colors (tier colors, backgrounds, borders) are canvas colors that users can change. See Exceptions.
 
-White (`#FFFFFF`, outside the palette, Alex's choice) is the swatch shown in the Add to picker while a split card is being made: a white card.
+White (`#FFFFFF`, outside the palette, Alex's choice) is the swatch shown in the Add to picker while a split card is being made: a white card. It's also, at 35%, the dashed lines marking a tier list's other label widths while its edge is dragged (see Tier list labels).
 
 ## 4. Typography
 
@@ -269,7 +269,7 @@ Treat responsive design as a boon, not a limitation. Each window size is a chanc
 
 ### Tier list labels
 
-- With a mouse or pen, the edge of a tier list's labels drags to change Label Width, snapping to Narrow, Medium and Wide, the cards making room as it goes, as a column's edge resizes in a table. Hovering it shows the `col-resize` cursor and, after 150ms, lights it as the sidebar's resize handle lights: a 2px Storm 300 line with a soft Storm 300 glow, with a grip at the board's middle (a 10 by 32px Storm 300 pill holding three 4 by 2px Petrel 950 dots). While it's dragged, the other widths show as faint dashed lines (white at 35%), and its name shows 8px past the grip in a popup box ("Label Width: Medium", 12px Figtree at 500 weight, Petrel 100 on Petrel 850 with a Petrel 700 line, 4px inside). They keep their on-screen size whatever the board's scale, and exports leave them out. Touch screens, keyboards and screen readers use Customize's Label Width.
+- With a mouse or pen, the edge of a tier list's labels drags to change Label Width, snapping to Narrow, Medium and Wide, the cards making room as it goes, as a column's edge resizes in a table. It's drawn only where there's a mouse or pen, so it never takes taps on touch screens, and its grab strip is the sidebar handle's (8px), never reaching over the cards. Hovering it shows the `col-resize` cursor and, after 150ms, lights it as the sidebar's resize handle lights: a 2px Storm 300 line with a soft Storm 300 glow, with a grip at the board's middle (a 10 by 32px Storm 300 pill holding three 4 by 2px Petrel 950 dots). While it's dragged, the other widths show as faint dashed 1px lines (white, outside the palette, at 35%), and its name shows 8px past the grip in a popup box ("Label Width: Medium", 12px Figtree at 500 weight, Petrel 100 on Petrel 850 with a Petrel 700 line, 4px inside). They keep their on-screen size whatever the board's scale, and exports leave them out. Touch screens, keyboards and screen readers use Customize's Label Width.
 
 ### Toggle
 
@@ -281,7 +281,7 @@ Treat responsive design as a boon, not a limitation. Each window size is a chanc
 
 ### Slider
 
-- A size picked from a few steps, where what it changes shows as it's dragged (the search results' thumbnail size), is a slider (`ui/StepSlider.tsx`) with an icon at each end, the smallest size and the largest, as Apple's guidelines draw a slider that resizes something: for thumbnails, TierBinder's own `card-small` and `card-large` (a card at two sizes). It snaps to its steps (Small, Medium and Large), and the results resize live while it's dragged, which names each size better than a word would. In a row as tall as a control: the icons muted (Petrel 400, Petrel 100 on hover), 4px either side of a 64px track (`--tb-slider-width`, chosen by eye), a 2px Petrel 700 line with a 12px Petrel 100 knob (a toggle knob's size). The icons are a pointer shortcut to the smallest and largest size, not Tab stops. It's a native range input: Tab reaches it, the arrows, Home and End step it, focus rings it, and its tooltip and what screen readers hear name the step ("Thumbnail size: Medium"). On touch screens it takes presses 44px tall, given back as negative margin, and its knob is 16px. It replaces the search results' S, M and L segments.
+- A size picked from a few steps, where what it changes shows as it's dragged (the search results' thumbnail size), is a slider (`ui/StepSlider.tsx`) with an icon at each end, the smallest size and the largest, as Apple's guidelines draw a slider that resizes something: for thumbnails, TierBinder's own `card-small` and `card-large` (a card at two sizes). It snaps to its steps (Small, Medium and Large), and the results resize live while it's dragged, which names each size better than a word would. In a row as tall as a control: the icons muted (Petrel 400, Petrel 100 on hover), 4px either side of a 64px track (`--tb-slider-width`, chosen by eye), a 2px Petrel 700 line with a 12px Petrel 100 knob (a toggle knob's size). The icons are a pointer shortcut to the smallest and largest size, not Tab stops (44px targets on touch screens). It's a native range input: Tab reaches it, the arrows, Home and End step it, focus rings it, and its tooltip and what screen readers hear name the step ("Thumbnail size: Medium"). On touch screens it takes presses 44px tall, given back as negative margin, and its knob is 16px. It replaces the search results' S, M and L segments.
 
 ### Clear buttons
 

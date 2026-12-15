@@ -16,12 +16,28 @@
   height: var(--tb-icon);
   background: currentcolor;
   mask: center / contain no-repeat;
-  cursor: pointer;
   transition: color var(--duration-hover) ease-out;
 }
 
-.end:hover {
+.endTarget:hover .end {
   color: var(--tb-text);
+}
+
+/* Holds an end's icon: on touch screens it takes presses 44px across, reaching out
+   without moving anything (outside the icon's mask, which would clip it) */
+.endTarget {
+  position: relative;
+  display: grid;
+  flex: none;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .endTarget::after {
+    position: absolute;
+    inset: calc(50% - var(--tb-touch-target) / 2);
+    content: '';
+  }
 }
 
 /* The track: a line in the fields' border color, the knob the size of a toggle's, in the
