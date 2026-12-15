@@ -152,6 +152,9 @@ const MOVE_TO = 'Move to';
 const MOVE_ONE = 'Move to one:';
 // The card menu's id while it's the card tray's own menu (Clear Card Tray), not a card's
 const TRAY_MENU = 'tray';
+// The board's own menu (a right-click or long press on the board, not on a card or the
+// tray): Clear Tier for the tier there, then the board's clears
+const BOARD_MENU = 'board';
 
 // The card menu's narrowest width; it opens left of the pointer when this wouldn't fit
 // inside the board's right edge
@@ -721,6 +724,8 @@ export default function Editor() {
     flyout?: number;
     // The row whose flyout is open (a tray card's menu has both Move To and Clear Card Tray)
     flyoutRow?: string;
+    // The board menu's target (a tier) under the pointer, if any
+    target?: number;
   } | null>(null);
   const cardMenuRef = React.useRef<HTMLDivElement>(null);
   // What the arrow keys just picked or moved, for screen readers (a new element each time,
@@ -2147,6 +2152,54 @@ export default function Editor() {
       : []),
   ];
 
+  // The board menu's items: Clear Tier when the tier there holds cards, then Clear Board's
+  // choices (Clear Card Tray as the tray's menu has it, a row opening a two-step flyout).
+  // Empty when none would change anything, and then it doesn't open.
+  const boardMenuItems = (target?: number) => [
+    ...(target !== undefined && type.clearTarget?.(graphic, target) ? ['Clear tier'] : []),
+    // (labels only, worked out as boardClears' are, so listing them runs nothing)
+    ...(hasContents ? ['Clear Board'] : []),
+    ...(trayCards ? ['Clear card tray'] : []),
+    ...(styled ? ['Reset Board Styles'] : []),
+    ...([hasContents, trayCards, styled].filter(Boolean).length > 1 ? ['Clear All'] : []),
+  ];
+  const runBoardClear = (label: string) => boardClears.find((c) => c.label === label)?.onSelect();
+
+  // Empties a target (a tier), its cards going to the card tray as removing it does: the
+  // toast says how many went there, and how many didn't fit, with Undo
+  function clearTargetFromMenu(target: number) {
+    const cleared = type.clearTarget?.(graphic, target);
+    if (!cleared) return;
+    const ids = new Set(placesOf(graphic)[target]?.items.map((i) => i.id));
+    setGraphic(() => cleared.graphic);
+    setSelectedId((id) => (id && ids.has(id) && cleared.left ? null : id));
+    const noun = titleCase(type.targetNoun);
+    showToast(
+      [
+        cleared.moved
+          ? `${noun} Cleared; Moved ${cardCount(cleared.moved)} to the Card Tray`
+          : `${noun} Cleared`,
+        ...(cleared.left
+          ? [`${cardCount(cleared.left)} Didn't Fit in the Card Tray and Were Removed`]
+          : []),
+      ].join('\n'),
+      { undo: true }
+    );
+  }
+
+  // Opens the board menu at a point on the stage (on-screen pixels from its corner), for
+  // the target there; not when it would be empty
+  function openBoardMenu(x: number, y: number) {
+    const design = { x: x / (scale || 1) - boardLeft, y: y / (scale || 1) };
+    const target =
+      design.y >= 0 && design.y < BOARD_HEIGHT && design.x >= 0 && design.x < width
+        ? type.targetAt?.(graphic, design)
+        : undefined;
+    const at = target !== undefined && target >= 0 ? target : undefined;
+    if (!boardMenuItems(at).length) return;
+    setCardMenu({ id: BOARD_MENU, x, y, target: at });
+  }
+
   // Pressing anywhere off the board (the sidebar, the toolbar) deselects, as pressing the
   // board's background does; the card menu is on the board, so using it keeps the card.
   // Not while picking a replacement (the outline shows which card it replaces) or viewing
@@ -2376,10 +2429,60 @@ export default function Editor() {
   // The selected card as a press on the board began (before the press deselected it)
   const pressSelection = React.useRef<string | null>(null);
 
+  // A touch or pen held LONG_PRESS on the board itself (not a card, which has its own, nor
+  // the tray, whose space has its own menu) opens the board menu, as a right-click does;
+  // moving past TOUCH_SLOP or lifting first cancels it, and the tap it ends with doesn't
+  // also pick the tier. Android's own contextmenu for it is ignored once it's open.
+  const boardPress = React.useRef<(() => void) | null>(null);
+  const boardLongPressed = React.useRef(false);
+  const cancelBoardPress = () => {
+    boardPress.current?.();
+    boardPress.current = null;
+  };
+  const onBoardPart = (e: Konva.KonvaEventObject<Event>) =>
+    !e.target.findAncestor('.card', true) && !e.target.findAncestor('.tray', true);
+  function startBoardPress(e: Konva.KonvaEventObject<PointerEvent>) {
+    cancelBoardPress();
+    boardLongPressed.current = false;
+    if (e.evt.pointerType === 'mouse' || tool !== DEFAULT_TOOL || !onBoardPart(e)) return;
+    const { pointerId, clientX, clientY } = e.evt;
+    const at = e.target.getStage()?.getPointerPosition();
+    const move = (ev: PointerEvent) => {
+      if (
+        ev.pointerId === pointerId &&
+        Math.hypot(ev.clientX - clientX, ev.clientY - clientY) > TOUCH_SLOP
+      )
+        cancelBoardPress();
+    };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId === pointerId) cancelBoardPress();
+    };
+    const timer = window.setTimeout(() => {
+      cancelBoardPress();
+      boardLongPressed.current = true;
+      if (at) openBoardMenu(at.x, at.y);
+    }, LONG_PRESS);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    boardPress.current = () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+  }
+  React.useEffect(() => () => cancelBoardPress(), []);
+
   // A tier (or the card tray, the last target) clicked on the board: it's the Add to choice
   // from then on, and with a card selected, the card moves to its end and stays selected.
   // The blank canvas's cards have no place in a target, so they only move into the tray.
   function pickTargetOnBoard(index: number, emptySpace: boolean) {
+    // (not the tap a long press ends with, which opened the board menu)
+    if (boardLongPressed.current) {
+      boardLongPressed.current = false;
+      return;
+    }
     const id = pressSelection.current;
     pressSelection.current = null;
     setTarget(index);
@@ -2490,6 +2593,7 @@ export default function Editor() {
   // Clear Card Tray, a row opening a flyout), or a search result's dropped on a card
   const cardMenuItems = (menu: CardMenu) => {
     const { id, dropped } = menu;
+    if (id === BOARD_MENU) return boardMenuItems(menu.target);
     // The tray's own menu: Hide Card Tray, then while it holds cards, Clear Card Tray
     if (id === TRAY_MENU) {
       return graphic.tray.items.length ? ['Hide card tray', 'Clear card tray'] : ['Hide card tray'];
@@ -2657,6 +2761,11 @@ export default function Editor() {
       return;
     }
     if (remove) return;
+    // The menu key or Shift+F10 with no card picked: the board's own menu, at its corner
+    if (!selected && openMenu && e.key !== 'Enter') {
+      openBoardMenu(boardLeft * scale + EDGE, EDGE);
+      return;
+    }
     if (!selected) {
       if (!shown.length) announce('No cards on the board');
       else if (direction || e.key === 'Home' || e.key === 'End') pickByKey(shown[0].item.id);
@@ -2776,6 +2885,14 @@ export default function Editor() {
   // goes at once rather than folding closed in the wrong place.
   function runCardMenuItem(menu: CardMenu, label: string) {
     const { id, dropped } = menu;
+    if (id === BOARD_MENU) {
+      // (gone at once, as Hide's is: what it was opened on may be changing)
+      setShownMenu(null);
+      boardBoxRef.current?.focus({ preventScroll: true });
+      if (label === 'Clear tier' && menu.target !== undefined) clearTargetFromMenu(menu.target);
+      else runBoardClear(label);
+      return;
+    }
     if (label.startsWith(MOVE_ONE)) {
       moveFromMenu(id, Number(label.slice(MOVE_ONE.length)));
       return;
@@ -4487,8 +4604,19 @@ export default function Editor() {
                     // Before the press below can deselect it: a tier or the tray clicked with a
                     // card selected moves the card there (pickTargetOnBoard)
                     // (not while a replacement is being picked, which keeps its card selected)
-                    onPointerDown={() => {
+                    onPointerDown={(e) => {
                       pressSelection.current = selectedShown && !picking ? selectedId : null;
+                      startBoardPress(e);
+                    }}
+                    // A right-click on the board itself opens the board menu in place of the
+                    // browser's (a card's and the tray's open their own, and prevent this)
+                    onContextMenu={(e) => {
+                      if (e.evt.defaultPrevented || !onBoardPart(e)) return;
+                      e.evt.preventDefault();
+                      cancelBoardPress();
+                      if (boardLongPressed.current || tool !== DEFAULT_TOOL) return;
+                      const pointer = e.target.getStage()?.getPointerPosition();
+                      if (pointer) openBoardMenu(pointer.x, pointer.y);
                     }}
                     onMouseDown={(e) => {
                       // A double click's second press (a tier label opening its name) moves nothing
@@ -4584,7 +4712,8 @@ export default function Editor() {
                   {shownMenu &&
                     (menuClosing ||
                       findCard(shownMenu.id) ||
-                      (shownMenu.id === TRAY_MENU && trayShown)) && (
+                      (shownMenu.id === TRAY_MENU && trayShown) ||
+                      shownMenu.id === BOARD_MENU) && (
                       <div
                         // A new element for each menu, so each one plays the opening animation
                         key={`${shownMenu.id} ${shownMenu.x} ${shownMenu.y}`}
