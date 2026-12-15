@@ -9,6 +9,7 @@ import styles from './TierListSettings.module.css';
 import type { SettingsProps } from '../types';
 import {
   LABEL_WIDTHS,
+  LABEL_WIDTH_NAMES,
   MAX_TIERS,
   MIN_TIERS,
   addTier,
@@ -163,11 +164,12 @@ export default function TierListSettings({
 }
 
 // How wide the tiers' labels are, by name: narrower gives a narrow board's cards more room
+// (also set by dragging the labels' edge on the board)
 const LABEL_WIDTH_OPTIONS = LABEL_WIDTHS.map((value, i) => ({
   value,
+  short: LABEL_WIDTH_NAMES[i],
   // The tooltip and what screen readers hear: what it is, and what it means
-  label: `${['Small', 'Medium', 'Large'][i]}: ${value} pixels wide`,
-  short: ['S', 'M', 'L'][i],
+  label: `${LABEL_WIDTH_NAMES[i]}: ${value} pixels wide`,
 }));
 
 // How it looks, in the editor's Style section: its label width, colors and tier card borders

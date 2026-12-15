@@ -57,7 +57,7 @@ import { parseImport } from './importText';
 import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
 import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from './searchOptions';
 import Button from './ui/Button';
-import Segmented from './ui/Segmented';
+import StepSlider from './ui/StepSlider';
 import ClearButton, { type ClearChoice } from './ui/ClearButton';
 import { LONG_PRESS, TOUCH_SLOP } from './ui/pointer';
 import { followOpen, revealBelow, toTopThen } from './ui/reveal';
@@ -353,10 +353,10 @@ const SCROLL_WAIT = 800;
 // -large), saved per device; Medium is the size they always were
 type ResultSize = 'small' | 'medium' | 'large';
 const RESULT_SIZES = [
-  { value: 'small', short: 'S', label: 'Small thumbnails' },
-  { value: 'medium', short: 'M', label: 'Medium thumbnails' },
-  { value: 'large', short: 'L', label: 'Large thumbnails' },
-] as const satisfies readonly { value: ResultSize; short: string; label: string }[];
+  { value: 'small', label: 'Small' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'large', label: 'Large' },
+] as const satisfies readonly { value: ResultSize; label: string }[];
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
 
 // Placeholders shown while a search is under way: enough to fill the results at most
@@ -3759,12 +3759,13 @@ export default function Editor() {
                       {/* The thumbnails' size, while there are results to show */}
                       {searchShown && shownResults.length > 0 && (
                         <div className="ml-auto">
-                          <Segmented
-                            compact
+                          <StepSlider
                             label="Thumbnail size"
                             value={resultSize}
                             options={RESULT_SIZES}
                             onChange={setResultSize}
+                            startIcon="/card-small.svg"
+                            endIcon="/card-large.svg"
                           />
                         </div>
                       )}
@@ -4455,6 +4456,8 @@ export default function Editor() {
                     <type.Canvas
                       graphic={graphic}
                       fontFamily={fontFamily}
+                      interfaceFont={interfaceFont}
+                      scale={scale}
                       onChange={(next) => setGraphic(() => next)}
                       onSelect={setSelectedId}
                       onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
