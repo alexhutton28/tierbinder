@@ -3,12 +3,26 @@ import type { ReactNode } from 'react';
 import { figtree, inter } from './fonts';
 import './globals.css';
 import Measure from './Measure';
+import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site';
 
-// Kept out of search results until the tool has its real domain
+// The page's title and description, and its card where a link to it is shared (no image
+// yet: Alex is making one; it goes in as opengraph-image.png beside this file). Kept out of
+// search results until the real domain (site.ts).
 export const metadata: Metadata = {
-  title: 'TierBinder',
-  description: 'Make TCG tier lists and graphics.',
-  robots: { index: false, follow: false },
+  metadataBase: new URL(DEPLOY_URL),
+  title: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: SITE_URL },
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: 'summary', title: SITE_NAME, description: SITE_DESCRIPTION },
+  robots: INDEXED ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 // Lets the page draw under the iOS status bar. Browser bar color matches the top bar.
