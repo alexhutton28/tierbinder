@@ -531,8 +531,17 @@ export default function Editor() {
       undo: undo ? 'waiting' : undefined,
     }));
   };
+  // A toast waits while the tab is hidden, and gets its whole time again once it's back, so
+  // one offering Undo never runs out unseen in a tab left in the background
+  const [pageHidden, setPageHidden] = React.useState(false);
   React.useEffect(() => {
-    if (!toast || toast.closing || toast.stay || toastHeld) return;
+    const update = () => setPageHidden(document.visibilityState === 'hidden');
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  React.useEffect(() => {
+    if (!toast || toast.closing || toast.stay || toastHeld || pageHidden) return;
     const lines = toast.message.split('\n').length;
     const timer = setTimeout(
       () => setToast((t) => (t ? { ...t, closing: true } : t)),
@@ -541,7 +550,7 @@ export default function Editor() {
     return () => clearTimeout(timer);
     // Restarts with each showing (`n`) and when it's let go, not on closing
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast?.n, toastHeld]);
+  }, [toast?.n, toastHeld, pageHidden]);
   React.useEffect(() => {
     if (!toast?.closing) return;
     const timer = setTimeout(() => setToast(null), FOLD_CLEARANCE);
