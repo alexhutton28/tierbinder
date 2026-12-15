@@ -212,7 +212,7 @@ export default function CardTray({
   onPan,
 }: {
   tray: Tray;
-  // Its width in design pixels (TRAY_WIDTH), and its
+  // Its width in design pixels (up to TRAY_WIDTH), and its
   // left edge from the board's: the board is centered over it, so it starts left of it
   width: number;
   left: number;

@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.43 · December 15, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.44 · December 15, 2026 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
@@ -272,7 +272,7 @@ Treat responsive design as a boon, not a limitation. Each window size is a chanc
 - The selected card is drawn over the cards around it, so a crowded tier never hides the card being worked on. With a card selected, clicking a tier's empty space (not its label) or the tray's moves the card to its end, and it stays selected.
 - It acts like a tier: "Card Tray" is always the last Add to choice, even while the tray is off, and adding a card to it turns it on; cards drag in, out and within it, and the card menu opens upward on it, since it's at the board's foot.
 - On phones and tablets (below `b8`) it's one row of full-size cards, however many it holds, as tall as a full-size row, and a sideways swipe scrolls it (a swipe up or down on a card drags it instead; a sideways wheel scroll pans it too); a card added at the end scrolls it into view. It spans the workspace's width, while the board keeps its own size. An edge with cards past it gets a shade (Petrel 950 at 60%, 48px, fading inward) holding a round 32px Petrel 50 arrow (Feather-like chevron in Petrel 950, a 44px target) that scrolls it three quarters of its width on `ease-slide` over `duration-move`; a pointer shortcut, since swiping does the same. In presentation mode its cards are 1.3 times full size, or fill the height a board limited by the width leaves, at most 100px wide on screen and never so big that fewer than three show across. A dragged card grows or shrinks around the pointer, the spot picked up staying under it. The image keeps its two rows.
-- It keeps a 16:9 board's width and its two rows whatever the board's shape, with a narrower board centered over it. At every width: on phones and tablets it's under the board, scaled with it, both staying on screen above the sidebar.
+- Beside the sidebar it spans the workspace under the board, up to a 16:9 board's width and never narrower than the board, keeping its two rows, with a narrower board centered over it. The board is as large as fits with the tray under it, so it gives up only the height the tray's rows take, never shrinking to make room for a wider tray. At every width: on phones and tablets it's under the board, scaled with it, both staying on screen above the sidebar.
 - Save & Share's Include Card Tray in Export toggle (off by default) puts it flush and square under the board in the image (2400×1690 with up to 10 cards; taller with two rows), so the graphic reads as one piece; under a narrower board its cards are laid out again at the board's width, smaller, in the same two rows.
 
 ### Tier list labels
@@ -357,6 +357,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
+- **December 15, 2026 · v1.44:** Narrow boards (Square, Portrait, Tall, Story) fill the workspace's height beside the sidebar, the card tray taking the workspace's width under them up to a 16:9 board's instead of always a 16:9 board's width, which had shrunk them to fit it. The card menu's flyout opens to the left when it would pass the workspace's edge, not only the window's.
 - **December 15, 2026 · v1.43:** Legal at the end of the credits line opens the legal notes in the credits' popup: what's kept where (boards only in the browser, board links never reaching the server, cookieless analytics), the trademark disclaimer (moved from the credits) and where to report a problem ([#89](https://github.com/alexhutton28/tierbinder/issues/89)).
 - **December 15, 2026 · v1.42:** On phones the sidebar scrolls only up and down and doesn't stretch past its ends, as the page doesn't (touch targets that reach past an edge let it slide sideways). On touch screens a finger anywhere on the thumbnail slider's track picks the size under it and drags from there.
 - **December 14, 2026 · v1.41:** Motion polish. Menus open over `duration-menu` (250ms) and dropdowns over `duration-dropdown` (200ms), both under 300ms; closing is `duration-fold` 150ms on an ease-out `ease-fold` (was 180ms on an ease-in). Popups, toasts and View are interruptible transitions instead of keyframes. What the keyboard opens or closes (popups, View, the sidebar's Ctrl+\) shows at once. Toasts wait while the tab is hidden. Our own tooltips replace the browser's: 500ms for the first (`duration-tooltip-wait`), then instant for 300ms (`duration-tooltip-linger`).
