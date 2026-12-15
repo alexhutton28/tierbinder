@@ -3,6 +3,10 @@
    them top to bottom, rather than the line's empty room above and below them */
 .credits {
   /* 16px above and below, 8px at the sides, lined up with the panel above */
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: baseline;
+  justify-content: space-between;
   padding: var(--spacing-4) var(--spacing-3);
   color: var(--tb-muted);
   text-box: trim-both cap alphabetic;
@@ -24,6 +28,32 @@
   display: inline-flex;
   gap: var(--spacing-2);
   align-items: center;
+}
+
+/* Legal, at the line's end: a text button in the links' color, brightening on hover or
+   while its notes are open */
+.legal {
+  position: relative;
+  color: var(--tb-text);
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color var(--duration-hover);
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--tb-heading);
+  }
+}
+
+/* A 44px touch target on touch screens, reaching up, down and left but not right, past
+   the sidebar's edge */
+@media (pointer: coarse) {
+  .legal::before {
+    position: absolute;
+    inset-block: calc((1lh - var(--tb-touch-target)) / 2);
+    inset-inline: calc(100% - var(--tb-touch-target)) 0;
+    content: '';
+  }
 }
 
 /* Feather's info icon, as tall as the text, in the link's color */
