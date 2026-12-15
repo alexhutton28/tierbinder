@@ -33,6 +33,7 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
   return (
     <Frame>
       <FrameMessage
+        role="alert"
         title="Something Went Wrong"
         actions={
           <>
@@ -45,7 +46,8 @@ export default function ErrorPage({ error, reset }: { error: Error; reset: () =>
           </>
         }
       >
-        If it keeps happening, start a new board. This one is kept as a backup on this device.
+        If it keeps happening, start a new board. Your current board is saved as a backup on this
+        device.
       </FrameMessage>
     </Frame>
   );

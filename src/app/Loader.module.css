@@ -56,8 +56,9 @@
   }
 }
 
-/* What went wrong, if the editor's code couldn't load */
-.failed {
+/* A message's line: what went wrong, if the editor's code couldn't load, or the line
+   under an error page's heading */
+.line {
   color: var(--tb-muted);
   text-align: center;
 }
@@ -72,10 +73,12 @@
   text-align: center;
 }
 
-/* Below b7, touch-sized and splitting the message's width, as the shared-board dialog's are */
+/* Below b7, touch-sized and splitting the message's width equally, as the shared-board
+   dialog's are (one action spans it) */
 .actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: var(--spacing-3);
   width: 100%;
   margin-top: var(--spacing-3);

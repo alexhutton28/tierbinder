@@ -20,7 +20,7 @@ function Loading({ error }: { error?: Error | null }) {
   return (
     <Frame>
       {error ? (
-        <p role="alert" className={styles.failed}>
+        <p role="alert" className={styles.line}>
           Couldn&apos;t Load TierBinder; Reload the Page
         </p>
       ) : (
@@ -50,19 +50,22 @@ export function Frame({ children }: { children: ReactNode }) {
 }
 
 // A message in the frame's workspace: a heading, a line under it, and its buttons or link
+// (role: alert for errors, so screen readers read it at once; none for the 404)
 export function FrameMessage({
   title,
   children,
   actions,
+  role,
 }: {
   title: string;
   children?: ReactNode;
   actions?: ReactNode;
+  role?: 'alert';
 }) {
   return (
-    <div role="alert" className={styles.message}>
+    <div role={role} className={styles.message}>
       <h1 className="tierbinder-heading">{title}</h1>
-      {children && <p className={styles.failed}>{children}</p>}
+      {children && <p className={styles.line}>{children}</p>}
       {actions && <div className={styles.actions}>{actions}</div>}
     </div>
   );
