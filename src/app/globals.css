@@ -535,3 +535,47 @@ textarea.tierbinder-field {
     transition: opacity var(--duration-fold-fade) ease-out;
   }
 }
+
+/* Tooltips (ui/tooltip.ts): a small popup under (or above) what's pointed at, in the
+   popups' colors, caption-sized. The first fades in growing from 97% toward its element
+   over duration-fade; the next ones, shown while one is up or just was, show at once
+   (data-instant). Never from nothing: scale(0) reads as spawning, not appearing. */
+.tierbinder-tooltip {
+  position: fixed;
+  inset: auto;
+  max-width: min(calc(100vw - 2 * var(--spacing-3)), 40ch);
+  margin: 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  color: var(--tb-text);
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  font-weight: 500;
+  pointer-events: none;
+  transform-origin: center top;
+  transition:
+    opacity var(--duration-fade) ease-out,
+    transform var(--duration-fade) ease-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  &[data-side='above'] {
+    transform-origin: center bottom;
+  }
+
+  &[data-instant] {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tierbinder-tooltip {
+    transition: opacity var(--duration-fade) ease-out;
+
+    @starting-style {
+      transform: none;
+    }
+  }
+}

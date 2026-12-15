@@ -73,6 +73,7 @@ import SidebarHandle from './ui/SidebarHandle';
 import styles from './Editor.module.css';
 import { FOLD_CLEARANCE, readDuration } from './ui/motion';
 import { keyed, useInputModality } from './ui/modality';
+import { useTooltips } from './ui/tooltip';
 import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
 import { titleCase, cardCount } from './text';
 
@@ -478,6 +479,7 @@ const POOL_PREVIEW_CARDS = 6;
 
 export default function Editor() {
   useInputModality();
+  useTooltips();
   const [doc, setDoc] = React.useState<TierBinderDoc>(loadSaved);
   // The latest document, for work that finishes after an await (bulk import)
   const docRef = React.useRef(doc);
