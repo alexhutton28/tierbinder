@@ -1,8 +1,9 @@
 // Cards, shared by every graphic: the card types saved in documents, and the client side
-// of card sourcing (lookups and search through our API routes, and image loading through
-// the same-origin proxy so canvas export works).
+// of card sourcing (lookups and search through our API routes, and image loading straight
+// from the card hosts, with our image proxy as the backup).
 
 import type { ImportCard, ImportLine } from './importText';
+import { isImageHost } from './imageHosts';
 import { DEFAULT_SEARCH, toParams, type SearchOptions } from './searchOptions';
 
 // One printed card
@@ -10,7 +11,7 @@ export type CardFace = {
   name: string;
   set?: string;
   number?: string;
-  // Full-size image on its source host; loaded through the image proxy
+  // Full-size image on its source host (loadImage)
   image: string;
 };
 
@@ -144,21 +145,62 @@ export function proxied(url: string) {
   return `/api/image?url=${encodeURIComponent(url)}`;
 }
 
+// Card images load straight from their hosts, sparing the site's bandwidth: they send
+// `Access-Control-Allow-Origin: *` (pokemontcg.io only when asked with an Origin, which a
+// CORS load sends), so the board can still be exported. A load that fails, or takes longer
+// than LOAD_TIMEOUT, is retried once through our proxy (/api/image), which fetches the
+// same image from our own origin. Every <img> of a card asks for CORS too
+// (`crossOrigin="anonymous"`, CARD_IMAGE_CORS), so a browser never reuses a copy it cached
+// without it, which would block the export. Only the card hosts are ever loaded
+// (imageHosts.ts): a board link naming any other address gets the card's "no image".
+export const CARD_IMAGE_CORS = 'anonymous';
+const LOAD_TIMEOUT = 10_000;
+
 // One load per image URL for the whole session
 const images = new Map<string, Promise<HTMLImageElement>>();
+// Where each loaded one came from (its host, or the proxy), so View shows the copy the
+// board already has rather than trying the host again
+const loadedFrom = new Map<string, string>();
+
+// The address a card image loaded from, once it has; else its own address if it's on a card
+// host, or nothing (it won't be loaded)
+export function imageSrc(url: string) {
+  return loadedFrom.get(url) ?? (isImageHost(url) ? url : undefined);
+}
+
+function load(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new window.Image();
+    const fail = () => {
+      clearTimeout(timer);
+      img.onload = img.onerror = null;
+      img.src = '';
+      reject(new Error(`Image failed: ${src}`));
+    };
+    const timer = setTimeout(fail, LOAD_TIMEOUT);
+    img.crossOrigin = CARD_IMAGE_CORS;
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = fail;
+    img.src = src;
+  });
+}
 
 export function loadImage(url: string) {
   let image = images.get(url);
   if (!image) {
-    image = new Promise((resolve, reject) => {
-      const img = new window.Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => {
+    image = (isImageHost(url) ? load(url) : Promise.reject(new Error(`Not a card host: ${url}`)))
+      .catch((e) => (isImageHost(url) ? load(proxied(url)) : Promise.reject(e)))
+      .then((img) => {
+        loadedFrom.set(url, img.src);
+        return img;
+      })
+      .catch((e) => {
         images.delete(url); // let a later render retry
-        reject(new Error(`Image failed: ${url}`));
-      };
-      img.src = proxied(url);
-    });
+        throw e;
+      });
     images.set(url, image);
   }
   return image;
