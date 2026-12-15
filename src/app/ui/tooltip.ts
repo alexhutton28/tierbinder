@@ -13,6 +13,9 @@ import { readDuration } from './motion';
 // focused, and screen readers get it
 // as the element's description (or its name, for one with no other) meanwhile. Nothing
 // changes on touch screens, which have no hover.
+// Elements a screen reader names: controls, images, links and anything given a role
+const NAMEABLE = 'button, a[href], input, select, textarea, img, svg, [role], [tabindex]';
+
 export function useTooltips() {
   React.useEffect(() => {
     const hover = matchMedia('(hover: hover) and (pointer: fine)');
@@ -117,8 +120,10 @@ export function useTooltips() {
       el.setAttribute('title', '');
       tip.textContent = held;
       // A label's title is its field's, read with the label's words; others get it as their
-      // description, or as their name when they have none
-      if (el.tagName !== 'LABEL') {
+      // description, or as their name when they have none. Not a plain wrapper (a div or
+      // span with no role, such as the thumbnail slider's): ARIA allows it no name, and its
+      // controls carry their own
+      if (el.tagName !== 'LABEL' && el.matches(NAMEABLE)) {
         const named =
           el.hasAttribute('aria-label') ||
           el.hasAttribute('aria-labelledby') ||
