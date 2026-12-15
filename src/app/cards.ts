@@ -1,6 +1,6 @@
 // Cards, shared by every graphic: the card types saved in documents, and the client side
-// of card sourcing (lookups and search through our API routes, and image loading through
-// the same-origin proxy so canvas export works).
+// of card sourcing (lookups and search through our API routes, and image loading straight
+// from the card hosts, with our image proxy as the backup).
 
 import type { ImportCard, ImportLine } from './importText';
 import { DEFAULT_SEARCH, toParams, type SearchOptions } from './searchOptions';
@@ -10,7 +10,7 @@ export type CardFace = {
   name: string;
   set?: string;
   number?: string;
-  // Full-size image on its source host; loaded through the image proxy
+  // Full-size image on its source host (loadImage)
   image: string;
 };
 
@@ -144,21 +144,36 @@ export function proxied(url: string) {
   return `/api/image?url=${encodeURIComponent(url)}`;
 }
 
+// Card images load straight from their hosts, which all allow it (CORS: every response has
+// `Access-Control-Allow-Origin: *`, so the board can still be exported), sparing the site's
+// bandwidth; a load that fails is retried once through our proxy (/api/image), which
+// fetches the same image from our own origin. Every <img> of a card asks for CORS too
+// (`crossOrigin="anonymous"`, CARD_IMAGE_CORS), so a browser never reuses a copy it cached
+// without it, which would block the export.
+export const CARD_IMAGE_CORS = 'anonymous';
+
 // One load per image URL for the whole session
 const images = new Map<string, Promise<HTMLImageElement>>();
+
+function load(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new window.Image();
+    img.crossOrigin = CARD_IMAGE_CORS;
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Image failed: ${src}`));
+    img.src = src;
+  });
+}
 
 export function loadImage(url: string) {
   let image = images.get(url);
   if (!image) {
-    image = new Promise((resolve, reject) => {
-      const img = new window.Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => {
+    image = load(url)
+      .catch(() => load(proxied(url)))
+      .catch((e) => {
         images.delete(url); // let a later render retry
-        reject(new Error(`Image failed: ${url}`));
-      };
-      img.src = proxied(url);
-    });
+        throw e;
+      });
     images.set(url, image);
   }
   return image;

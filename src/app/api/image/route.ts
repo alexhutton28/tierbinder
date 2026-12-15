@@ -1,7 +1,6 @@
-// Serves card and sprite images from our own origin. Canvas export refuses to read
-// images from hosts that don't send CORS headers, so TierBinder loads every image
-// through here, which also keeps one cache of them. Only known image hosts are allowed, so this can't
-// be used as an open proxy.
+// Serves card images from our own origin: the backup when loading one straight from its
+// host fails (loadImage in cards.ts), since an image from our origin never blocks canvas
+// export. Only known image hosts are allowed, so this can't be used as an open proxy.
 const ALLOWED_HOSTS = new Set([
   'assets.tcgdex.net',
   // pokemon-tcg-data's images, for cards TCGdex has none for (extra-images.json)

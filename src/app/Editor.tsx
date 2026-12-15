@@ -18,6 +18,7 @@ import {
   CARD_WIDTH,
 } from './canvas/size';
 import {
+  CARD_IMAGE_CORS,
   cardLabel,
   faceOf,
   loadImage,
@@ -2974,7 +2975,11 @@ export default function Editor() {
   function preloadPool(pool: Pool) {
     if (pool.filter || preloaded.current.has(pool.name)) return;
     preloaded.current.add(pool.name);
-    for (const card of pool.cards.slice(POOL_PREVIEW_CARDS)) new window.Image().src = card.thumb;
+    for (const card of pool.cards.slice(POOL_PREVIEW_CARDS)) {
+      const img = new window.Image();
+      img.crossOrigin = CARD_IMAGE_CORS;
+      img.src = card.thumb;
+    }
   }
 
   // A pool's cards that load
@@ -3949,6 +3954,7 @@ export default function Editor() {
                                     // A new size is a new image, shimmering until it loads
                                     key={resultSize}
                                     src={resultSrc(card)}
+                                    crossOrigin={CARD_IMAGE_CORS}
                                     alt={`${card.name} (${card.set} ${card.number})`}
                                     className={`${styles.resultThumb} object-contain`}
                                     // Shimmers until it's loaded (Editor.module.css)
@@ -4046,6 +4052,7 @@ export default function Editor() {
                                 <img
                                   key={`${card.set}-${card.number}`}
                                   src={card.thumb}
+                                  crossOrigin={CARD_IMAGE_CORS}
                                   alt={`${card.name} (${card.set} ${card.number})`}
                                   title={`${card.name} (${card.set} ${card.number})`}
                                   className={styles.poolCard}
@@ -4809,10 +4816,16 @@ export default function Editor() {
               }
             >
               {shownView.faces.map((face, i) => (
-                // eslint-disable-next-line @next/next/no-img-element -- the board's own image, already loaded through the proxy
+                // eslint-disable-next-line @next/next/no-img-element -- the board's own image, already loaded (loadImage)
                 <img
                   key={i}
-                  src={proxied(face.image)}
+                  src={face.image}
+                  crossOrigin={CARD_IMAGE_CORS}
+                  // Through the proxy if the host fails, as the board does
+                  onError={(e) => {
+                    const proxy = proxied(face.image);
+                    if (!e.currentTarget.src.endsWith(proxy)) e.currentTarget.src = proxy;
+                  }}
                   alt={face.name}
                   draggable={false}
                   className={styles.viewCard}
@@ -4830,6 +4843,7 @@ export default function Editor() {
           // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail, as in the results
           <img
             src={dragGhost.card.thumb}
+            crossOrigin={CARD_IMAGE_CORS}
             alt=""
             className={`${styles.thumb} fixed z-20 -translate-1/2 object-contain pointer-events-none opacity-80`}
             style={{ left: dragGhost.x, top: dragGhost.y }}
