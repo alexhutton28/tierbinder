@@ -37,8 +37,14 @@ export function isCardRef(set: unknown, number: unknown): set is string {
   );
 }
 
+// A search fails with an error rather than hanging while TCGdex doesn't answer
+const TIMEOUT_MS = 10_000;
+
 async function get<T>(path: string): Promise<T | null> {
-  const res = await fetch(`${API}${path}`, { next: { revalidate: REVALIDATE } });
+  const res = await fetch(`${API}${path}`, {
+    next: { revalidate: REVALIDATE },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`TCGdex ${path}: ${res.status}`);
   return res.json();

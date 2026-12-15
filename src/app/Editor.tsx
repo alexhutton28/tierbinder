@@ -18,7 +18,9 @@ import {
   CARD_WIDTH,
 } from './canvas/size';
 import {
+  CARD_IMAGE_CORS,
   cardLabel,
+  imageSrc,
   faceOf,
   loadImage,
   mapLimit,
@@ -31,6 +33,7 @@ import {
   type CardItem,
   type CardResult,
 } from './cards';
+import { isImageHost } from './imageHosts';
 import CardTray from './canvas/CardTray';
 import { ARROWS, nextCard, type Direction } from './canvas/keyboard';
 import {
@@ -153,6 +156,17 @@ const TRAY_MENU = 'tray';
 // The card menu's narrowest width; it opens left of the pointer when this wouldn't fit
 // inside the board's right edge
 const MENU_WIDTH = 160;
+
+// Halvings in the fit's search for the board's scale: 2^-20 of the largest, well under a
+// pixel at any window size
+const FIT_STEPS = 20;
+
+// The card tray's width in design pixels beside the sidebar: the workspace's width (`room`,
+// screen pixels) at the board's `scale`, never narrower than the board nor wider than a
+// 16:9 board's (TRAY_WIDTH)
+function wideTrayWidth(width: number, scale: number, room: number) {
+  return Math.max(width, Math.min(TRAY_WIDTH, scale > 0 ? room / scale : TRAY_WIDTH));
+}
 
 // Under b8 the board and the card tray stay on screen above the sidebar, which scrolls on
 // its own: they take at most this share of the page's height (top bar included), leaving
@@ -601,7 +615,7 @@ export default function Editor() {
   // Known from the first render (the editor only renders in the browser), so the board's
   // first fit already uses the wide layout
   const [wide, setWide] = React.useState(() => wideQuery().matches);
-  // From b8 up: room for the card tray at a 16:9 board's width. Under it (a phone turned
+  // From b8 up: room for the card tray's two rows across the workspace (wideTrayWidth). Under it (a phone turned
   // sideways, beside the board, as well as every stacked layout) the tray is the phone's one
   // swipeable row of full-size cards (`rowTray`), not two rows shrunk to a narrow workspace
   const [pastB8, setPastB8] = React.useState(() => b8Query().matches);
@@ -845,9 +859,10 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [trayFlyoutClosing]);
   const trayFlyoutRowRef = React.useRef<HTMLButtonElement>(null);
-  // It opens to the row's right, or its left when that wouldn't fit in the window, EDGE in
-  // (measured from layout sizes, from the board's box, since the menu opens stretching from
-  // a scale; the flyout's own offset includes its gap).
+  // It opens to the row's right, or its left when that wouldn't fit, EDGE inside the
+  // workspace (which scrolls, so it cuts off anything past its edges, and ends before the
+  // window does) and the window (measured from layout sizes, from the board's box, since the
+  // menu opens stretching from a scale; the flyout's own offset includes its gap).
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     const row = trayFlyoutRowRef.current;
@@ -861,10 +876,15 @@ export default function Editor() {
       row.offsetLeft +
       flyout.offsetLeft +
       flyout.offsetWidth;
-    if (right > window.innerWidth - EDGE) flyout.dataset.side = 'left';
+    // Beside the sidebar the workspace scrolls, cutting off what passes its edges; under b8
+    // it doesn't, and only the window counts
+    const room = wide ? workspaceRef.current?.getBoundingClientRect() : undefined;
+    const maxRight = Math.min(window.innerWidth, room?.right ?? Infinity) - EDGE;
+    const maxBottom = Math.min(window.innerHeight, room?.bottom ?? Infinity) - EDGE;
+    if (right > maxRight) flyout.dataset.side = 'left';
     // Presentation mode's Add to flyout is a list of every place, from a row that isn't the
-    // menu's last: it moves up to end EDGE above the window's foot when it would pass it,
-    // as the result menu's does
+    // menu's last: it moves up to end EDGE above that foot when it would pass it, but no
+    // higher than EDGE under the window's top, as the result menu's does
     const bottom =
       box.getBoundingClientRect().top +
       menu.offsetTop +
@@ -872,9 +892,9 @@ export default function Editor() {
       row.offsetTop +
       flyout.offsetTop +
       flyout.offsetHeight;
-    const over = bottom - (window.innerHeight - EDGE);
+    const over = Math.min(bottom - maxBottom, bottom - flyout.offsetHeight - EDGE);
     if (over > 0) flyout.style.translate = `0 ${-over}px`;
-  }, [trayFlyout]);
+  }, [trayFlyout, wide]);
   // A menu that would run past the window's foot moves up just enough to end EDGE above it
   // (by its key), but no higher than EDGE under the window's top: under b8 the board's foot
   // can be near the middle of the window, and a menu reaching past the page would scroll
@@ -1261,8 +1281,7 @@ export default function Editor() {
   const trayShown = graphic.tray.enabled;
   // The board's width in design pixels, from its shape
   const width = boardWidth(graphic.shape);
-  // The card tray keeps its own width whatever the board's shape, the board centered over
-  // it. What the stage shows across, and how far in the board starts (the stage is shifted
+  // The card tray has its own width (shownTrayWidth, below), the board centered over it. What the stage shows across, and how far in the board starts (the stage is shifted
   // by it, so the board's own left edge stays x = 0 for everything laid out on it)
   // Turning the tray on or off slides it in or out under the board (useReveal): the stage
   // grows to the tray's width and height as it fades in, and back. Drawn while it's on or
@@ -1275,12 +1294,16 @@ export default function Editor() {
     () => readDuration('--duration-fade') / (readDuration('--duration-move') || 1)
   );
   const trayOpacity = Math.min(1, trayOpen / (fadeShare || 1));
-  // The tray on screen: a 16:9 board's width beside the sidebar; on phones and tablets the
+  // The tray on screen: beside the sidebar, as wide as the workspace at the board's scale,
+  // up to a 16:9 board's width (wideTrayWidth), so a narrow board fills the workspace's
+  // height rather than shrinking until a 16:9 tray fits across under it; on phones and tablets the
   // workspace's whole width at the board's scale, its one row scrolling sideways, so a
   // narrow board isn't drawn smaller to fit a wider tray under it, and the tray still spans
   // the page (the image's tray is always the board's width)
   const [trayRoom, setTrayRoom] = React.useState(0);
-  const shownTrayWidth = rowTray ? Math.max(width, scale > 0 ? trayRoom / scale : 0) : TRAY_WIDTH;
+  const shownTrayWidth = rowTray
+    ? Math.max(width, scale > 0 ? trayRoom / scale : 0)
+    : wideTrayWidth(width, scale, trayRoom);
   const stageWidth = width + (Math.max(shownTrayWidth, width) - width) * trayOpen;
   const boardLeft = (stageWidth - width) / 2;
   // The tray's left edge from the board's: centered on the stage, also while the stage
@@ -1921,6 +1944,9 @@ export default function Editor() {
     }
   }, [doc]);
 
+  // The one-row tray's height, which its fit reads; beside the sidebar the tray's height
+  // follows the scale, and the fit works it out for itself
+  const rowTrayHeight = rowTray ? shownTrayHeight : 0;
   // The board fills the workspace, leaving room for the toolbar around it: from b8 up as
   // much as fits beside the sidebar, and under b8 its width, as long as the workspace stays
   // within BOARD_SHARE of the page's height (measured from the page, never the workspace,
@@ -1948,14 +1974,33 @@ export default function Editor() {
       const around = board.offsetHeight - box.offsetHeight;
       // The card tray and the gap above it, when it shows
       const tray = TRAY_GAP * trayOpen;
-      const designHeight = BOARD_HEIGHT + shownTrayHeight;
       // (with the one-row tray it takes whatever width the board leaves, so only the board's
-      // counts)
-      const next = Math.min(
-        room / (rowTray ? width : stageWidth),
-        (height - around - tray) / designHeight
-      );
-      setTrayRoom(Math.floor(room));
+      // counts; so does it beside the sidebar, where the tray takes the workspace's width at
+      // the board's scale, up to TRAY_WIDTH: the largest scale whose board and tray, laid
+      // out at that width, fit the height. A larger scale leaves the tray less width, so
+      // more rows, so the fit mostly only gets tighter and halving finds it. The tray's
+      // shrink-to-fit steps are discrete, so it can settle a little under the largest scale
+      // that fits, never over it: only a scale that fits is kept)
+      // Whole pixels, as the render's tray width uses (trayRoom), so the scale kept is one
+      // tested with the width drawn
+      const roomPx = Math.floor(room);
+      const fits = (s: number) => {
+        const trayWidth = wideTrayWidth(width, s, roomPx);
+        const trayTall = trayDrawn ? trayHeight(trayCount, trayWidth) * trayOpen : 0;
+        return s * (BOARD_HEIGHT + trayTall) <= height - around - tray;
+      };
+      let next = 0;
+      if (rowTray) {
+        next = Math.min(room / width, (height - around - tray) / (BOARD_HEIGHT + rowTrayHeight));
+      } else {
+        let high = roomPx / width;
+        for (let i = 0; i < FIT_STEPS; i++) {
+          const mid = (next + high) / 2;
+          if (fits(mid)) next = mid;
+          else high = mid;
+        }
+      }
+      setTrayRoom(roomPx);
       // Folded on a phone, a board limited by the width leaves height under it: the tray's
       // cards fill it (at the width-limited scale, which the tray doesn't change), as wide as
       // FOLDED_TRAY_VISIBLE of them across allows; rounded, so the fit settles
@@ -1975,7 +2020,7 @@ export default function Editor() {
     return () => {
       observer.disconnect();
     };
-  }, [wide, rowTray, trayOpen, shownTrayHeight, stageWidth, width, fold, searchMode]);
+  }, [wide, rowTray, trayOpen, trayDrawn, trayCount, rowTrayHeight, width, fold, searchMode]);
 
   // The floating logo's size: the biggest that clears the board (and its toolbar) by
   // LOGO_CLEARANCE. Measured whenever the workspace or the board changes size: as the
@@ -2974,7 +3019,11 @@ export default function Editor() {
   function preloadPool(pool: Pool) {
     if (pool.filter || preloaded.current.has(pool.name)) return;
     preloaded.current.add(pool.name);
-    for (const card of pool.cards.slice(POOL_PREVIEW_CARDS)) new window.Image().src = card.thumb;
+    for (const card of pool.cards.slice(POOL_PREVIEW_CARDS)) {
+      const img = new window.Image();
+      img.crossOrigin = CARD_IMAGE_CORS;
+      img.src = card.thumb;
+    }
   }
 
   // A pool's cards that load
@@ -3949,6 +3998,7 @@ export default function Editor() {
                                     // A new size is a new image, shimmering until it loads
                                     key={resultSize}
                                     src={resultSrc(card)}
+                                    crossOrigin={CARD_IMAGE_CORS}
                                     alt={`${card.name} (${card.set} ${card.number})`}
                                     className={`${styles.resultThumb} object-contain`}
                                     // Shimmers until it's loaded (Editor.module.css)
@@ -4046,6 +4096,7 @@ export default function Editor() {
                                 <img
                                   key={`${card.set}-${card.number}`}
                                   src={card.thumb}
+                                  crossOrigin={CARD_IMAGE_CORS}
                                   alt={`${card.name} (${card.set} ${card.number})`}
                                   title={`${card.name} (${card.set} ${card.number})`}
                                   className={styles.poolCard}
@@ -4809,10 +4860,18 @@ export default function Editor() {
               }
             >
               {shownView.faces.map((face, i) => (
-                // eslint-disable-next-line @next/next/no-img-element -- the board's own image, already loaded through the proxy
+                // eslint-disable-next-line @next/next/no-img-element -- the board's own image, already loaded (loadImage)
                 <img
                   key={i}
-                  src={proxied(face.image)}
+                  // The copy the board loaded (its host or the proxy); through the proxy if
+                  // the host fails here
+                  src={imageSrc(face.image)}
+                  crossOrigin={CARD_IMAGE_CORS}
+                  onError={(e) => {
+                    const proxy = proxied(face.image);
+                    if (isImageHost(face.image) && !e.currentTarget.src.endsWith(proxy))
+                      e.currentTarget.src = proxy;
+                  }}
                   alt={face.name}
                   draggable={false}
                   className={styles.viewCard}
@@ -4830,6 +4889,7 @@ export default function Editor() {
           // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail, as in the results
           <img
             src={dragGhost.card.thumb}
+            crossOrigin={CARD_IMAGE_CORS}
             alt=""
             className={`${styles.thumb} fixed z-20 -translate-1/2 object-contain pointer-events-none opacity-80`}
             style={{ left: dragGhost.x, top: dragGhost.y }}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "has": [{ "type": "header", "key": "sec-fetch-site", "value": "^(cross-site|same-site)$" }],
+      "mitigate": { "action": "deny" }
+    }
+  ]
+}

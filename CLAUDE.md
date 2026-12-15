@@ -1,8 +1,8 @@
 # TierBinder
 
 Alex Hutton's TCG graphics tool, live at tierbinder.big-a.fun and kept out of search with
-`noindex` until it has its real domain. The goal is to be the best TCG tier list maker;
-other graphics are a bonus. It moved here from big-a-website, whose issues and PRs old
+`noindex` until it has its real domain (`LAUNCHED` in `site.ts`, see `docs/notes/launch.md`).
+The goal is to be the best TCG tier list maker; other graphics are a bonus. It moved here from big-a-website, whose issues and PRs old
 commits link to. Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS v4, Konva,
 deployed on Vercel's Hobby plan.
 
@@ -49,6 +49,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - `tcgdex.md`: card data and images (TCGdex, pokemon-tcg-data), licensing and search order.
 - `saving.md`: autosave, document versions and strict parsing.
 - `share-links.md`: Save & Share's buttons and board links.
+- `launch.md`: the site's address, the indexing switch, `robots.txt` and the share card, protecting the API routes (`vercel.json`), and moving to the real domain.
 
 ## Look and motion
 

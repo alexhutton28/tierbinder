@@ -1,11 +1,19 @@
-/* One quiet line of caption text at the sidebar's foot, with no dividing line. Trimmed
-   to the capitals and the baseline, so its 8px padding reaches the letters and centers
-   them top to bottom, rather than the line's empty room above and below them */
+/* One quiet line of caption text at the sidebar's foot, the credits and Legal, with no
+   dividing line. Trimmed to the capitals and the baseline, so its padding reaches the
+   letters and centers them top to bottom, rather than the line's empty room above and
+   below them (a block, since the trim doesn't apply to a flex container) */
 .credits {
   /* 16px above and below, 8px at the sides, lined up with the panel above */
   padding: var(--spacing-4) var(--spacing-3);
   color: var(--tb-muted);
+  text-align-last: justify;
   text-box: trim-both cap alphabetic;
+
+  /* The credits as one piece, so justifying moves Legal to the end, not their words apart */
+  & > span {
+    display: inline-block;
+    text-align-last: auto;
+  }
 
   & a {
     color: var(--tb-text);
@@ -24,6 +32,34 @@
   display: inline-flex;
   gap: var(--spacing-2);
   align-items: center;
+}
+
+/* Legal, at the line's end (the line justified, so it stays one block line, sharing its
+   baseline and trim): a text button in the links' color, brightening on hover or while its
+   notes are open */
+.legal {
+  position: relative;
+  margin-inline-start: var(--spacing-3);
+  color: var(--tb-text);
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color var(--duration-hover);
+
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--tb-heading);
+  }
+}
+
+/* A 44px touch target on touch screens, reaching up, down and left but not right, past
+   the sidebar's edge */
+@media (pointer: coarse) {
+  .legal::before {
+    position: absolute;
+    inset-block: calc((1lh - var(--tb-touch-target)) / 2);
+    inset-inline: calc(100% - var(--tb-touch-target)) 0;
+    content: '';
+  }
 }
 
 /* Feather's info icon, as tall as the text, in the link's color */
@@ -58,8 +94,9 @@
   }
 }
 
-/* The full credits: caption text, as wide as the credits line it opens from (useAnchored
-   gives it the line's width). Its link takes .credits a, since the popup is inside it */
+/* The full credits or the legal notes: caption text, as wide as the line it opens from
+   (useAnchored gives it the line's width), scrolling when a short window leaves the notes
+   less room than they need. Its links take .credits a, since the popup is inside it */
 .popup {
   display: flex;
   flex-direction: column;
@@ -67,6 +104,11 @@
   width: var(--anchor-width);
   padding: var(--spacing-3);
   color: var(--tb-muted);
+}
+
+/* Outranks .tierbinder-popup's overflow: hidden */
+.credits .popup {
+  overflow-y: auto;
 }
 
 /* Opening focuses the popup itself, only so screen readers read it and Escape reaches it;
