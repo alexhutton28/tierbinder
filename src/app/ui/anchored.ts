@@ -11,7 +11,10 @@ import { FOLD_CLEARANCE } from './motion';
 export function useAnchored(
   shown: boolean,
   buttonRef: React.RefObject<HTMLElement | null>,
-  popupRef: React.RefObject<HTMLElement | null>
+  popupRef: React.RefObject<HTMLElement | null>,
+  // Changes when what the popup shows does while it stays open (the foot's credits and
+  // legal notes, one popup of two heights), so it's placed again
+  content?: unknown
 ) {
   React.useLayoutEffect(() => {
     const popup = popupRef.current;
@@ -36,7 +39,7 @@ export function useAnchored(
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
-  }, [shown, buttonRef, popupRef]);
+  }, [shown, buttonRef, popupRef, content]);
 }
 
 // A popup's open state, shared by the dropdowns, the Sets popup and the color picker:
