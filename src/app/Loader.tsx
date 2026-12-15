@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import styles from './Loader.module.css';
 
 // TierBinder runs only in the browser: Konva needs a real canvas, and the board loads
@@ -17,25 +18,52 @@ export default function Loader() {
 // loaded), saying so instead of loading forever
 function Loading({ error }: { error?: Error | null }) {
   return (
+    <Frame>
+      {error ? (
+        <p role="alert" className={styles.failed}>
+          Couldn&apos;t Load TierBinder; Reload the Page
+        </p>
+      ) : (
+        <>
+          <div className={styles.board} />
+          <p role="status" className="sr-only">
+            Loading…
+          </p>
+        </>
+      )}
+    </Frame>
+  );
+}
+
+// The editor's frame (the top bar with the logo, the sidebar and the workspace), with
+// something in the workspace: the loading board, or a message (error.tsx, not-found.tsx)
+export function Frame({ children }: { children: ReactNode }) {
+  return (
     <div className={`tierbinder-page ${styles.page}`}>
       <div className={styles.top}>
         <Image src="/tierbinder-combined-dark.svg" alt="TierBinder" width={114} height={25} />
       </div>
       <div className={styles.side} />
-      <div className={styles.workspace}>
-        {error ? (
-          <p role="alert" className={styles.failed}>
-            Couldn&apos;t Load TierBinder; Reload the Page
-          </p>
-        ) : (
-          <div className={styles.board} />
-        )}
-      </div>
-      {!error && (
-        <p role="status" className="sr-only">
-          Loading…
-        </p>
-      )}
+      <div className={styles.workspace}>{children}</div>
+    </div>
+  );
+}
+
+// A message in the frame's workspace: a heading, a line under it, and its buttons or link
+export function FrameMessage({
+  title,
+  children,
+  actions,
+}: {
+  title: string;
+  children?: ReactNode;
+  actions?: ReactNode;
+}) {
+  return (
+    <div role="alert" className={styles.message}>
+      <h1 className="tierbinder-heading">{title}</h1>
+      {children && <p className={styles.failed}>{children}</p>}
+      {actions && <div className={styles.actions}>{actions}</div>}
     </div>
   );
 }

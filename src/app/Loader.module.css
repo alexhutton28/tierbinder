@@ -62,6 +62,31 @@
   text-align: center;
 }
 
+/* A message in the workspace (FrameMessage): the error page and the 404 */
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  align-items: center;
+  max-width: var(--tb-dialog-width);
+  text-align: center;
+}
+
+/* Below b7, touch-sized and splitting the message's width, as the shared-board dialog's are */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: var(--spacing-3);
+  width: 100%;
+  margin-top: var(--spacing-3);
+
+  @variant b7 {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
 /* A board-shaped placeholder shimmering as the search results' do (Editor.module.css):
    the page's width under b8, and from b8 up as big as fits the workspace */
 .board {
