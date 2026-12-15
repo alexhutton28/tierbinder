@@ -32,6 +32,15 @@ export default function StepSlider<T extends string>({
     0,
     options.findIndex((o) => o.value === value)
   );
+  // On touch screens a finger anywhere on the track picks the size under it and drags from
+  // there: iOS only drags a range input by its knob, which is hard to land on, and doesn't
+  // move it on a tap
+  const pick = (e: React.PointerEvent<HTMLInputElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const share = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+    const to = Math.round(share * (options.length - 1));
+    if (to !== index) onChange(options[to].value);
+  };
   const end = (icon: string, to: number) => (
     // A plain element, not a button, so a click never focuses something screen readers
     // can't see
@@ -52,6 +61,14 @@ export default function StepSlider<T extends string>({
         aria-label={label}
         aria-valuetext={options[index].label}
         onChange={(e) => onChange(options[Number(e.target.value)].value)}
+        onPointerDown={(e) => {
+          if (e.pointerType === 'mouse') return;
+          pick(e);
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) pick(e);
+        }}
       />
       {end(endIcon, options.length - 1)}
     </div>
