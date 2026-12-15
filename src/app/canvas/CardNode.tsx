@@ -25,6 +25,15 @@ function coverCrop(img: HTMLImageElement) {
   return { x: 0, y: (img.height - height) / 2, width: img.width, height };
 }
 
+// Draws a card image with the browser's best downscaling. A card's image is 600px wide and
+// the board draws it far smaller; a canvas's default smoothing ("low") shrinks it with
+// cheap filtering that leaves it smeared and jagged. Set per draw, since Konva saves and
+// restores the context around each shape and resizing a canvas resets it.
+function drawSmooth(context: Konva.Context, shape: Konva.Shape) {
+  context.setAttr('imageSmoothingQuality', 'high');
+  (shape as Konva.Image)._sceneFunc(context);
+}
+
 // One card image (or a placeholder while it loads), drawn into a box at (0, y). A half
 // shows the top half of the card.
 function Face({
@@ -59,6 +68,7 @@ function Face({
     return (
       <KonvaImage
         image={image}
+        sceneFunc={drawSmooth}
         y={y}
         crop={half ? { ...crop, height: crop.height / 2 } : crop}
         width={CARD_WIDTH}
