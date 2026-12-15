@@ -28,9 +28,10 @@ const GAP_SHARE = 0.1;
 // starts at that size
 const MIN_ROW_SHARE = 0.75;
 const MAX_ROWS = 2;
-// The tray's width in design pixels: a 16:9 board's, whatever the board's shape, which
-// is centered over it. Only in the image, when it's included under a narrower board, is
-// it the board's width, its cards smaller to fit the same two rows.
+// The tray's widest, in design pixels: a 16:9 board's. On screen beside the sidebar it's
+// the workspace's width up to this (never narrower than the board, which is centered over
+// it: wideTrayWidth in Editor.tsx); in the image, under a narrower board, it's the board's
+// width. A narrower tray's cards are smaller, to fit the same two rows.
 export const TRAY_WIDTH = 1200;
 // On-screen pixels, whatever the board's scale: the gap above it (the board's space-4)
 // and its corners (radius-medium). In exports it sits flush under the board, square.
@@ -73,7 +74,7 @@ const columnsAt = (width: number, inner: number) =>
 // full size in one row; then shrinking to fit it, down to MIN_ROW_SHARE (14 cards); then a
 // second row at that size (up to 28); then both rows shrinking to fit (48 are two rows of
 // 24, about 45% of full size).
-// That's at TRAY_WIDTH; a narrower tray (`trayWidth`, in the image) holds fewer to a row,
+// That's at TRAY_WIDTH; a narrower tray (`trayWidth`: a narrow workspace's, or the image's) holds fewer to a row,
 // so its cards shrink sooner. `oneRow` (phones and tablets, on screen only): every card in
 // one row at that width, however long, the tray scrolling sideways (trayRowWidth).
 function grid(count: number, trayWidth: number, oneRow: OneRow = false) {
