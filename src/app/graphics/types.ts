@@ -24,6 +24,10 @@ export type CanvasProps<G> = {
   graphic: G;
   // Inter Black once it's loaded, for canvas text
   fontFamily: string;
+  // Figtree once it's loaded, for editor-only text drawn on the board (the label edge's name)
+  interfaceFont: string;
+  // On-screen pixels per design pixel, so editor-only marks keep their on-screen size
+  scale: number;
   onChange: (graphic: G) => void;
   onSelect: (id: string | null) => void;
   // A card was clicked without dragging; x, y are in the stage's on-screen pixels

@@ -52,10 +52,18 @@ export const DEFAULT_GAP = 25;
 
 // The widths a tier's label can be, and a new tier list's
 export const LABEL_WIDTHS = [70, 120, 170] as const;
+// Their names, by how they look (in Customize, and beside the label's edge while it's dragged)
+export const LABEL_WIDTH_NAMES = ['Narrow', 'Medium', 'Wide'] as const;
 const DEFAULT_LABEL_WIDTH = 170;
+
+// The label width nearest `x` (design pixels from the board's left edge): where a dragged
+// label edge snaps
+export function nearestLabelWidth(x: number) {
+  return LABEL_WIDTHS.reduce((best, w) => (Math.abs(w - x) < Math.abs(best - x) ? w : best));
+}
 // Between the label and the first card, and between a full row's last card and the
 // board's edge
-const CARDS_PADDING = 20;
+export const CARDS_PADDING = 20;
 // Where a tier's cards start, after its label
 const cardsLeft = (list: TierList) => list.labelWidth + CARDS_PADDING;
 // The width a tier's cards have to themselves, on a board of the list's shape

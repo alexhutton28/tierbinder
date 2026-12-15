@@ -138,6 +138,12 @@ body {
   --tb-toggle-width: 28px;
   --tb-toggle-height: var(--tb-icon);
 
+  /* A slider that snaps to a few sizes (ui/StepSlider.tsx): its track's width, chosen by
+     eye (see Exceptions), the track's line, and its knob, a toggle knob's size */
+  --tb-slider-width: 64px;
+  --tb-slider-track: 2px;
+  --tb-slider-knob: calc(var(--tb-toggle-height) - 2 * var(--spacing-1));
+
   /* The color picker: its width (react-colorful's own default size, chosen by eye; see
      Exceptions), its hue bar's height and the width of that bar's handle */
   --tb-picker-width: 200px;
