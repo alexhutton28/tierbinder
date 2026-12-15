@@ -35,10 +35,13 @@ export async function GET(req: Request) {
     const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS) });
     const type = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
     if (!res.ok || !ALLOWED_TYPES.has(type)) {
+      // Lets the connection go rather than holding it until the timeout
+      void res.body?.cancel();
       return Response.json({ error: 'Image Not Found' }, { status: 404 });
     }
     // Refused before downloading when the host says how big it is, else after
     if (Number(res.headers.get('Content-Length')) > MAX_BYTES) {
+      void res.body?.cancel();
       return Response.json({ error: 'Image Too Large' }, { status: 413 });
     }
     const body = await res.arrayBuffer();
