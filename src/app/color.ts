@@ -5,6 +5,12 @@
 export const PETREL_950 = '#12171a';
 // The palette's lightest Petrel: the card tray's scroll arrows
 export const PETREL_50 = '#f2f5f6';
+// The tier list's label edge while it's hovered or dragged (TierListCanvas.tsx), drawn as
+// the sidebar's resize handle is: a Storm 300 line, and a name in the popups' colors
+export const STORM_300 = '#9cc0d4';
+export const PETREL_100 = '#e3e8eb';
+export const PETREL_700 = '#3e4b53';
+export const PETREL_850 = '#232b30';
 
 // A color from a saved or shared board: only #rrggbb (all the picker writes) is kept,
 // anything else is `fallback`. Colors reach CSS backgrounds, so a link can't slip in a

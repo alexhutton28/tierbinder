@@ -4,12 +4,12 @@ import React from 'react';
 import styles from './Segmented.module.css';
 
 // A segmented control, for a setting with a few named choices (a tier list's Label Width:
-// S, M and L): a setting's row (.tierbinder-prop), its label at the left and the
+// Narrow, Medium and Wide): a setting's row (.tierbinder-prop), its label at the left and the
 // segments at the right, joined in one box in the fields' colors, the chosen one lit.
 // Native radio buttons underneath, so Tab reaches the group once, the arrows move the
 // choice, and screen readers hear each choice's full `label` ("Large: 170 pixels wide")
 // rather than its `short` one. `compact`: the segments alone, without the row, `label`
-// naming the group for screen readers only (the search results' size).
+// naming the group for screen readers only (the color picker's views, with `small`).
 
 export default function Segmented<T extends string | number>({
   label,

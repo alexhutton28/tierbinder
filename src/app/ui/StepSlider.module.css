@@ -1,0 +1,92 @@
+/* The icons and the track in a row as tall as a control, muted until hovered */
+.slider {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-2);
+  align-items: center;
+  height: var(--tb-control-height);
+  color: var(--tb-muted);
+}
+
+/* An end's icon: 16px, in the text color, brightening on hover. Plain :hover (not
+   Tailwind's hover:), so it also shows where hover is a tap */
+.end {
+  flex: none;
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  background: currentcolor;
+  mask: center / contain no-repeat;
+  cursor: pointer;
+  transition: color var(--duration-hover) ease-out;
+}
+
+.end:hover {
+  color: var(--tb-text);
+}
+
+/* The track: a line in the fields' border color, the knob the size of a toggle's, in the
+   text color. The whole box takes presses, not only the line */
+.range {
+  width: var(--tb-slider-width);
+  height: var(--tb-control-height);
+  margin: 0;
+  border-radius: var(--tb-radius);
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.range::-webkit-slider-runnable-track {
+  height: var(--tb-slider-track);
+  border-radius: var(--radius-full);
+  background: var(--tb-field-border);
+}
+
+.range::-moz-range-track {
+  height: var(--tb-slider-track);
+  border-radius: var(--radius-full);
+  background: var(--tb-field-border);
+}
+
+.range::-webkit-slider-thumb {
+  width: var(--tb-slider-knob);
+  height: var(--tb-slider-knob);
+  margin-top: calc((var(--tb-slider-track) - var(--tb-slider-knob)) / 2);
+  border-radius: var(--radius-full);
+  background: var(--tb-text);
+  appearance: none;
+}
+
+.range::-moz-range-thumb {
+  width: var(--tb-slider-knob);
+  height: var(--tb-slider-knob);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--tb-text);
+}
+
+/* On touch screens it takes presses 44px tall, given back as negative margin so the row
+   keeps its height, and its knob is an icon's size, easier to see under a finger */
+@media (pointer: coarse) {
+  .range {
+    height: var(--tb-touch-target);
+    margin-block: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2);
+  }
+
+  .range::-webkit-slider-thumb {
+    width: var(--tb-icon);
+    height: var(--tb-icon);
+    margin-top: calc((var(--tb-slider-track) - var(--tb-icon)) / 2);
+  }
+
+  .range::-moz-range-thumb {
+    width: var(--tb-icon);
+    height: var(--tb-icon);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end {
+    transition: none;
+  }
+}
