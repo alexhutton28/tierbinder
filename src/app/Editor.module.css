@@ -821,7 +821,11 @@
 /* A featured card pool in Add Cards: a button, its name over a row of its cards, on the
    field color, lighting up under the pointer.
    Clicking it sends its cards flying to the card tray (Editor.tsx, ui/flights.ts). */
+
+/* A long press on its thumbnails doesn't open iOS's save-image sheet: it's a button, and
+   the press is often a scroll's start (Android's menu is prevented in Editor.tsx) */
 .pool {
+  -webkit-touch-callout: none;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
