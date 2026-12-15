@@ -8,8 +8,9 @@ import { readDuration } from './motion';
 // passing over a button doesn't flash one; then, while one is showing or for
 // --duration-tooltip-linger after, the next shows at once, with no fade, so moving along a
 // row of buttons reads each straight away. A press, Escape or a scroll puts it away until
-// the pointer leaves. The title is held (taken off the element, so the browser's own
-// tooltip never shows too) only while it's pointed at or focused, and screen readers get it
+// the pointer leaves; so does any key but a modifier. The title is held (emptied on the
+// element, so the browser's own tooltip never shows too) only while it's pointed at or
+// focused, and screen readers get it
 // as the element's description (or its name, for one with no other) meanwhile. Nothing
 // changes on touch screens, which have no hover.
 export function useTooltips() {
@@ -26,7 +27,10 @@ export function useTooltips() {
     // What the title is held from, its title, and how screen readers were given it
     let target: HTMLElement | null = null;
     let held = '';
-    let gave: 'description' | 'name' | null = null;
+    // Taken off for good while held (React dropping it): not given back
+    let dropped = false;
+    // What it gave screen readers, so only that is taken back
+    let gave: { attr: 'aria-describedby' | 'aria-label'; value: string } | null = null;
     // How it was reached (focus is let go on blur, the pointer on leaving)
     let via: 'pointer' | 'focus' = 'pointer';
     let shown = false;
@@ -34,15 +38,27 @@ export function useTooltips() {
     let quiet = false;
     let lastHidden = -Infinity;
     let timer = 0;
-    // A title set while it's held (React changing it, "Expand sidebar" once collapsed): held
-    // instead, and the tooltip follows
+    // While held the title is empty (not removed: an empty title still keeps the browser's
+    // own tooltip away, and lets a change from React show here). A new title (React changing
+    // it, "Expand sidebar" once collapsed) is held instead and the tooltip follows; a title
+    // React takes away is gone, and isn't given back.
     const watch = new MutationObserver(() => {
-      const title = target?.getAttribute('title');
-      if (!target || title == null) return;
-      target.removeAttribute('title');
+      if (!target) return;
+      const title = target.getAttribute('title');
+      if (title === '') return;
+      if (title == null) {
+        dropped = true;
+        hide();
+        return;
+      }
+      dropped = false;
       held = title;
+      target.setAttribute('title', '');
       tip.textContent = title;
-      if (gave === 'name') target.setAttribute('aria-label', title);
+      if (gave?.attr === 'aria-label' && target.getAttribute('aria-label') === gave.value) {
+        target.setAttribute('aria-label', title);
+        gave.value = title;
+      }
       if (shown) place();
     });
 
@@ -64,7 +80,7 @@ export function useTooltips() {
       tip.style.left = `${left}px`;
     };
     const show = (instant: boolean) => {
-      if (!target?.isConnected || quiet) return;
+      if (!target?.isConnected || quiet || dropped) return;
       tip.toggleAttribute('data-instant', instant);
       // Shown again each time, so it's the newest thing in the top layer, over any popup
       // opened since
@@ -86,30 +102,34 @@ export function useTooltips() {
       quiet = false;
       watch.disconnect();
       if (!target) return;
-      if (target.getAttribute('title') == null) target.setAttribute('title', held);
-      if (gave === 'description') target.removeAttribute('aria-describedby');
-      if (gave === 'name') target.removeAttribute('aria-label');
+      if (!dropped && target.getAttribute('title') === '') target.setAttribute('title', held);
+      // (unless React has set its own since)
+      if (gave && target.getAttribute(gave.attr) === gave.value) target.removeAttribute(gave.attr);
       target = null;
       gave = null;
+      dropped = false;
     };
     const take = (el: HTMLElement, how: 'pointer' | 'focus') => {
       letGo();
       target = el;
       via = how;
       held = el.getAttribute('title') ?? '';
-      el.removeAttribute('title');
+      el.setAttribute('title', '');
       tip.textContent = held;
-      const named =
-        el.hasAttribute('aria-label') ||
-        el.hasAttribute('aria-labelledby') ||
-        !!el.textContent?.trim() ||
-        !!el.querySelector('img[alt]:not([alt=""])');
-      if (!named) {
-        el.setAttribute('aria-label', held);
-        gave = 'name';
-      } else if (!el.hasAttribute('aria-describedby')) {
-        el.setAttribute('aria-describedby', tip.id);
-        gave = 'description';
+      // A label's title is its field's, read with the label's words; others get it as their
+      // description, or as their name when they have none
+      if (el.tagName !== 'LABEL') {
+        const named =
+          el.hasAttribute('aria-label') ||
+          el.hasAttribute('aria-labelledby') ||
+          !!el.textContent?.trim() ||
+          (el instanceof HTMLImageElement && !!el.alt) ||
+          !!el.querySelector('img[alt]:not([alt=""])');
+        if (!named) gave = { attr: 'aria-label', value: held };
+        else if (!el.hasAttribute('aria-describedby')) {
+          gave = { attr: 'aria-describedby', value: tip.id };
+        }
+        if (gave) el.setAttribute(gave.attr, gave.value);
       }
       watch.observe(el, { attributes: true, attributeFilter: ['title'] });
       // At once while one is showing or just was; otherwise after the wait
@@ -120,11 +140,15 @@ export function useTooltips() {
       }
     };
     const titled = (node: EventTarget | null) =>
-      node instanceof Element ? node.closest<HTMLElement>('[title]') : null;
+      node instanceof Element ? node.closest<HTMLElement>('[title]:not([title=""])') : null;
 
     const onOver = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || !hover.matches) return;
-      if (target && via === 'pointer' && target.contains(e.target as Node)) return;
+      if (target && via === 'pointer' && target.isConnected && target.contains(e.target as Node)) {
+        return;
+      }
+      // Off it, or it's gone (removed under the pointer by a shortcut): let go first
+      if (target && via === 'pointer') letGo();
       const el = titled(e.target);
       if (el) take(el, 'pointer');
     };
@@ -132,10 +156,16 @@ export function useTooltips() {
       if (!target || via !== 'pointer') return;
       if (!target.contains(e.relatedTarget as Node | null)) letGo();
     };
+    // Focus moving anywhere lets go of one held from focus (a removed element sends no
+    // focusout). Only focus the keyboard shows (:focus-visible) takes a title: not focus
+    // handed back to a button as its popup closes.
     const onFocus = (e: FocusEvent) => {
+      if (target && via === 'focus' && target !== e.target) letGo();
       if (root.dataset.input !== 'key' || !hover.matches) return;
       const el = titled(e.target);
-      if (el && el === e.target) take(el, 'focus');
+      if (el && el === e.target && el.matches(':focus-visible') && el !== target) {
+        take(el, 'focus');
+      }
     };
     const onBlur = (e: FocusEvent) => {
       if (target && via === 'focus' && e.target === target) letGo();
@@ -144,8 +174,10 @@ export function useTooltips() {
       hide();
       if (target) quiet = true;
     };
+    // Any key but a modifier puts it away, as the browser's own do: what it named may be
+    // about to change or go
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') putAway();
+      if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) putAway();
     };
     document.addEventListener('pointerover', onOver, true);
     document.addEventListener('pointerout', onOut, true);
