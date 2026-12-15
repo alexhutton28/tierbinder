@@ -4106,6 +4106,12 @@ export default function Editor() {
                                   }}
                                   loading="lazy"
                                   draggable={false}
+                                  // A long press shows no image menu (Android's "Download image"):
+                                  // the pool is a button. A mouse's right-click keeps the browser's
+                                  onContextMenu={(e) => {
+                                    const { pointerType } = e.nativeEvent as PointerEvent;
+                                    if (pointerType && pointerType !== 'mouse') e.preventDefault();
+                                  }}
                                   // The CDN occasionally fails a load; retry once through the proxy, and
                                   // if that fails too, a placeholder takes its place
                                   onError={(e) => {
