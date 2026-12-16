@@ -120,37 +120,43 @@ const TRAY_HINT_KEY = 'tierbinder-tray-hint-seen';
 // The selection outline, drawn just outside the card (canvas values; see Exceptions in
 // design/hutton-design-system.md): a light ring with a dark edge outside it, as the
 // color picker's handles have, so one of them shows on any board or card color. In
-// design pixels: the gap from the card, the ring, the edge, and the corner radius
-// where the ring and edge meet.
+// design pixels: the gap from the card, the ring, the edge, and the corner radius at the
+// card's edge, which grows with the distance out. The ring and edge are never thinner
+// on screen than `minRing` and `minEdge` (on-screen pixels), so a phone's small board
+// still shows both.
 const OUTLINE = {
   gap: 1.5,
   ring: 2,
   edge: 1,
-  radius: 8.5,
+  radius: 5,
+  minRing: 1.5,
+  minEdge: 1,
   ringColor: PETREL_50,
   edgeColor: PETREL_950,
 };
 
-// The outline's two strokes around a card's box: the edge under, then the ring, each
-// drawn on a path centered in its own band
-function outlineRings(box: { x: number; y: number; width: number; height: number }) {
+// The outline's two strokes around a card's box, at the board's scale: the edge under,
+// then the ring, each drawn on a path centered in its own band
+function outlineRings(box: { x: number; y: number; width: number; height: number }, scale: number) {
+  const ringWidth = Math.max(OUTLINE.ring, OUTLINE.minRing / scale);
+  const edgeWidth = Math.max(OUTLINE.edge, OUTLINE.minEdge / scale);
   const ring = (offset: number) => ({
     x: box.x - offset,
     y: box.y - offset,
     width: box.width + 2 * offset,
     height: box.height + 2 * offset,
-    cornerRadius: OUTLINE.radius + offset - OUTLINE.gap - OUTLINE.ring,
+    cornerRadius: OUTLINE.radius + offset,
   });
   return [
     {
-      ...ring(OUTLINE.gap + OUTLINE.ring + OUTLINE.edge / 2),
+      ...ring(OUTLINE.gap + ringWidth + edgeWidth / 2),
       stroke: OUTLINE.edgeColor,
-      strokeWidth: OUTLINE.edge,
+      strokeWidth: edgeWidth,
     },
     {
-      ...ring(OUTLINE.gap + OUTLINE.ring / 2),
+      ...ring(OUTLINE.gap + ringWidth / 2),
       stroke: OUTLINE.ringColor,
-      strokeWidth: OUTLINE.ring,
+      strokeWidth: ringWidth,
     },
   ];
 }
@@ -1005,7 +1011,7 @@ export default function Editor() {
     const stage = card.getStage();
     if (!stage) return;
     const box = card.getClientRect({ relativeTo: stage, skipStroke: true });
-    const rings = outlineRings(box);
+    const rings = outlineRings(box, scale);
     outlineRef.current?.getChildren().forEach((node, i) => node.setAttrs(rings[i]));
   };
   // Search result pressed with a mouse or pen: where the press started, and whether it
@@ -4766,7 +4772,7 @@ export default function Editor() {
                         .filter((p) => p.item.id === selectedId)
                         .map((p) => (
                           <Group key={p.item.id} ref={outlineRef} listening={false}>
-                            {outlineRings(p).map((ring, i) => (
+                            {outlineRings(p, scale).map((ring, i) => (
                               <Rect key={i} {...ring} />
                             ))}
                           </Group>

@@ -1,7 +1,7 @@
 // The blank canvas graphic: cards placed anywhere on a plain background.
 
 import { newId, parseCardItem, type CardItem } from '../../cards';
-import { PETREL_900, PETREL_950, parseColor } from '../../color';
+import { PETREL_100, PETREL_900, PETREL_950, fromOldDefault, parseColor } from '../../color';
 import { cardBox } from '../../canvas/CardNode';
 import {
   BOARD_HEIGHT,
@@ -63,10 +63,13 @@ const DEFAULT_DRAWING = {
 
 // A step darker than the white background: Petrel 100 (design/theme.css; canvas colors
 // can't read the CSS variables)
-const DEFAULT_TRAY_COLOR = '#e3e8eb';
+const DEFAULT_TRAY_COLOR = PETREL_100;
 const DEFAULT_BACKGROUND = '#ffffff';
 // Petrel 900, the tier list's default lines between tiers
 const DEFAULT_BORDER = PETREL_900;
+// The default before the color pass (#9), a shade away: a board still holding it reads
+// as the default, so Reset Board Styles doesn't offer to change what nobody styled
+const OLD_DEFAULT_BORDER = '#16303c';
 
 export function defaultBlankCanvas(): BlankCanvas {
   return {
@@ -232,7 +235,11 @@ export function parseBlankCanvas(value: unknown): BlankCanvas | null {
       kind: 'blank',
       shape: parseShape(canvas.shape),
       background: parseColor(canvas.background, DEFAULT_BACKGROUND),
-      border: parseColor(canvas.border, DEFAULT_BORDER),
+      border: fromOldDefault(
+        parseColor(canvas.border, DEFAULT_BORDER),
+        OLD_DEFAULT_BORDER,
+        DEFAULT_BORDER
+      ),
       items: canvas.items.flatMap((value) => {
         const item = parseCardItem(value);
         const { x, y } = value as Partial<Point>;

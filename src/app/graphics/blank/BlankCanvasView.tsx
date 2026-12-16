@@ -5,6 +5,9 @@ import React from 'react';
 import { Circle, Layer, Line, Rect } from 'react-konva';
 import { newId } from '../../cards';
 import { PETREL_50, PETREL_950 } from '../../color';
+
+// The eraser's size ring, in design pixels: the dark edge's width, and the light line on it
+const ERASER_RING = { edge: 3, line: 1.5 };
 import CardNode from '../../canvas/CardNode';
 import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
 import { selectedLast, type CanvasProps } from '../types';
@@ -164,14 +167,14 @@ export default function BlankCanvasView({
             y={hover.y}
             radius={canvas.eraserWidth / 2}
             stroke={PETREL_950}
-            strokeWidth={3}
+            strokeWidth={ERASER_RING.edge}
           />
           <Circle
             x={hover.x}
             y={hover.y}
             radius={canvas.eraserWidth / 2}
             stroke={PETREL_50}
-            strokeWidth={1.5}
+            strokeWidth={ERASER_RING.line}
           />
         </Layer>
       )}

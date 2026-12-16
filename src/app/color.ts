@@ -23,6 +23,12 @@ export function parseColor(value: unknown, fallback: string) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }
 
+// A parsed color that's exactly a default since replaced by a near match (the color pass,
+// #9), as the new default, so a board nobody styled still reads as unstyled
+export function fromOldDefault(color: string, old: string, current: string) {
+  return color.toLowerCase() === old ? current : color;
+}
+
 // WCAG's relative luminance of a #rrggbb color
 export function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
