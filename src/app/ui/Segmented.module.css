@@ -14,7 +14,9 @@
 }
 
 /* Each choice, at least square, its words centered (flex, so they stay centered when a
-   narrow row squeezes them into the padding); muted until hovered or chosen */
+   narrow row squeezes them into the padding) in the caption size, a step under the other
+   controls' words, so the filled choice doesn't outweigh them; muted until hovered or
+   chosen */
 .option {
   position: relative;
   display: flex;
@@ -24,6 +26,7 @@
   padding-inline: var(--spacing-button);
   border-radius: var(--radius-small);
   color: var(--tb-muted);
+  font-size: var(--text-caption);
   font-weight: 500;
   cursor: pointer;
   transition:
