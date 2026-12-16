@@ -300,9 +300,9 @@ body * {
 }
 
 /* The sidebar's tab panels: 8px at the sides to line up with the main nav (.sideHead in
-   Editor.module.css). Under b8 another 8px above, so a tab's first heading sits 16px under
-   the nav (the nav's own 8px felt cramped on phones); beside the board nothing above, so a
-   panel starts right under the nav's own 8px and scrolls straight under it */
+   Editor.module.css), and another 8px above, so a tab's first heading sits 16px under the
+   nav (the nav's own 8px alone felt cramped). Beside the board that 8px scrolls away with
+   the panel, under the nav */
 .tierbinder-panel {
   /* 16px below, a section's gap, so the last row doesn't sit on the panel's bottom edge
      when scrolled to the end */
@@ -319,8 +319,6 @@ body * {
   }
 
   @variant beside {
-    padding-top: 0;
-
     /* Beside the board the panel scrolls on its own, and an overlay scrollbar (a Mac's)
        is drawn over the panel's edge, taking no room: the room for it here keeps the
        controls 8px clear of it rather than flush against it */
