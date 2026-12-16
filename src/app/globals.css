@@ -292,11 +292,16 @@ body * {
 }
 
 /* The sidebar's tab panels: 8px at the sides to line up with the main nav (.sideHead in
-   Editor.module.css), and nothing above, so a panel starts right under the nav's own 8px
-   and scrolls straight under it */
+   Editor.module.css). Under b8 another 8px above, so a tab's first heading sits 16px under
+   the nav (the nav's own 8px felt cramped on phones); beside the board nothing above, so a
+   panel starts right under the nav's own 8px and scrolls straight under it */
 .tierbinder-panel {
   /* None below either: the sidebar's foot (the credits) has its own room above it */
-  padding: 0 var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-3) 0;
+
+  @variant beside {
+    padding-top: 0;
+  }
 }
 
 /* A subheader inside a section or a popup, naming what's under it: small and muted */
@@ -306,9 +311,9 @@ body * {
   font-weight: 600;
 }
 
-/* Trimmed to the capitals at the top, so the space above a heading (8px under the main
-   nav, 16px past a section's hairline) reaches its letters rather than the font's empty
-   ascender room */
+/* Trimmed to the capitals at the top, so the space above a heading (under the main nav,
+   or past the section before) reaches its letters rather than the font's empty ascender
+   room */
 .tierbinder-heading {
   color: var(--tb-section-heading);
   font-size: var(--text-body);
@@ -316,11 +321,16 @@ body * {
   text-box: trim-start cap alphabetic;
 }
 
-/* A tab of settings sections (Customize, Save & Share): a hairline between them, 16px
-   above and below it, so a section's end reads apart from the gaps inside it (after a
-   section; hidden headings and statuses are skipped) */
+/* A tab of settings sections (Customize, Save & Share): 32px between them (the panel's
+   16px gap and 16px more), so a section's end reads apart from the 8px gaps inside it
+   (after a section; hidden headings and statuses are skipped) */
 .tierbinder-sections > :not(.sr-only) ~ :not(.sr-only) {
   padding-block-start: var(--spacing-4);
+}
+
+/* Save & Share also draws a hairline in that space, 16px each side of it; Customize has
+   none */
+.tierbinder-sections-lined > :not(.sr-only) ~ :not(.sr-only) {
   border-block-start: var(--tb-line-width) solid var(--tb-line);
 }
 
