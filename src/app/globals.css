@@ -321,19 +321,6 @@ body * {
   text-box: trim-start cap alphabetic;
 }
 
-/* A tab of settings sections (Customize, Save & Share): 32px between them (the panel's
-   16px gap and 16px more), so a section's end reads apart from the 8px gaps inside it
-   (after a section; hidden headings and statuses are skipped) */
-.tierbinder-sections > :not(.sr-only) ~ :not(.sr-only) {
-  padding-block-start: var(--spacing-4);
-}
-
-/* Save & Share also draws a hairline in that space, 16px each side of it; Customize has
-   none */
-.tierbinder-sections-lined > :not(.sr-only) ~ :not(.sr-only) {
-  border-block-start: var(--tb-line-width) solid var(--tb-line);
-}
-
 /* A setting's row: its label at the left, its control or value at the right */
 .tierbinder-prop {
   display: flex;

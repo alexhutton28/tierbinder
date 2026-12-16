@@ -3874,7 +3874,7 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'add')}
                   hidden={tab !== 'add'}
                   onScroll={onPanelScroll('add')}
-                  className="tierbinder-panel flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-5 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Add Cards</h2>
                   {/* Grows to fill the sidebar while it shows search results */}
@@ -4383,11 +4383,11 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'customize')}
                   hidden={tab !== 'customize'}
                   onScroll={onPanelScroll('customize')}
-                  className="tierbinder-panel tierbinder-sections flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-5 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Customize</h2>
                   {/* Sections as in Add Cards: each a heading over its controls, 8px apart, 32px
-              between sections with no line (.tierbinder-sections), and every setting a row
+              between sections (the panel's gap-5) with no line, and every setting a row
               with its label at the left and its control at the right
               (.tierbinder-prop). Board first, what the board is: its type and shape (where
               it's posted: it sets the board's width and the image's size), then Clear
@@ -4497,10 +4497,10 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'save')}
                   hidden={tab !== 'save'}
                   onScroll={onPanelScroll('save')}
-                  className="tierbinder-panel tierbinder-sections tierbinder-sections-lined flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-5 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Save &amp; Share</h2>
-                  {/* Sections as in Customize, with a hairline between them here: the image (its size and
+                  {/* Sections as in Customize, 32px apart with no line: the image (its size and
               format at the end of the heading, its buttons, then whether the card tray goes in
               it), then the board's link. On phones and tablets that have a share sheet, Share
               leads (Share Image, Copy Image, Share Board Link); elsewhere Download does (Download,
