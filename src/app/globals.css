@@ -170,6 +170,11 @@ body {
      two lines and its buttons in a row */
   --tb-dialog-width: 352px;
 
+  /* The space between a sidebar tab's sections (the tab panels' gap). Off the spacing
+     scale on purpose, picked by eye between its 16px and 32px: it's for this one job, so
+     reach for a step of the scale elsewhere rather than reusing it */
+  --tb-section-gap: 24px;
+
   /* A color's swatch: as tall as a toggle (the small control's height) */
   --tb-swatch: var(--tb-control-height-small);
 
@@ -304,7 +309,7 @@ body * {
    nav (the nav's own 8px alone felt cramped). Beside the board that 8px scrolls away with
    the panel, under the nav */
 .tierbinder-panel {
-  /* 16px below, a section's gap, so the last row doesn't sit on the panel's bottom edge
+  /* 16px below, so the last row doesn't sit on the panel's bottom edge
      when scrolled to the end */
   padding: var(--spacing-3) var(--spacing-3) var(--spacing-4);
 
