@@ -16,7 +16,7 @@ deployed on Vercel's Hobby plan.
 - Dependabot opens weekly grouped minor/patch PRs; merge them once green.
 - When a PR changes a convention described here or in `docs/notes/`, update those notes in the same PR.
 - After changing `design/hutton-design-system.md`, run `npm run design:tokens` and commit `design/theme.css`. It needs the `hutton-design` skill installed. Never edit that file by hand.
-- **Remind Alex to refresh the card data.** At the start of a session, check when `src/app/api/tcgdex-sets.json` was last committed (`git log -1 --format=%cs -- src/app/api/tcgdex-sets.json`). If it's over a month old, or a new English set has come out since, remind him to run `npm run tcgdex:sets` and commit `tcgdex-sets.json`, `extra-images.json` and `tcgdex-skipped.json` (it takes about two minutes; offer to run it). That's how new sets, and the images TCGdex adds weeks after a release, reach the site. Also remind him when a Featured Card Pool still uses `pokemontcgCard` for a card the last run says TCGdex now has an image for (it no longer appears in `extra-images.json`), so the pool can switch to `poolCard`: Best Decks of All Time's Zoroark-GX (SLG 53) is waiting on that.
+- **Remind Alex to refresh the card data.** At the start of a session, check when `src/app/api/tcgdex-sets.json` was last committed (`git log -1 --format=%cs -- src/app/api/tcgdex-sets.json`). If it's over a month old, or a new English or Japanese set has come out since, remind him to run `npm run tcgdex:sets` and commit `tcgdex-sets.json`, `extra-images.json`, `tcgdex-skipped.json`, `preview-sets.json` and `preview-cards.json` (it takes about two minutes; offer to run it). That's how new sets, and the images TCGdex adds weeks after a release, reach the site, and how a Japanese set is previewed (from CardCorpus) until TCGdex has its English release. Also remind him when a Featured Card Pool still uses `pokemontcgCard` for a card the last run says TCGdex now has an image for (it no longer appears in `extra-images.json`), so the pool can switch to `poolCard`: Best Decks of All Time's Zoroark-GX (SLG 53) is waiting on that.
 - Stay on free plans until the tool is solid. Move to Vercel Pro before any ads or payments go live, since Hobby is non-commercial only.
 
 ## Gotchas
@@ -29,7 +29,7 @@ deployed on Vercel's Hobby plan.
 - **Tailwind's `shadow-[...]` stacks the shadow with four empty layers**, so animating `box-shadow` from it fades instead of moving. Set shadows that animate in plain CSS.
 - **`@theme inline` tokens aren't real CSS variables** at runtime. Generated tokens are, but fonts use the `next/font` variables from `src/app/layout.tsx` directly.
 - **Share links are untrusted input.** A linked board comes from anywhere, so every saved or shared board is parsed strictly (colors kept only as `#rrggbb`, since they reach CSS). See `docs/notes/saving.md`.
-- **Never scrape card data** (Limitless, pokemon.com): cards come from TCGdex and the images `npm run tcgdex:sets` fills in. Never submit data to TCGdex: its contributing rules forbid AI-assisted data. See `docs/notes/tcgdex.md`.
+- **Never scrape card data** (Limitless, pokemon.com): cards come from TCGdex and the images `npm run tcgdex:sets` fills in, with Japanese sets previewed from CardCorpus until their English release. Never submit data to TCGdex: its contributing rules forbid AI-assisted data. See `docs/notes/tcgdex.md`.
 
 ## Design
 

@@ -5,6 +5,7 @@
 import type { ImportCard, ImportLine } from './importText';
 import { isImageHost } from './imageHosts';
 import { DEFAULT_SEARCH, toParams, type SearchOptions } from './searchOptions';
+import { PREVIEW_CODES } from './sets';
 
 // One printed card
 export type CardFace = {
@@ -110,10 +111,15 @@ const SPECIAL_SETS = new Set(['30C', 'CEL']);
 
 // Search results come newest set first. Within a set, alt arts are numbered after the
 // regular card, so the lowest number in the newest set is its usual print. Special
-// sets and subset numbers (CC21, TG05, SV103) are skipped while a regular print exists.
+// sets, previewed Japanese sets and subset numbers (CC21, TG05, SV103) are skipped while
+// a regular print exists, and previews while any English print does.
 function defaultPrint(all: CardResult[]) {
-  const regular = all.filter((r) => !SPECIAL_SETS.has(r.set) && /^\d+$/.test(r.number));
-  const results = regular.length ? regular : all;
+  const regular = all.filter(
+    (r) => !SPECIAL_SETS.has(r.set) && !PREVIEW_CODES.has(r.set) && /^\d+$/.test(r.number)
+  );
+  // Else any English print before a preview
+  const english = all.filter((r) => !PREVIEW_CODES.has(r.set));
+  const results = regular.length ? regular : english.length ? english : all;
   const newest = results.filter((r) => r.set === results[0]?.set);
   const number = (r: CardResult) => parseInt(r.number, 10) || Infinity;
   return newest.sort((a, b) => number(a) - number(b))[0];
