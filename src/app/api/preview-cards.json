@@ -1,688 +1,123 @@
 {
   "M7": [
-    [
-      "1",
-      "Bellsprout",
-      "マダツボミ",
-      "f1fbc87a3f96d97e3d61127f6880b971"
-    ],
-    [
-      "2",
-      "Weepinbell",
-      "ウツドン",
-      "a38547d29b592d631dd109b0790d9deb"
-    ],
-    [
-      "3",
-      "Victreebel",
-      "ウツボット",
-      "c7c9e1458bdedd508bbe46eca5fe65e1"
-    ],
-    [
-      "4",
-      "Yanma",
-      "ヤンヤンマ",
-      "7f00863afcf422a86e7ae9fe82aa5838"
-    ],
-    [
-      "5",
-      "Yanmega",
-      "メガヤンマ",
-      "84bd605e3466bd78dc393c756d3e40c0"
-    ],
-    [
-      "6",
-      "Treecko",
-      "キモリ",
-      "08ed6e070b6b254e675430257aa62171"
-    ],
-    [
-      "7",
-      "Grovyle",
-      "ジュプトル",
-      "8e77e4433d357d14f9c41da3e72902e1"
-    ],
-    [
-      "8",
-      "Sceptile ex",
-      "ジュカインex",
-      "c66e5732ef00f1c163b935cce56f7fea"
-    ],
-    [
-      "9",
-      "Karrablast",
-      "カブルモ",
-      "9fee9e93ccde5b6270f8e305fa6f545b"
-    ],
-    [
-      "10",
-      "Shelmet",
-      "チョボマキ",
-      "00bf8368d32c541aa73a3bf5672f498e"
-    ],
-    [
-      "11",
-      "Accelgor",
-      "アギルダー",
-      "63efce106dadf55a182c4619b9117faa"
-    ],
-    [
-      "12",
-      "Vulpix",
-      "ロコン",
-      "dacc2f020e798800622bd7596235bb13"
-    ],
-    [
-      "13",
-      "Ninetales",
-      "キュウコン",
-      "f2564089d6f97d8551ca39a395408ec1"
-    ],
-    [
-      "14",
-      "Squirtle",
-      "ゼニガメ",
-      "3588dd057fe624d4e11a766fcb13d3c2"
-    ],
-    [
-      "15",
-      "Wartortle",
-      "カメール",
-      "f61cf27e94e84fc998194513bf2624b1"
-    ],
-    [
-      "16",
-      "Blastoise",
-      "カメックス",
-      "0303fa02a4c0fe805c1a659a682c732f"
-    ],
-    [
-      "17",
-      "Wooper",
-      "ウパー",
-      "cb71b0901f2c0173ef7fd6b9d6df0bc3"
-    ],
-    [
-      "18",
-      "Quagsire",
-      "ヌオー",
-      "88f38bda30b4e6922141d0621c1bacf7"
-    ],
-    [
-      "19",
-      "Buizel",
-      "ブイゼル",
-      "33d7f1e918edebc8bba581c889eea7c9"
-    ],
-    [
-      "20",
-      "Floatzel ex",
-      "フローゼルex",
-      "395af7b5bc0e3cc31f1c09209b928c71"
-    ],
-    [
-      "21",
-      "Cryogonal",
-      "フリージオ",
-      "27f1e4eca58ae0b35fcae26b4640032f"
-    ],
-    [
-      "22",
-      "Oricorio",
-      "オドリドリ",
-      "980badad0607dcba999839725b65461a"
-    ],
-    [
-      "23",
-      "Pawmi",
-      "パモ",
-      "1eb004e9d551a1c8440bc39cf0111e06"
-    ],
-    [
-      "24",
-      "Pawmo",
-      "パモット",
-      "05ae8b435a214d0384c54a52d4958047"
-    ],
-    [
-      "25",
-      "Pawmot",
-      "パーモット",
-      "c686ee2a0103bd9ca85a1f3a96ba9487"
-    ],
-    [
-      "26",
-      "Natu",
-      "ネイティ",
-      "cc0db0e6ba1ecac00dab3e3fa766514b"
-    ],
-    [
-      "27",
-      "Xatu",
-      "ネイティオ",
-      "38a2eff017cc2b6b3ea7f3c9b8c15bf9"
-    ],
-    [
-      "28",
-      "Meditite",
-      "アサナン",
-      "1b2af8192ee854721d0d4b73b142e6b9"
-    ],
-    [
-      "29",
-      "Medicham",
-      "チャーレム",
-      "a4536dfd9ab46da7b785919a89f2eb79"
-    ],
-    [
-      "30",
-      "Mega Absol Z ex",
-      "メガアブソルZex",
-      "18dd2c3f79cfb037bb96b4aa2d96eaf0"
-    ],
-    [
-      "31",
-      "Sigilyph ex",
-      "シンボラーex",
-      "738adc3e168de446ed3a140c02e38a63"
-    ],
-    [
-      "32",
-      "Meloetta",
-      "メロエッタ",
-      "57d7555ffe21cd740c5dd450960d35d9"
-    ],
-    [
-      "33",
-      "Oranguru",
-      "ヤレユータン",
-      "7f051f2be3e7b691210cc0be7962b30f"
-    ],
-    [
-      "34",
-      "Hatenna",
-      "ミブリム",
-      "18f7472a665be878e126735466bd825a"
-    ],
-    [
-      "35",
-      "Hattrem",
-      "テブリム",
-      "cdaf8bf097f4bafb03eb9ed6a45e0047"
-    ],
-    [
-      "36",
-      "Hatterene",
-      "ブリムオン",
-      "454c22f73f188b80d0864775f8ecbcac"
-    ],
-    [
-      "37",
-      "Machop",
-      "ワンリキー",
-      "5de33344bb3238a4d35ee5304a2e5245"
-    ],
-    [
-      "38",
-      "Machoke",
-      "ゴーリキー",
-      "5b6209c849a30552800a8f9e206c3176"
-    ],
-    [
-      "39",
-      "Machamp",
-      "カイリキー",
-      "d541f729f43058fcd21e18add9c8f227"
-    ],
-    [
-      "40",
-      "Hitmontop",
-      "カポエラー",
-      "99d632f9d5a91be3fce1a312933f6355"
-    ],
-    [
-      "41",
-      "Trapinch",
-      "ナックラー",
-      "f6e3b9edb8302682c0b5dc4f1191f412"
-    ],
-    [
-      "42",
-      "Barboach",
-      "ドジョッチ",
-      "21bb7c3b11120a93c91539451bc30b46"
-    ],
-    [
-      "43",
-      "Whiscash",
-      "ナマズン",
-      "2428dbcf4a3a3cce47e959e2cce83392"
-    ],
-    [
-      "44",
-      "Riolu",
-      "リオル",
-      "62a4d18deded86b0825e1cf42caa1eb0"
-    ],
-    [
-      "45",
-      "Throh",
-      "ナゲキ",
-      "5584876bf6a717a76ce9aa516f97ec16"
-    ],
-    [
-      "46",
-      "Hawlucha",
-      "ルチャブル",
-      "90bc623060f6b06268e0b9256c479570"
-    ],
-    [
-      "47",
-      "Falinks",
-      "タイレーツ",
-      "4b6cd1abf204a86f3bacf3ee60a3bcbe"
-    ],
-    [
-      "48",
-      "Kubfu",
-      "ダクマ",
-      "b4f5b96f8e610ffd0faa343d02bc006c"
-    ],
-    [
-      "49",
-      "Single Strike Urshifu",
-      "いちげきウーラオス",
-      "743a8314a1060769f5b4eb69e5172601"
-    ],
-    [
-      "50",
-      "Rapid Strike Urshifu",
-      "れんげきウーラオス",
-      "ec52858664e06edf4e1fd832e139b10c"
-    ],
-    [
-      "51",
-      "Inkay",
-      "マーイーカ",
-      "68fed73a98787e3b665b230c801d1044"
-    ],
-    [
-      "52",
-      "Malamar",
-      "カラマネロ",
-      "1f5eeeef4879177e980889a1badd4324"
-    ],
-    [
-      "53",
-      "Glimmet",
-      "キラーメ",
-      "45e6f938acd4cf7fe5a73810297c2ee1"
-    ],
-    [
-      "54",
-      "Mega Glimmora ex",
-      "メガキラフロルex",
-      "02b05a1e66a4286fc30ed897843b5606"
-    ],
-    [
-      "55",
-      "Ting-Lu",
-      "ディンルー",
-      "04bbf222353fef00d19f7ab30d8d0f40"
-    ],
-    [
-      "56",
-      "Mawile",
-      "クチート",
-      "b2c71d039465408b24b8cddc4af387ca"
-    ],
-    [
-      "57",
-      "Mega Lucario Z ex",
-      "メガルカリオZex",
-      "1d52d7c2a495cda7dc47bac5fec2dde9"
-    ],
-    [
-      "58",
-      "Escavalier",
-      "シュバルゴ",
-      "9563d4aea4c6a89b5b77ff9e3e80d802"
-    ],
-    [
-      "59",
-      "Togedemaru ex",
-      "トゲデマルex",
-      "031ded924fc14d3b8c5e0c39398dca7b"
-    ],
-    [
-      "60",
-      "Varoom",
-      "ブロロン",
-      "f43c492bdc84a9bdd03a789fca90583b"
-    ],
-    [
-      "61",
-      "Revavroom",
-      "ブロロローム",
-      "972ccee596a2124041ad1168e41975eb"
-    ],
-    [
-      "62",
-      "Orthworm",
-      "ミミズズ",
-      "2ebd9bf413917a8488e937666b595af9"
-    ],
-    [
-      "63",
-      "Vibrava",
-      "ビブラーバ",
-      "20045485cab5b1c897de80a9d5492ed7"
-    ],
-    [
-      "64",
-      "Flygon",
-      "フライゴン",
-      "b186802f0f335d8b8e1f69bb03cd1257"
-    ],
-    [
-      "65",
-      "Gible",
-      "フカマル",
-      "c9c7f163fd69ec2179be850ef9da24f5"
-    ],
-    [
-      "66",
-      "Gabite",
-      "ガバイト",
-      "18f6c13a60f149d2bd1cffa2656dd2d6"
-    ],
-    [
-      "67",
-      "Mega Garchomp Z ex",
-      "メガガブリアスZex",
-      "2f4dea33e1dc7daa66824e7cc5983273"
-    ],
-    [
-      "68",
-      "Drampa",
-      "ジジーロン",
-      "b28e83e12437346c16a0223c9508a6cf"
-    ],
-    [
-      "69",
-      "Meowth",
-      "ニャース",
-      "bbe25883c65f8a04dca0f8bd8a6d6cad"
-    ],
-    [
-      "70",
-      "Persian",
-      "ペルシアン",
-      "04f6dce5316a09efd66d43dcf0150c17"
-    ],
-    [
-      "71",
-      "Kecleon",
-      "カクレオン",
-      "f2bea208ee963f3c5fe581c82494c256"
-    ],
-    [
-      "72",
-      "Munchlax",
-      "ゴンベ",
-      "c09487f042f71cc7865a99874f1432b6"
-    ],
-    [
-      "73",
-      "Regigigas",
-      "レジギガス",
-      "7ff411ac140b56980b535a44dcd7df3c"
-    ],
-    [
-      "74",
-      "Bonding Sash",
-      "きずなのタスキ",
-      "f183f5827d5de7140d63a2a8bc5653a7"
-    ],
-    [
-      "75",
-      "Korrina's Seriousness",
-      "コルニの本気",
-      "d70c91450ece1b2d2217d6d2b6a9db7a"
-    ],
-    [
-      "76",
-      "Crasher Wake's Fervor",
-      "マキシの熱血",
-      "7952a32b27a06fc2c317612b6a6bb557"
-    ],
-    [
-      "77",
-      "Reporter",
-      "レポーター",
-      "a12e1be304d6bbd85e86d9df420af38b"
-    ],
-    [
-      "78",
-      "Fighting Arena",
-      "ファイトアリーナ",
-      "1e5d1bbd09bb7eaeef424d7157f2bb45"
-    ],
-    [
-      "79",
-      "Bellsprout",
-      "マダツボミ",
-      "fe6caed2918eb0e288b50b1a63b534b0"
-    ],
-    [
-      "80",
-      "Ninetales",
-      "キュウコン",
-      "613f666aac79fca3db67565b4bd241b3"
-    ],
-    [
-      "81",
-      "Blastoise",
-      "カメックス",
-      "b4f8410f35e7fc4e38edde201b79b6f3"
-    ],
-    [
-      "82",
-      "Buizel",
-      "ブイゼル",
-      "014af858a4af6a2d3404951e797d5a89"
-    ],
-    [
-      "83",
-      "Oranguru",
-      "ヤレユータン",
-      "4f354bfe17b05d46486bcd259fea79f4"
-    ],
-    [
-      "84",
-      "Hatterene",
-      "ブリムオン",
-      "0d79a656765abcb45ff40b9572bcfac8"
-    ],
-    [
-      "85",
-      "Riolu",
-      "リオル",
-      "26836b578fc1554cab8b731eab70e7c3"
-    ],
-    [
-      "86",
-      "Hawlucha",
-      "ルチャブル",
-      "5d07d78a5d18c630fac18a9bfd4b8c7c"
-    ],
-    [
-      "87",
-      "Falinks",
-      "タイレーツ",
-      "077e5975496b696166c81774fbe311c6"
-    ],
-    [
-      "88",
-      "Glimmet",
-      "キラーメ",
-      "271f087cabcbc8796753f7d5163d18dc"
-    ],
-    [
-      "89",
-      "Persian",
-      "ペルシアン",
-      "aa42309aac9034563f10961cd0782e67"
-    ],
-    [
-      "90",
-      "Regigigas",
-      "レジギガス",
-      "3af8381a1510d151c1a4d4dcfb8f195b"
-    ],
-    [
-      "91",
-      "Sceptile ex",
-      "ジュカインex",
-      "b530aa3b37ef344aeb38223cf8674c74"
-    ],
-    [
-      "92",
-      "Floatzel ex",
-      "フローゼルex",
-      "108a0a249596df8ce993c9b52347e196"
-    ],
-    [
-      "93",
-      "Mega Absol Z ex",
-      "メガアブソルZex",
-      "7ee6f9f0351e03efc918bac2b71094d3"
-    ],
-    [
-      "94",
-      "Sigilyph ex",
-      "シンボラーex",
-      "796f8791804c1834c1790f723cd021bc"
-    ],
-    [
-      "95",
-      "Mega Glimmora ex",
-      "メガキラフロルex",
-      "25e37d24fdaf9cfa17d930e30df5854d"
-    ],
-    [
-      "96",
-      "Mega Lucario Z ex",
-      "メガルカリオZex",
-      "e0234cb2ca6338cd71730b54f190d4f1"
-    ],
-    [
-      "97",
-      "Togedemaru ex",
-      "トゲデマルex",
-      "864944c3d1424b962120645306396a0c"
-    ],
-    [
-      "98",
-      "Mega Garchomp Z ex",
-      "メガガブリアスZex",
-      "1faa874aab27248ae0955e6384fb7cdb"
-    ],
-    [
-      "99",
-      "Pokégear 3.0",
-      "ポケギア3.0",
-      "fadb4588cd937d2dac2c9c53a1039609"
-    ],
-    [
-      "100",
-      "Bonding Sash",
-      "きずなのタスキ",
-      "68db0d0dc7def7be9c3f7cce770e9985"
-    ],
-    [
-      "101",
-      "Korrina's Seriousness",
-      "コルニの本気",
-      "1bb079041047c4b8b6e21066581561cc"
-    ],
-    [
-      "102",
-      "Crasher Wake's Fervor",
-      "マキシの熱血",
-      "cbaac7004bc744c768e62a951d5ee047"
-    ],
-    [
-      "103",
-      "Reporter",
-      "レポーター",
-      "e3f36178c21befea2b81ca563703b7ab"
-    ],
-    [
-      "104",
-      "Fighting Arena",
-      "ファイトアリーナ",
-      "e06c7d4a9607550637fb46a66aec862b"
-    ],
+    ["1", "Bellsprout", "マダツボミ", "f1fbc87a3f96d97e3d61127f6880b971"],
+    ["2", "Weepinbell", "ウツドン", "a38547d29b592d631dd109b0790d9deb"],
+    ["3", "Victreebel", "ウツボット", "c7c9e1458bdedd508bbe46eca5fe65e1"],
+    ["4", "Yanma", "ヤンヤンマ", "7f00863afcf422a86e7ae9fe82aa5838"],
+    ["5", "Yanmega", "メガヤンマ", "84bd605e3466bd78dc393c756d3e40c0"],
+    ["6", "Treecko", "キモリ", "08ed6e070b6b254e675430257aa62171"],
+    ["7", "Grovyle", "ジュプトル", "8e77e4433d357d14f9c41da3e72902e1"],
+    ["8", "Sceptile ex", "ジュカインex", "c66e5732ef00f1c163b935cce56f7fea"],
+    ["9", "Karrablast", "カブルモ", "9fee9e93ccde5b6270f8e305fa6f545b"],
+    ["10", "Shelmet", "チョボマキ", "00bf8368d32c541aa73a3bf5672f498e"],
+    ["11", "Accelgor", "アギルダー", "63efce106dadf55a182c4619b9117faa"],
+    ["12", "Vulpix", "ロコン", "dacc2f020e798800622bd7596235bb13"],
+    ["13", "Ninetales", "キュウコン", "f2564089d6f97d8551ca39a395408ec1"],
+    ["14", "Squirtle", "ゼニガメ", "3588dd057fe624d4e11a766fcb13d3c2"],
+    ["15", "Wartortle", "カメール", "f61cf27e94e84fc998194513bf2624b1"],
+    ["16", "Blastoise", "カメックス", "0303fa02a4c0fe805c1a659a682c732f"],
+    ["17", "Wooper", "ウパー", "cb71b0901f2c0173ef7fd6b9d6df0bc3"],
+    ["18", "Quagsire", "ヌオー", "88f38bda30b4e6922141d0621c1bacf7"],
+    ["19", "Buizel", "ブイゼル", "33d7f1e918edebc8bba581c889eea7c9"],
+    ["20", "Floatzel ex", "フローゼルex", "395af7b5bc0e3cc31f1c09209b928c71"],
+    ["21", "Cryogonal", "フリージオ", "27f1e4eca58ae0b35fcae26b4640032f"],
+    ["22", "Oricorio", "オドリドリ", "980badad0607dcba999839725b65461a"],
+    ["23", "Pawmi", "パモ", "1eb004e9d551a1c8440bc39cf0111e06"],
+    ["24", "Pawmo", "パモット", "05ae8b435a214d0384c54a52d4958047"],
+    ["25", "Pawmot", "パーモット", "c686ee2a0103bd9ca85a1f3a96ba9487"],
+    ["26", "Natu", "ネイティ", "cc0db0e6ba1ecac00dab3e3fa766514b"],
+    ["27", "Xatu", "ネイティオ", "38a2eff017cc2b6b3ea7f3c9b8c15bf9"],
+    ["28", "Meditite", "アサナン", "1b2af8192ee854721d0d4b73b142e6b9"],
+    ["29", "Medicham", "チャーレム", "a4536dfd9ab46da7b785919a89f2eb79"],
+    ["30", "Mega Absol Z ex", "メガアブソルZex", "18dd2c3f79cfb037bb96b4aa2d96eaf0"],
+    ["31", "Sigilyph ex", "シンボラーex", "738adc3e168de446ed3a140c02e38a63"],
+    ["32", "Meloetta", "メロエッタ", "57d7555ffe21cd740c5dd450960d35d9"],
+    ["33", "Oranguru", "ヤレユータン", "7f051f2be3e7b691210cc0be7962b30f"],
+    ["34", "Hatenna", "ミブリム", "18f7472a665be878e126735466bd825a"],
+    ["35", "Hattrem", "テブリム", "cdaf8bf097f4bafb03eb9ed6a45e0047"],
+    ["36", "Hatterene", "ブリムオン", "454c22f73f188b80d0864775f8ecbcac"],
+    ["37", "Machop", "ワンリキー", "5de33344bb3238a4d35ee5304a2e5245"],
+    ["38", "Machoke", "ゴーリキー", "5b6209c849a30552800a8f9e206c3176"],
+    ["39", "Machamp", "カイリキー", "d541f729f43058fcd21e18add9c8f227"],
+    ["40", "Hitmontop", "カポエラー", "99d632f9d5a91be3fce1a312933f6355"],
+    ["41", "Trapinch", "ナックラー", "f6e3b9edb8302682c0b5dc4f1191f412"],
+    ["42", "Barboach", "ドジョッチ", "21bb7c3b11120a93c91539451bc30b46"],
+    ["43", "Whiscash", "ナマズン", "2428dbcf4a3a3cce47e959e2cce83392"],
+    ["44", "Riolu", "リオル", "62a4d18deded86b0825e1cf42caa1eb0"],
+    ["45", "Throh", "ナゲキ", "5584876bf6a717a76ce9aa516f97ec16"],
+    ["46", "Hawlucha", "ルチャブル", "90bc623060f6b06268e0b9256c479570"],
+    ["47", "Falinks", "タイレーツ", "4b6cd1abf204a86f3bacf3ee60a3bcbe"],
+    ["48", "Kubfu", "ダクマ", "b4f5b96f8e610ffd0faa343d02bc006c"],
+    ["49", "Single Strike Urshifu", "いちげきウーラオス", "743a8314a1060769f5b4eb69e5172601"],
+    ["50", "Rapid Strike Urshifu", "れんげきウーラオス", "ec52858664e06edf4e1fd832e139b10c"],
+    ["51", "Inkay", "マーイーカ", "68fed73a98787e3b665b230c801d1044"],
+    ["52", "Malamar", "カラマネロ", "1f5eeeef4879177e980889a1badd4324"],
+    ["53", "Glimmet", "キラーメ", "45e6f938acd4cf7fe5a73810297c2ee1"],
+    ["54", "Mega Glimmora ex", "メガキラフロルex", "02b05a1e66a4286fc30ed897843b5606"],
+    ["55", "Ting-Lu", "ディンルー", "04bbf222353fef00d19f7ab30d8d0f40"],
+    ["56", "Mawile", "クチート", "b2c71d039465408b24b8cddc4af387ca"],
+    ["57", "Mega Lucario Z ex", "メガルカリオZex", "1d52d7c2a495cda7dc47bac5fec2dde9"],
+    ["58", "Escavalier", "シュバルゴ", "9563d4aea4c6a89b5b77ff9e3e80d802"],
+    ["59", "Togedemaru ex", "トゲデマルex", "031ded924fc14d3b8c5e0c39398dca7b"],
+    ["60", "Varoom", "ブロロン", "f43c492bdc84a9bdd03a789fca90583b"],
+    ["61", "Revavroom", "ブロロローム", "972ccee596a2124041ad1168e41975eb"],
+    ["62", "Orthworm", "ミミズズ", "2ebd9bf413917a8488e937666b595af9"],
+    ["63", "Vibrava", "ビブラーバ", "20045485cab5b1c897de80a9d5492ed7"],
+    ["64", "Flygon", "フライゴン", "b186802f0f335d8b8e1f69bb03cd1257"],
+    ["65", "Gible", "フカマル", "c9c7f163fd69ec2179be850ef9da24f5"],
+    ["66", "Gabite", "ガバイト", "18f6c13a60f149d2bd1cffa2656dd2d6"],
+    ["67", "Mega Garchomp Z ex", "メガガブリアスZex", "2f4dea33e1dc7daa66824e7cc5983273"],
+    ["68", "Drampa", "ジジーロン", "b28e83e12437346c16a0223c9508a6cf"],
+    ["69", "Meowth", "ニャース", "bbe25883c65f8a04dca0f8bd8a6d6cad"],
+    ["70", "Persian", "ペルシアン", "04f6dce5316a09efd66d43dcf0150c17"],
+    ["71", "Kecleon", "カクレオン", "f2bea208ee963f3c5fe581c82494c256"],
+    ["72", "Munchlax", "ゴンベ", "c09487f042f71cc7865a99874f1432b6"],
+    ["73", "Regigigas", "レジギガス", "7ff411ac140b56980b535a44dcd7df3c"],
+    ["74", "Bonding Sash", "きずなのタスキ", "f183f5827d5de7140d63a2a8bc5653a7"],
+    ["75", "Korrina's Seriousness", "コルニの本気", "d70c91450ece1b2d2217d6d2b6a9db7a"],
+    ["76", "Crasher Wake's Fervor", "マキシの熱血", "7952a32b27a06fc2c317612b6a6bb557"],
+    ["77", "Reporter", "レポーター", "a12e1be304d6bbd85e86d9df420af38b"],
+    ["78", "Fighting Arena", "ファイトアリーナ", "1e5d1bbd09bb7eaeef424d7157f2bb45"],
+    ["79", "Bellsprout", "マダツボミ", "fe6caed2918eb0e288b50b1a63b534b0"],
+    ["80", "Ninetales", "キュウコン", "613f666aac79fca3db67565b4bd241b3"],
+    ["81", "Blastoise", "カメックス", "b4f8410f35e7fc4e38edde201b79b6f3"],
+    ["82", "Buizel", "ブイゼル", "014af858a4af6a2d3404951e797d5a89"],
+    ["83", "Oranguru", "ヤレユータン", "4f354bfe17b05d46486bcd259fea79f4"],
+    ["84", "Hatterene", "ブリムオン", "0d79a656765abcb45ff40b9572bcfac8"],
+    ["85", "Riolu", "リオル", "26836b578fc1554cab8b731eab70e7c3"],
+    ["86", "Hawlucha", "ルチャブル", "5d07d78a5d18c630fac18a9bfd4b8c7c"],
+    ["87", "Falinks", "タイレーツ", "077e5975496b696166c81774fbe311c6"],
+    ["88", "Glimmet", "キラーメ", "271f087cabcbc8796753f7d5163d18dc"],
+    ["89", "Persian", "ペルシアン", "aa42309aac9034563f10961cd0782e67"],
+    ["90", "Regigigas", "レジギガス", "3af8381a1510d151c1a4d4dcfb8f195b"],
+    ["91", "Sceptile ex", "ジュカインex", "b530aa3b37ef344aeb38223cf8674c74"],
+    ["92", "Floatzel ex", "フローゼルex", "108a0a249596df8ce993c9b52347e196"],
+    ["93", "Mega Absol Z ex", "メガアブソルZex", "7ee6f9f0351e03efc918bac2b71094d3"],
+    ["94", "Sigilyph ex", "シンボラーex", "796f8791804c1834c1790f723cd021bc"],
+    ["95", "Mega Glimmora ex", "メガキラフロルex", "25e37d24fdaf9cfa17d930e30df5854d"],
+    ["96", "Mega Lucario Z ex", "メガルカリオZex", "e0234cb2ca6338cd71730b54f190d4f1"],
+    ["97", "Togedemaru ex", "トゲデマルex", "864944c3d1424b962120645306396a0c"],
+    ["98", "Mega Garchomp Z ex", "メガガブリアスZex", "1faa874aab27248ae0955e6384fb7cdb"],
+    ["99", "Pokégear 3.0", "ポケギア3.0", "fadb4588cd937d2dac2c9c53a1039609"],
+    ["100", "Bonding Sash", "きずなのタスキ", "68db0d0dc7def7be9c3f7cce770e9985"],
+    ["101", "Korrina's Seriousness", "コルニの本気", "1bb079041047c4b8b6e21066581561cc"],
+    ["102", "Crasher Wake's Fervor", "マキシの熱血", "cbaac7004bc744c768e62a951d5ee047"],
+    ["103", "Reporter", "レポーター", "e3f36178c21befea2b81ca563703b7ab"],
+    ["104", "Fighting Arena", "ファイトアリーナ", "e06c7d4a9607550637fb46a66aec862b"],
     [
       "105",
       "Telepathic Psychic Energy",
       "テレパス超エネルギー",
       "054c64e00c1dcf9479da3a7357f90911"
     ],
-    [
-      "106",
-      "Shadowy Darkness Energy",
-      "シャドー悪エネルギー",
-      "e2c4eb73fe7b4412697b74809ae0459b"
-    ],
-    [
-      "107",
-      "Magnetic M Energy",
-      "マグネット鋼エネルギー",
-      "9279ca0a85458fc7644a70a293bf0e01"
-    ],
-    [
-      "108",
-      "Mega Absol Z ex",
-      "メガアブソルZex",
-      "b40dfbf6bfc043caeed261603dbf6da5"
-    ],
-    [
-      "109",
-      "Sigilyph ex",
-      "シンボラーex",
-      "2ee7c197c1781ca5f54395ea520a1d64"
-    ],
-    [
-      "110",
-      "Mega Lucario Z ex",
-      "メガルカリオZex",
-      "5f56d79fcf322c0fb0b2a4b14f28bfc2"
-    ],
-    [
-      "111",
-      "Mega Garchomp Z ex",
-      "メガガブリアスZex",
-      "b8205f17ed04318ad903cb96bf622f76"
-    ],
-    [
-      "112",
-      "Korrina's Seriousness",
-      "コルニの本気",
-      "e3d2bc30b5d1b7976e6571a65e07ff52"
-    ],
-    [
-      "113",
-      "Crasher Wake's Fervor",
-      "マキシの熱血",
-      "4188166992a5e07013634ac28341cba3"
-    ],
-    [
-      "114",
-      "Mega Lucario Z ex",
-      "メガルカリオZex",
-      "a4ca830cefdb12196dbe1cfdf5851018"
-    ]
+    ["106", "Shadowy Darkness Energy", "シャドー悪エネルギー", "e2c4eb73fe7b4412697b74809ae0459b"],
+    ["107", "Magnetic M Energy", "マグネット鋼エネルギー", "9279ca0a85458fc7644a70a293bf0e01"],
+    ["108", "Mega Absol Z ex", "メガアブソルZex", "b40dfbf6bfc043caeed261603dbf6da5"],
+    ["109", "Sigilyph ex", "シンボラーex", "2ee7c197c1781ca5f54395ea520a1d64"],
+    ["110", "Mega Lucario Z ex", "メガルカリオZex", "5f56d79fcf322c0fb0b2a4b14f28bfc2"],
+    ["111", "Mega Garchomp Z ex", "メガガブリアスZex", "b8205f17ed04318ad903cb96bf622f76"],
+    ["112", "Korrina's Seriousness", "コルニの本気", "e3d2bc30b5d1b7976e6571a65e07ff52"],
+    ["113", "Crasher Wake's Fervor", "マキシの熱血", "4188166992a5e07013634ac28341cba3"],
+    ["114", "Mega Lucario Z ex", "メガルカリオZex", "a4ca830cefdb12196dbe1cfdf5851018"]
   ]
 }

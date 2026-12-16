@@ -37,6 +37,16 @@ async function get(path, base = API) {
   return res.json();
 }
 
+// Writes a JSON file formatted as Prettier would (the repo's settings), so formatting the
+// repo leaves the files this writes alone
+async function writeJson(url, data) {
+  const options = await prettier.resolveConfig(fileURLToPath(url));
+  await writeFile(
+    url,
+    await prettier.format(JSON.stringify(data, null, 2), { ...options, parser: 'json' })
+  );
+}
+
 // As in tcgdex.ts: sets left out, so their images aren't looked for
 const MISNUMBERED = new Set(['30th-c']);
 
@@ -177,14 +187,14 @@ const sortedKeys = (o) =>
   Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
 const sorted = sortedKeys(sets);
 const out = new URL('../src/app/api/tcgdex-sets.json', import.meta.url);
-await writeFile(out, JSON.stringify(sorted, null, 2) + '\n');
+await writeJson(out, sorted);
 const extraOut = new URL('../src/app/api/extra-images.json', import.meta.url);
 const extraSorted = sortedKeys(
   Object.fromEntries(Object.entries(extra).map(([id, cards]) => [id, sortedKeys(cards)]))
 );
-await writeFile(extraOut, JSON.stringify(extraSorted, null, 2) + '\n');
+await writeJson(extraOut, extraSorted);
 const skippedOut = new URL('../src/app/api/tcgdex-skipped.json', import.meta.url);
-await writeFile(skippedOut, JSON.stringify(skipped.sort(), null, 2) + '\n');
+await writeJson(skippedOut, skipped.sort());
 
 // Japanese sets not out in English yet, from CardCorpus (cardcorpus.com: CC BY 4.0, no
 // key), previewed until TCGdex has the English set: Japanese expansions from the last
@@ -270,8 +280,8 @@ async function previews() {
 let previewed;
 try {
   const { previewSets, previewCards } = await previews();
-  await writeFile(previewSetsOut, JSON.stringify(sortedKeys(previewSets), null, 2) + '\n');
-  await writeFile(previewCardsOut, JSON.stringify(sortedKeys(previewCards), null, 2) + '\n');
+  await writeJson(previewSetsOut, sortedKeys(previewSets));
+  await writeJson(previewCardsOut, sortedKeys(previewCards));
   previewed = `Previewing ${Object.keys(previewSets).join(', ') || 'no'} Japanese sets.`;
 } catch (e) {
   previewed = `Couldn't update the Japanese previews (${e.message}): kept the last ones.`;
@@ -336,10 +346,7 @@ async function fallback() {
   if (count < last * 0.9) {
     throw new Error(`only ${count} cards paired, down from ${last}`);
   }
-  // Formatted as Prettier would (one card a line), so formatting the repo leaves it alone
-  const json = JSON.stringify(sortedKeys(cards));
-  const options = await prettier.resolveConfig(fileURLToPath(fallbackOut));
-  await writeFile(fallbackOut, await prettier.format(json, { ...options, parser: 'json' }));
+  await writeJson(fallbackOut, sortedKeys(cards));
   return `Fallback has ${count} cards (${unpaired} not on CardCorpus, ${mismatched} named differently there).`;
 }
 
