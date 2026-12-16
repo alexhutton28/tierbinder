@@ -4,7 +4,7 @@ import Konva from 'konva';
 import React from 'react';
 import { Group, Layer, Rect, Text } from 'react-konva';
 import CardNode from '../../canvas/CardNode';
-import { PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300 } from '../../color';
+import { PETREL_50, PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300 } from '../../color';
 import { readDuration } from '../../ui/motion';
 import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
 import { selectedLast, type CanvasProps } from '../types';
@@ -483,8 +483,8 @@ function TierLabel({
         fontFamily={fontFamily}
         fontStyle={LABEL_FONT_WEIGHT}
         fontSize={size}
-        fill="#ffffff"
-        stroke="#1b1b1b"
+        fill={PETREL_50}
+        stroke={PETREL_950}
         strokeWidth={size * LABEL_STROKE_SHARE}
         fillAfterStrokeEnabled
         lineJoin="round"

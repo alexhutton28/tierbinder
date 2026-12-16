@@ -4,6 +4,7 @@ import type Konva from 'konva';
 import React from 'react';
 import { Circle, Layer, Line, Rect } from 'react-konva';
 import { newId } from '../../cards';
+import { PETREL_50, PETREL_950 } from '../../color';
 import CardNode from '../../canvas/CardNode';
 import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
 import { selectedLast, type CanvasProps } from '../types';
@@ -162,14 +163,14 @@ export default function BlankCanvasView({
             x={hover.x}
             y={hover.y}
             radius={canvas.eraserWidth / 2}
-            stroke="#000000"
+            stroke={PETREL_950}
             strokeWidth={3}
           />
           <Circle
             x={hover.x}
             y={hover.y}
             radius={canvas.eraserWidth / 2}
-            stroke="#ffffff"
+            stroke={PETREL_50}
             strokeWidth={1.5}
           />
         </Layer>

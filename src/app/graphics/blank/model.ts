@@ -1,7 +1,7 @@
 // The blank canvas graphic: cards placed anywhere on a plain background.
 
 import { newId, parseCardItem, type CardItem } from '../../cards';
-import { parseColor } from '../../color';
+import { PETREL_900, PETREL_950, parseColor } from '../../color';
 import { cardBox } from '../../canvas/CardNode';
 import {
   BOARD_HEIGHT,
@@ -55,7 +55,8 @@ export const MAX_STROKE_WIDTH = 200;
 
 const DEFAULT_DRAWING = {
   strokes: [],
-  penColor: '#1b1b1b',
+  // Petrel 950, the palette's darkest
+  penColor: PETREL_950,
   penWidth: 12,
   eraserWidth: 24,
 } satisfies Partial<BlankCanvas>;
@@ -64,7 +65,8 @@ const DEFAULT_DRAWING = {
 // can't read the CSS variables)
 const DEFAULT_TRAY_COLOR = '#e3e8eb';
 const DEFAULT_BACKGROUND = '#ffffff';
-const DEFAULT_BORDER = '#16303c';
+// Petrel 900, the tier list's default lines between tiers
+const DEFAULT_BORDER = PETREL_900;
 
 export function defaultBlankCanvas(): BlankCanvas {
   return {

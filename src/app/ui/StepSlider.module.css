@@ -40,7 +40,7 @@
   }
 }
 
-/* The track: a line in the fields' border color, the knob the size of a toggle's, in the
+/* The track: a line in the buttons' border color, the knob the size of a toggle's, in the
    text color. The whole box takes presses, not only the line */
 .range {
   /* The knob's width, read by StepSlider.tsx to map a finger as the input does */
@@ -62,13 +62,13 @@
 .range::-webkit-slider-runnable-track {
   height: var(--tb-slider-track);
   border-radius: var(--radius-full);
-  background: var(--tb-field-border);
+  background: var(--tb-control-border);
 }
 
 .range::-moz-range-track {
   height: var(--tb-slider-track);
   border-radius: var(--radius-full);
-  background: var(--tb-field-border);
+  background: var(--tb-control-border);
 }
 
 .range::-webkit-slider-thumb {

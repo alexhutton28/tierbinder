@@ -45,6 +45,9 @@ html {
   background: linear-gradient(var(--color-storm-400) 50%, var(--color-petrel-900) 50%)
     var(--color-petrel-900);
   line-height: normal;
+
+  /* No gray flash on a tap in iOS Safari: every control has its own pressed state */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Buttons, links and images are things to press, not text to select: no selection
@@ -58,6 +61,12 @@ canvas,
   -webkit-user-drag: none;
 }
 
+/* Selected text in Storm 600, the chosen segment's color, rather than the browser's blue */
+::selection {
+  background: var(--color-storm-600);
+  color: var(--color-petrel-50);
+}
+
 /* TierBinder's interface: the look is in design/hutton-design-system.md. Set on the body
    so the page background can use it too. The board keeps its own colors (see Exceptions
    there). */
@@ -68,19 +77,36 @@ body {
   --tb-line: var(--color-petrel-800);
   --tb-text: var(--color-petrel-100);
   --tb-heading: var(--color-petrel-50);
+
+  /* Section headings: Storm marks the panel's structure and state (the chosen segment, links) */
+  --tb-section-heading: var(--color-storm-100);
   --tb-muted: var(--color-petrel-400);
 
   /* What a setting is called (its row's label): a step lighter than muted help text, so it
      reads before the sentences that explain things */
   --tb-label: var(--color-petrel-300);
+
+  /* A row's label under the pointer: a step brighter, not all the way to the text color */
+  --tb-label-hover: var(--color-petrel-200);
+
+  /* Links (the credits' TCGdex, Legal and the info button), and on hover */
+  --tb-link: var(--color-storm-200);
+  --tb-link-hover: var(--color-storm-100);
   --tb-control-hover: var(--color-petrel-800);
   --tb-control-text: var(--color-petrel-100);
   --tb-control-border: var(--color-petrel-700);
   --tb-field: var(--color-petrel-950);
-  --tb-field-border: var(--color-petrel-700);
 
-  /* An unticked checkbox under the pointer */
-  --tb-field-border-hover: var(--color-petrel-600);
+  /* Fields' edges (and toggles', checkboxes' and the segmented box's, in the fields'
+     colors): Petrel 500, the first step past WCAG's 3:1 for a control's outline on the
+     sidebar and in a field. Buttons and popups keep Petrel 700, since their words name them. */
+  --tb-field-border: var(--color-petrel-500);
+
+  /* An unticked checkbox or a swatch under the pointer */
+  --tb-field-border-hover: var(--color-petrel-400);
+
+  /* A focused text field's edge: brighter than its resting edge, in the lit search icon's color */
+  --tb-field-focus: var(--color-storm-300);
 
   /* The color picker's handles: a light ring, with a faint dark edge (Petrel 950 at
      35%, enough to show on white without darkening the ring) and the popup's shadow */
@@ -94,10 +120,11 @@ body {
   --tb-selected-text: var(--color-petrel-950);
   --tb-popup: var(--color-petrel-850);
   --tb-option-hover: var(--color-petrel-700);
-  --tb-segment-on: var(--color-petrel-700);
+  --tb-segment-on: var(--color-storm-600);
+  --tb-segment-on-text: var(--color-petrel-50);
   --tb-popup-shadow: 0 8px 24px color-mix(in srgb, var(--color-petrel-950) 45%, transparent);
   --tb-focus: var(--color-storm-200);
-  --tb-icon-rest: var(--color-petrel-600);
+  --tb-icon-rest: var(--color-petrel-500);
   --tb-icon-lit: var(--color-storm-300);
   --tb-scroll-thumb: var(--color-petrel-700);
   --tb-scroll-thumb-hover: var(--color-petrel-600);
@@ -283,7 +310,7 @@ body * {
    nav, 16px past a section's hairline) reaches its letters rather than the font's empty
    ascender room */
 .tierbinder-heading {
-  color: var(--tb-heading);
+  color: var(--tb-section-heading);
   font-size: var(--text-body);
   font-weight: 600;
   text-box: trim-start cap alphabetic;
@@ -468,11 +495,11 @@ textarea.tierbinder-field {
 }
 
 /* Text fields are focused on every click, so they get a quieter sign than the ring: a
-   Storm 600 edge, darker than the ring so it stays in the background. The
+   Storm 300 edge, brighter than the resting edge and a step under the ring. The
    search field's icon lights up with it (.searchIcon in Editor.module.css). */
 .tierbinder-page .tierbinder-field:focus-visible {
   outline: none;
-  border-color: var(--color-storm-600);
+  border-color: var(--tb-field-focus);
 }
 
 /* Card menu and dropdowns (ui/Dropdown.tsx): stretches out from its edge on a spring that

@@ -2,7 +2,7 @@
 // rendering (TierListCanvas.tsx).
 
 import { newId, parseCardItem, type CardItem } from '../../cards';
-import { parseColor } from '../../color';
+import { PETREL_400, parseColor } from '../../color';
 import type { ResolvedGroup } from '../../importText';
 import {
   BOARD_HEIGHT,
@@ -77,8 +77,9 @@ export const DEFAULT_TIERS: [string, string][] = [
   ['Mid', '#ffcb2e'],
   ['Fraud', '#3cc65a'],
 ];
-// The colors of tiers added after those: blue, purple, pink, gray
-const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', '#8a9aa5'];
+// The colors of tiers added after those: blue, purple, pink (board colors, not the
+// palette's) and Petrel 400 for gray
+const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', PETREL_400];
 export const TIER_COLORS = [...DEFAULT_TIERS.map(([, color]) => color), ...ADDED_TIER_COLORS];
 
 // What a list with more tiers than a new one's is named, top to bottom: the words only

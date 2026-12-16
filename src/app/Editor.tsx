@@ -6,6 +6,7 @@ import Link from 'next/link';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { Group, Layer, Rect, Stage } from 'react-konva';
+import { PETREL_50, PETREL_950 } from './color';
 import {
   BOARD_HEIGHT,
   SHAPES,
@@ -117,8 +118,42 @@ const MAX_TOAST_PROBLEMS = 4;
 const TRAY_HINT_KEY = 'tierbinder-tray-hint-seen';
 
 // The selection outline, drawn just outside the card (canvas values; see Exceptions in
-// design/hutton-design-system.md)
-const OUTLINE = { width: 3, radius: 8, color: '#ffffff' };
+// design/hutton-design-system.md): a light ring with a dark edge outside it, as the
+// color picker's handles have, so one of them shows on any board or card color. In
+// design pixels: the gap from the card, the ring, the edge, and the corner radius
+// where the ring and edge meet.
+const OUTLINE = {
+  gap: 1.5,
+  ring: 2,
+  edge: 1,
+  radius: 8.5,
+  ringColor: PETREL_50,
+  edgeColor: PETREL_950,
+};
+
+// The outline's two strokes around a card's box: the edge under, then the ring, each
+// drawn on a path centered in its own band
+function outlineRings(box: { x: number; y: number; width: number; height: number }) {
+  const ring = (offset: number) => ({
+    x: box.x - offset,
+    y: box.y - offset,
+    width: box.width + 2 * offset,
+    height: box.height + 2 * offset,
+    cornerRadius: OUTLINE.radius + offset - OUTLINE.gap - OUTLINE.ring,
+  });
+  return [
+    {
+      ...ring(OUTLINE.gap + OUTLINE.ring + OUTLINE.edge / 2),
+      stroke: OUTLINE.edgeColor,
+      strokeWidth: OUTLINE.edge,
+    },
+    {
+      ...ring(OUTLINE.gap + OUTLINE.ring / 2),
+      stroke: OUTLINE.ringColor,
+      strokeWidth: OUTLINE.ring,
+    },
+  ];
+}
 // Added to the image's size in pixels when asking Konva for it, which cuts the size to a
 // whole number: half a pixel, so a float just under the size still gives it
 const EXPORT_MARGIN = 0.5;
@@ -960,7 +995,7 @@ export default function Editor() {
   const boardBoxRef = React.useRef<HTMLDivElement>(null);
   // The selection outline. Konva moves a dragged card itself, without React, so the
   // outline is moved the same way to stay on it (cards carry their item's id).
-  const outlineRef = React.useRef<Konva.Rect>(null);
+  const outlineRef = React.useRef<Konva.Group>(null);
   const moveOutline = (e: Konva.KonvaEventObject<DragEvent>) => {
     const card = e.target;
     if (card.name() !== 'card' || card.id() !== selectedId) return;
@@ -970,12 +1005,8 @@ export default function Editor() {
     const stage = card.getStage();
     if (!stage) return;
     const box = card.getClientRect({ relativeTo: stage, skipStroke: true });
-    outlineRef.current?.setAttrs({
-      x: box.x - OUTLINE.width,
-      y: box.y - OUTLINE.width,
-      width: box.width + 2 * OUTLINE.width,
-      height: box.height + 2 * OUTLINE.width,
-    });
+    const rings = outlineRings(box);
+    outlineRef.current?.getChildren().forEach((node, i) => node.setAttrs(rings[i]));
   };
   // Search result pressed with a mouse or pen: where the press started, and whether it
   // has moved far enough to be a drag. A drag shows the card under the pointer
@@ -4734,18 +4765,11 @@ export default function Editor() {
                       {placements
                         .filter((p) => p.item.id === selectedId)
                         .map((p) => (
-                          <Rect
-                            key={p.item.id}
-                            ref={outlineRef}
-                            x={p.x - OUTLINE.width}
-                            y={p.y - OUTLINE.width}
-                            width={p.width + 2 * OUTLINE.width}
-                            height={p.height + 2 * OUTLINE.width}
-                            stroke={OUTLINE.color}
-                            strokeWidth={OUTLINE.width}
-                            cornerRadius={OUTLINE.radius}
-                            listening={false}
-                          />
+                          <Group key={p.item.id} ref={outlineRef} listening={false}>
+                            {outlineRings(p).map((ring, i) => (
+                              <Rect key={i} {...ring} />
+                            ))}
+                          </Group>
                         ))}
                     </Layer>
                   </Stage>

@@ -4,6 +4,7 @@ import Konva from 'konva';
 import React from 'react';
 import { Group, Image as KonvaImage, Rect, Text } from 'react-konva';
 import { loadImage, type CardFace, type CardItem } from '../cards';
+import { PETREL_100, PETREL_850 } from '../color';
 import type { Point } from '../graphics/types';
 import { readDuration } from '../ui/motion';
 import { LONG_PRESS, TOUCH_SLOP } from '../ui/pointer';
@@ -81,7 +82,7 @@ function Face({
   if (!failed) return <Shimmer y={y} height={height} />;
   return (
     <>
-      <Rect y={y} width={CARD_WIDTH} height={height} fill="#2c4e5e" cornerRadius={6} />
+      <Rect y={y} width={CARD_WIDTH} height={height} fill={PETREL_850} cornerRadius={6} />
       <Text
         text={`${face.name}\n(no image)`}
         y={y}
@@ -93,7 +94,7 @@ function Face({
         fontFamily={fontFamily}
         fontStyle="900"
         fontSize={12}
-        fill="#ffffff"
+        fill={PETREL_100}
       />
     </>
   );
