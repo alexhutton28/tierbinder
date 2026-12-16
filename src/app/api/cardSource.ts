@@ -25,7 +25,10 @@ export async function searchCards(
     const found = english.length ? await tcgdex.setCards(english) : [];
     return arranged([...found, ...previewSetCards(japanese)], options);
   }
-  const found = [...(await tcgdex.searchCards(query)), ...searchPreviews(query)];
+  // Only preview sets ticked: answered without TCGdex
+  const onlyPreviews = options.sets.length > 0 && options.sets.every(isPreview);
+  const english = onlyPreviews ? [] : await tcgdex.searchCards(query);
+  const found = [...english, ...searchPreviews(query)];
   const inSets = (card: Found) => !options.sets.length || options.sets.includes(card.set);
   return arranged(found.filter(inSets), options);
 }
