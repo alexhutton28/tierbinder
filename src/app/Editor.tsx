@@ -4439,12 +4439,11 @@ export default function Editor() {
                     <div className="flex">
                       <ClearButton
                         tertiary
-                        label="Clear board"
                         choices={boardClears}
                         // Nothing left to clear: the button's disabled, so focus goes to the board
                         onEmptied={() => boardBoxRef.current?.focus({ preventScroll: true })}
                       >
-                        Clear
+                        Clear Board
                       </ClearButton>
                     </div>
                   </div>

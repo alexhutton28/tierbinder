@@ -5,7 +5,7 @@ import styles from './Button.module.css';
 // square and holds only its icon, so it needs an aria-label (and a title for the tooltip).
 // A quiet button is an icon button with no box, muted until hovered (a tier's remove).
 // A text button is just its words (and any icon beside them), brightening on hover.
-// A tertiary button is a section's small action (Clear, Add Tier, Bulk Import): its words in
+// A tertiary button is a section's small action (Clear Board, Add Tier, Bulk Import): its words in
 // a small box in the field's darker color.
 // A large button is a section's closing action on phones: a touch target tall below b7
 // (its parent decides its width), a control's height from b7 up.
