@@ -9,11 +9,13 @@ export async function GET(req: Request) {
     return Response.json({ error: 'Need a Set Code and Card Number' }, { status: 400 });
   }
   try {
-    const card = await lookupCard(set, number!);
+    const { card, fallback } = await lookupCard(set, number!);
     if (!card) return Response.json({ error: 'Card Not Found' }, { status: 404 });
-    return Response.json(card, {
-      headers: { 'Cache-Control': 'public, max-age=86400, s-maxage=604800' },
-    });
+    // The fallback's answer only until TCGdex is likely back
+    const cache = fallback
+      ? 'public, max-age=300, s-maxage=300'
+      : 'public, max-age=86400, s-maxage=604800';
+    return Response.json(card, { headers: { 'Cache-Control': cache } });
   } catch (e) {
     console.error('API /api/card error:', e);
     return Response.json({ error: 'Lookup Failed' }, { status: 502 });
