@@ -19,11 +19,12 @@ export async function GET(req: Request) {
     return Response.json({ error: `Pick up to ${MAX_SETS} Sets` }, { status: 400 });
   }
   try {
-    const results = await searchCards(query, options);
-    return Response.json(
-      { results },
-      { headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=86400' } }
-    );
+    const { results, fallback } = await searchCards(query, options);
+    // The fallback's answer only until TCGdex is likely back
+    const cache = fallback
+      ? 'public, max-age=300, s-maxage=300'
+      : 'public, max-age=3600, s-maxage=86400';
+    return Response.json({ results }, { headers: { 'Cache-Control': cache } });
   } catch (e) {
     console.error('API /api/search error:', e);
     return Response.json({ error: 'Search Failed' }, { status: 502 });
