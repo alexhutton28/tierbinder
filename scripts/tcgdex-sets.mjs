@@ -24,6 +24,7 @@ const FILL_DATA = 'https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data
 const FILL_CODES = { SMP: 'PR-SM', SVP: 'PR-SV', SWSHP: 'PR-SW', BWP: 'PR-BLW', XYP: 'PR-XY' };
 // As in tcgdex.ts
 const SET_CODE = /^[A-Za-z0-9-]{2,8}$/;
+const CARD_NUMBER = /^[A-Za-z0-9-]{1,8}$/;
 // TCG Pocket is a separate game with its own cards
 const SKIP_SERIES = new Set(['tcgp']);
 
@@ -241,12 +242,20 @@ async function previews() {
       return [[id, [960, 240].map((width) => `${PICTURES}/${width}/${id}.avif`)]];
     });
     const loaded = await loading(pairs);
+    // Only cards with a picture that loads, a number the API takes and a name, the first
+    // of each number: one bad record would otherwise break every search
+    const numbers = new Set();
     const cards = s.cards.flatMap((card) => {
       const id = picture(card);
       const number = card.number?.short;
-      if (!id || !number || !(checked.has(id) || loaded[id])) return [];
+      const name = card.englishName ?? card.name;
+      if (!id || !(checked.has(id) || loaded[id])) return [];
+      if (typeof number !== 'string' || !CARD_NUMBER.test(number)) return [];
+      if (typeof name !== 'string' || typeof card.name !== 'string') return [];
       const printed = /^\d+$/.test(number) ? String(Number(number)) : number.toUpperCase();
-      return [[printed, card.englishName ?? card.name, card.name, id]];
+      if (numbers.has(printed)) return [];
+      numbers.add(printed);
+      return [[printed, name, card.name, id]];
     });
     if (!cards.length) continue;
     previewSets[code] = { name: `${s.englishName ?? s.name} (Japanese)`, date: s.released.date };

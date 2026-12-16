@@ -26,7 +26,7 @@ function toFound(code: string, [number, name, , id]: PreviewCard): Found {
     image: picture(id, 960),
     thumb: picture(id, 240),
     name,
-    date: sets[code].date,
+    date: sets[code]?.date ?? '',
   };
 }
 
