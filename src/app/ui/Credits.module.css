@@ -16,14 +16,14 @@
   }
 
   & a {
-    color: var(--tb-text);
+    color: var(--tb-link);
     text-decoration: underline;
     transition: color var(--duration-hover);
   }
 
   /* Plain :hover, so it brightens on every device, as text buttons do */
   & a:hover {
-    color: var(--tb-heading);
+    color: var(--tb-link-hover);
   }
 }
 
@@ -40,14 +40,14 @@
 .legal {
   position: relative;
   margin-inline-start: var(--spacing-3);
-  color: var(--tb-text);
+  color: var(--tb-link);
   text-decoration: underline;
   cursor: pointer;
   transition: color var(--duration-hover);
 
   &:hover,
   &[aria-expanded='true'] {
-    color: var(--tb-heading);
+    color: var(--tb-link-hover);
   }
 }
 
@@ -66,13 +66,13 @@
 .info {
   position: relative;
   display: flex;
-  color: var(--tb-text);
+  color: var(--tb-link);
   cursor: pointer;
   transition: color var(--duration-hover);
 
   &:hover,
   &[aria-expanded='true'] {
-    color: var(--tb-heading);
+    color: var(--tb-link-hover);
   }
 }
 

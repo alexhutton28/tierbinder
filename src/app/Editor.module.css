@@ -299,7 +299,7 @@
   }
 }
 
-/* Feather's sidebar icon, quiet until hovered, as the credits' info button is */
+/* Feather's sidebar icon, quiet (muted) until hovered */
 .sidebarToggle {
   display: grid;
   flex: none;

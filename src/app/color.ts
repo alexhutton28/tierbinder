@@ -11,12 +11,22 @@ export const STORM_300 = '#9cc0d4';
 export const PETREL_100 = '#e3e8eb';
 export const PETREL_700 = '#3e4b53';
 export const PETREL_850 = '#232b30';
+// The blank canvas's split card border, the tier list's default lines between tiers
+export const PETREL_900 = '#1b2125';
+// The gray an eighth tier takes
+export const PETREL_400 = '#94a2aa';
 
 // A color from a saved or shared board: only #rrggbb (all the picker writes) is kept,
 // anything else is `fallback`. Colors reach CSS backgrounds, so a link can't slip in a
 // url() that loads from another host.
 export function parseColor(value: unknown, fallback: string) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+}
+
+// A parsed color that's exactly a default since replaced by a near match (the color pass,
+// #9), as the new default, so a board nobody styled still reads as unstyled
+export function fromOldDefault(color: string, old: string, current: string) {
+  return color.toLowerCase() === old ? current : color;
 }
 
 // WCAG's relative luminance of a #rrggbb color

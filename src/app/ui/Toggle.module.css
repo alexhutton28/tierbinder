@@ -26,7 +26,7 @@
 
 .row:hover {
   background: var(--tb-control-hover);
-  color: var(--tb-text);
+  color: var(--tb-label-hover);
 }
 
 .words {

@@ -2,7 +2,7 @@
 // rendering (TierListCanvas.tsx).
 
 import { newId, parseCardItem, type CardItem } from '../../cards';
-import { parseColor } from '../../color';
+import { PETREL_400, PETREL_850, PETREL_900, fromOldDefault, parseColor } from '../../color';
 import type { ResolvedGroup } from '../../importText';
 import {
   BOARD_HEIGHT,
@@ -77,8 +77,12 @@ export const DEFAULT_TIERS: [string, string][] = [
   ['Mid', '#ffcb2e'],
   ['Fraud', '#3cc65a'],
 ];
-// The colors of tiers added after those: blue, purple, pink, gray
-const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', '#8a9aa5'];
+// The colors of tiers added after those: blue, purple, pink (board colors, not the
+// palette's) and Petrel 400 for gray
+const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', PETREL_400];
+// The eighth tier's gray before the color pass (#9), a shade from Petrel 400: an eighth
+// tier still holding it reads as the default, so Reset Board Styles doesn't offer it
+const OLD_EIGHTH_TIER_COLOR = '#8a9aa5';
 export const TIER_COLORS = [...DEFAULT_TIERS.map(([, color]) => color), ...ADDED_TIER_COLORS];
 
 // What a list with more tiers than a new one's is named, top to bottom: the words only
@@ -111,8 +115,8 @@ export function tierCardWidth(count: number) {
 // the CSS variables): Storm 800, with the tray a step darker in Petrel 850 and the lines
 // between tiers darker still in Petrel 900
 const DEFAULT_BACKGROUND = '#2a4352';
-const DEFAULT_TRAY_COLOR = '#232b30';
-const DEFAULT_BORDER = '#1b2125';
+const DEFAULT_TRAY_COLOR = PETREL_850;
+const DEFAULT_BORDER = PETREL_900;
 
 export function defaultTierList(): TierList {
   return {
@@ -328,7 +332,11 @@ export function parseTierList(value: unknown): TierList | null {
     tiers: list.tiers.map((t) => ({
       id: typeof t.id === 'string' && t.id ? t.id : newId(),
       name: t.name,
-      color: parseColor(t.color, ADDED_TIER_COLORS.at(-1)!),
+      color: fromOldDefault(
+        parseColor(t.color, ADDED_TIER_COLORS.at(-1)!),
+        OLD_EIGHTH_TIER_COLOR,
+        PETREL_400
+      ),
       items: t.items.map(parseCardItem).filter((item) => item !== null),
     })),
     tray: parseTray(list.tray, DEFAULT_TRAY_COLOR),

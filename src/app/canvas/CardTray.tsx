@@ -98,8 +98,8 @@ const WHEEL_LINE = 16;
 const SHADE_WIDTH = 48;
 const SHADE_FADE = 24;
 // (Petrel 950 at 60%, as the page's scroll shade is, fading to nothing)
-const SHADE_COLOR = 'rgba(18, 23, 26, 0.6)';
-const SHADE_CLEAR = 'rgba(18, 23, 26, 0)';
+const SHADE_COLOR = `${PETREL_950}99`;
+const SHADE_CLEAR = `${PETREL_950}00`;
 // The arrow in each shade, in on-screen pixels: its round button's radius (a 32px circle,
 // taking taps as a 44px one: --tb-touch-target), its center from the tray's edge, and its
 // chevron's half size and line
