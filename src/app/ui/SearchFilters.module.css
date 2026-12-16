@@ -150,6 +150,7 @@ button.splitEnd:focus-visible {
 
   /* Shrinks when the window is too short for the rows (the popup's max-height) */
   min-height: 0;
+  line-height: var(--tb-row-line);
   max-height: calc(var(--rows-shown) * (1lh + var(--spacing-3)));
   overflow-y: auto;
   overscroll-behavior: contain;

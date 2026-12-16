@@ -22,6 +22,7 @@
   transition:
     background-color var(--duration-hover) ease-out,
     color var(--duration-hover) ease-out;
+  line-height: var(--tb-row-line);
 }
 
 .row:hover {
@@ -43,14 +44,17 @@
   }
 }
 
-/* A section's heading, in the heading's color: only 2px around the heading's line, given back as negative
-   margin, so the header is no taller than a plain one; on touch screens 44px tall the
-   same way */
+/* A section's heading, in the heading's color: as tall as a control, as a row is, so it
+   lights up and takes clicks the same, but the height past the heading's line is given
+   back as negative margin, so the header is no taller than a plain one (the light reaches
+   into the space around it, drawn over the rows sliding open under it so the whole row
+   takes clicks); on touch screens 44px tall the same way */
 .row.heading {
+  position: relative;
+  z-index: 1;
   min-height: 0;
+  margin-block: calc((1lh - var(--tb-control-height)) / 2);
   color: inherit;
-  margin-block: calc(-1 * var(--spacing-1));
-  padding-block: var(--spacing-1);
 }
 
 .row.heading:hover {
@@ -64,14 +68,24 @@
   }
 }
 
-/* A pill in the fields' colors, centered on the first line; on, the primary color with
-   no line */
+/* A pill: the small control's height (24px), its round knob 3px inside it (2px, and the
+   line), with room to travel its own width and 2px more (44px wide). Off,
+   the track is the field's color with the fields' line, and the knob is in the line's
+   color; on, the track fills in the chosen segment's color and the knob turns its words'
+   color, sliding across. One size everywhere, a section's heading included: it sits on
+   the heading's line, its margins giving back what it's taller than the line, so the row
+   is no taller. */
 .track {
+  --inset: calc(var(--spacing-1) + var(--tb-line-width));
+  --height: var(--tb-control-height-small);
+  --knob: calc(var(--height) - 2 * var(--inset));
+  --travel: calc(var(--knob) + var(--spacing-1));
+
   position: relative;
   flex: none;
-  width: var(--tb-toggle-width);
-  height: var(--tb-toggle-height);
-  margin-block-start: calc((1lh - var(--tb-toggle-height)) / 2);
+  width: calc(var(--knob) + var(--travel) + 2 * var(--inset));
+  height: var(--height);
+  margin-block: calc((1lh - var(--height)) / 2);
   border-radius: var(--radius-full);
   background: var(--tb-field);
   box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border);
@@ -80,19 +94,22 @@
     box-shadow var(--duration-hover) ease-out;
 }
 
-/* The knob, 2px inside the track: muted when off, sliding to the far end and turning
-   the dark of a ticked checkbox's check when on */
 .knob {
   position: absolute;
-  inset-block-start: var(--spacing-1);
-  inset-inline-start: var(--spacing-1);
-  width: calc(var(--tb-toggle-height) - 2 * var(--spacing-1));
+  inset-block-start: var(--inset);
+  inset-inline-start: var(--inset);
+  width: var(--knob);
   aspect-ratio: 1;
   border-radius: var(--radius-full);
-  background: var(--tb-muted);
+  background: var(--tb-toggle-off);
   transition:
     translate var(--duration-drop) var(--ease-slide),
     background-color var(--duration-hover) ease-out;
+}
+
+/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap */
+.row:hover .track {
+  box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border-hover);
 }
 
 /* The focus ring goes around the switch, not the words */
@@ -106,23 +123,13 @@
 }
 
 .row[aria-checked='true'] .track {
-  background: var(--tb-primary);
+  background: var(--tb-segment-on);
   box-shadow: none;
 }
 
 .row[aria-checked='true'] .knob {
-  translate: calc(var(--tb-toggle-width) - var(--tb-toggle-height));
-  background: var(--tb-primary-text);
-}
-
-/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap */
-.row:hover .track {
-  box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border-hover);
-}
-
-.row[aria-checked='true']:hover .track {
-  background: var(--tb-primary-hover);
-  box-shadow: none;
+  translate: var(--travel);
+  background: var(--tb-segment-on-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

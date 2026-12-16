@@ -6,6 +6,7 @@
   display: flex;
   gap: var(--spacing-3);
   align-items: flex-start;
+  line-height: var(--tb-row-line);
   cursor: pointer;
 }
 

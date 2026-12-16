@@ -38,6 +38,7 @@ export default function TierListCanvas({
   arriving,
   onPickTarget,
   onEditSetting,
+  onFindCards,
   selectedId,
 }: CanvasProps<TierList>) {
   const placements = layoutCards(list);
@@ -60,6 +61,12 @@ export default function TierListCanvas({
           if (e.evt.button === 0) pickTier(e);
         }}
         onTap={pickTier}
+        // Double-clicking a tier's empty space with the main button (its first click picked
+        // the tier) goes looking for cards to put there; a label's double click is its own
+        // (onEdit). Not a double tap: on touch screens it does nothing (findCards)
+        onDblClick={(e) => {
+          if (e.evt.button === 0 && e.target.hasName('background')) onFindCards();
+        }}
       >
         <Rect name="background" width={width} height={BOARD_HEIGHT} fill={list.background} />
         {list.tiers.map((tier, i) => (

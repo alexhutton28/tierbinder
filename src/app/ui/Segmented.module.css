@@ -1,20 +1,25 @@
-/* The segments, joined in one box as tall as a control, in the fields' colors */
+/* The segments, joined in one box as tall as a control, in the field's color with no line
+   (transparent, keeping its width, so the sizes below stay as they are) */
 .group {
+  position: relative;
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   height: var(--tb-control-height);
   padding: var(--spacing-1);
   gap: var(--spacing-1);
-  border: var(--tb-line-width) solid var(--tb-field-border);
+  border: var(--tb-line-width) solid transparent;
   border-radius: var(--tb-radius);
   background: var(--tb-field);
 }
 
-/* Each choice, at least square, its words centered; muted until hovered or chosen */
+/* Each choice, at least square, its words centered (flex, so they stay centered when a
+   narrow row squeezes them into the padding); muted until hovered or chosen */
 .option {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: calc(var(--tb-control-height) - 2 * (var(--spacing-1) + var(--tb-line-width)));
   padding-inline: var(--spacing-button);
   border-radius: var(--radius-small);
@@ -29,6 +34,7 @@
 /* An option's icon in place of its words: 16px, in the text color, its padding the same
    on each side so the option stays square */
 .icon {
+  flex: none;
   width: var(--tb-icon);
   height: var(--tb-icon);
   background: currentcolor;
@@ -39,11 +45,18 @@
   padding-inline: 0;
 }
 
+/* In a narrow sidebar the box shrinks to what its row has left beside the label, the
+   segments giving up their side padding (their words staying centered in it) rather
+   than running past the panel's edge */
+.option:not(:has(.icon)) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 /* Small: no box, as tall as a small control, the chosen segment's fill the only shape */
 .small {
   height: var(--tb-control-height-small);
   padding: 0;
-  border-color: transparent;
   background: none;
 
   & .option {
@@ -58,26 +71,60 @@
   }
 }
 
-/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap */
-.option:hover {
-  background: var(--tb-control-hover);
-  color: var(--tb-text);
-}
-
-.option:has(:checked) {
-  background: var(--tb-segment-on);
-  color: var(--tb-segment-on-text);
-}
-
 .option:has(:focus-visible) {
   outline: var(--tb-focus-width) solid var(--tb-focus);
   outline-offset: var(--tb-line-width);
 }
 
+/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap; the chosen
+   one keeps its words' color */
+.option:hover {
+  background: var(--tb-control-hover);
+  color: var(--tb-text);
+}
+
+.option:has(:checked),
+.option:has(:checked):hover {
+  color: var(--tb-segment-on-text);
+}
+
+/* The chosen one's fill: the block, springing to a new choice as the main nav's does
+   (left and width set in Segmented.tsx), inside the box's padding; the segments are
+   drawn over it, the chosen one clear. Until it's measured, the chosen segment fills
+   itself. */
+.block {
+  position: absolute;
+  inset-block: var(--spacing-1);
+  border-radius: var(--radius-small);
+  background: var(--tb-segment-on);
+  transition:
+    left var(--duration-move) var(--ease-spring),
+    width var(--duration-move) var(--ease-spring);
+}
+
+.small .block {
+  inset-block: 0;
+}
+
+.group:not([data-sliding]) .option:has(:checked) {
+  background: var(--tb-segment-on);
+}
+
+.group[data-sliding] .option:has(:checked) {
+  background: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    transition: none;
+  }
+}
+
 /* On touch screens each is 44px wide and takes presses 44px tall, reaching above and
    below without moving anything */
 @media (pointer: coarse) {
-  .option {
+  .option,
+  .option:not(:has(.icon)) {
     min-width: var(--tb-touch-target);
   }
 

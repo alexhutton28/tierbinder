@@ -4,13 +4,13 @@ import type React from 'react';
 import styles from './Toggle.module.css';
 
 // A setting that turns something on the board on or off, as a row like every setting's
-// (.tierbinder-prop): its words at the left, and at the right a pill track in the
-// fields' colors with a knob that slides across, filled with the primary color when on (as
-// a ticked checkbox is). The whole row is the button; on touch screens it's a full touch
+// (.tierbinder-prop): its words at the left, and at the right a pill track in the field's
+// color with a round knob that slides across, the track filling in the chosen segment's
+// color when on. The whole row is the button; on touch screens it's a full touch
 // target. Checkbox stays for picking from a list (the Sets popup).
 // As a section's `heading` (one that turns the whole section on or off: the Card Tray's),
-// the words are in the heading's style, and it's no taller than the heading's line, so the
-// section keeps its spacing.
+// the words are in the heading's style, the switch the same size as a row's, and it's no
+// taller than the heading's line in the layout, so the section keeps its spacing.
 
 export default function Toggle({
   ref,
