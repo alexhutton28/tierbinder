@@ -64,7 +64,7 @@ import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
 import ClearButton, { type ClearChoice } from './ui/ClearButton';
 import { LONG_PRESS, TOUCH_SLOP } from './ui/pointer';
-import { followOpen, revealBelow, toTopThen } from './ui/reveal';
+import { followOpen, toTopThen } from './ui/reveal';
 import { useReveal } from './ui/useReveal';
 import Toggle from './ui/Toggle';
 import Working, { DOTS_CYCLE, DOTS_SHOWN } from './ui/Working';
@@ -739,7 +739,7 @@ export default function Editor() {
   const [target, setTarget] = React.useState(0);
   // The active tool: moving cards, or one from the graphic's toolbar
   const [tool, setTool] = React.useState(DEFAULT_TOOL);
-  // Card Tray's section and Bulk Import's, scrolled into view as they open (revealBelow)
+  // Card Tray's section and Bulk Import's, scrolled into view as they open (followOpen)
   const traySectionRef = React.useRef<HTMLDivElement>(null);
   const importRef = React.useRef<HTMLDivElement>(null);
   // Pools whose cards are still flying in: they don't offer to take them back out yet, so a
@@ -4474,18 +4474,10 @@ export default function Editor() {
                         checked={graphic.tray.enabled}
                         onChange={(on) => {
                           showTray(on);
-                          // Its rows come into view once they and the tray are laid out: on
-                          // phones the tray growing under the board moves the sidebar down too,
-                          // so once it has slid in
-                          if (on)
-                            setTimeout(
-                              () => {
-                                if (traySectionRef.current) revealBelow(traySectionRef.current);
-                              },
-                              matchMedia('(prefers-reduced-motion: reduce)').matches
-                                ? 0
-                                : readDuration('--duration-move')
-                            );
+                          // The panel follows its rows down from the click, as they slide open
+                          // (on phones the tray growing under the board moves the sidebar down
+                          // too, and the panel follows that as well)
+                          if (on && traySectionRef.current) followOpen(traySectionRef.current);
                         }}
                         heading
                       >
