@@ -1010,8 +1010,8 @@ img.poolCard:not([data-loaded]) {
   rotate: 90deg;
 }
 
-/* Bulk import slides open below its button (its row grows from nothing to its height) as
-   the dropdowns open, and fades in. The content is clipped while it moves, with room for
+/* Bulk Import, and Card Tray's rows, slide open below their button (the row grows from
+   nothing to its height) as the dropdowns open, and fade in. The content is clipped while it moves, with room for
    focus rings; it starts 8px below the button (pt-3 in Editor.tsx), inside the clip. */
 .reveal {
   --ring-room: calc(2 * var(--tb-focus-width));
@@ -1024,7 +1024,10 @@ img.poolCard:not([data-loaded]) {
     opacity var(--duration-fade) ease-out;
 }
 
+/* The containing block for what's absolutely placed inside (screen reader text), so the
+   clip holds it too: else, while closed, it hangs past the panel's end, which scrolls on */
 .reveal > * {
+  position: relative;
   min-height: 0;
   margin: calc(-1 * var(--ring-room));
   padding: var(--ring-room);
@@ -1034,6 +1037,12 @@ img.poolCard:not([data-loaded]) {
 .revealed {
   grid-template-rows: 1fr;
   opacity: 1;
+}
+
+/* Card Tray's rows reach 4px past the section, as every row does, so their focus ring
+   needs that much more room in the clip */
+.trayReveal {
+  --ring-room: calc(var(--spacing-2) + 2 * var(--tb-focus-width));
 }
 
 @media (prefers-reduced-motion: reduce) {

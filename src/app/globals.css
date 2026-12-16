@@ -122,6 +122,10 @@ body {
   --tb-option-hover: var(--color-petrel-700);
   --tb-segment-on: var(--color-storm-600);
   --tb-segment-on-text: var(--color-petrel-50);
+
+  /* A settings toggle's knob while it's off (ui/Toggle.tsx), in the fields' line color,
+     past 3:1 on the field; on, it's --tb-segment-on */
+  --tb-toggle-off: var(--color-petrel-500);
   --tb-popup-shadow: 0 8px 24px color-mix(in srgb, var(--color-petrel-950) 45%, transparent);
   --tb-focus: var(--color-storm-200);
   --tb-icon-rest: var(--color-petrel-500);
@@ -144,6 +148,13 @@ body {
   /* A small control inside a popup, sitting by a caption (the color picker's view switch) */
   --tb-control-height-small: 24px;
   --tb-icon: 16px;
+
+  /* A line of a row whose control or touch target is centered on its words' first line
+     (toggles, checkboxes, text buttons): the font's size with 2px above and below, close
+     to the font's own line. Set, so 1lh is exact: with the font's own (normal) line,
+     Safari's 1lh comes out taller than the line the words take, and the controls sat low.
+     Its em is the element's own where it's used. */
+  --tb-row-line: calc(1em + 2 * var(--spacing-1));
   --tb-scrollbar: 8px;
 
   /* How tall a viewed card (View, in the card menu) can be */
@@ -158,18 +169,15 @@ body {
   /* A dialog's width (the shared-board dialog): chosen by eye, room for its question on
      two lines and its buttons in a row */
   --tb-dialog-width: 352px;
-  --tb-swatch: 24px;
 
-  /* A settings toggle's track (ui/Toggle.tsx): as tall as an icon, wide enough for its
-     knob to travel a knob and a bit */
-  --tb-toggle-width: 28px;
-  --tb-toggle-height: var(--tb-icon);
+  /* A color's swatch: as tall as a toggle (the small control's height) */
+  --tb-swatch: var(--tb-control-height-small);
 
   /* A slider that snaps to a few sizes (ui/StepSlider.tsx): its track's width, chosen by
-     eye (see Exceptions), the track's line, and its knob, a toggle knob's size */
+     eye (see Exceptions), the track's line, and its knob, 2px inside an icon's height */
   --tb-slider-width: 64px;
   --tb-slider-track: 2px;
-  --tb-slider-knob: calc(var(--tb-toggle-height) - 2 * var(--spacing-1));
+  --tb-slider-knob: calc(var(--tb-icon) - 2 * var(--spacing-1));
 
   /* The color picker: its width (react-colorful's own default size, chosen by eye; see
      Exceptions), its hue bar's height and the width of that bar's handle */
@@ -296,11 +304,27 @@ body * {
    the nav (the nav's own 8px felt cramped on phones); beside the board nothing above, so a
    panel starts right under the nav's own 8px and scrolls straight under it */
 .tierbinder-panel {
-  /* None below either: the sidebar's foot (the credits) has its own room above it */
-  padding: var(--spacing-3) var(--spacing-3) 0;
+  /* 16px below, a section's gap, so the last row doesn't sit on the panel's bottom edge
+     when scrolled to the end */
+  padding: var(--spacing-3) var(--spacing-3) var(--spacing-4);
+
+  /* The containing block for what's absolutely placed inside (screen reader text, say), so
+     it scrolls and clips with the panel instead of hanging past it and scrolling the page */
+  position: relative;
+
+  /* None under Save & Share, where the sidebar's foot (the credits) follows with its own
+     room above it */
+  &:has(+ footer:not([hidden])) {
+    padding-bottom: 0;
+  }
 
   @variant beside {
     padding-top: 0;
+
+    /* Beside the board the panel scrolls on its own, and an overlay scrollbar (a Mac's)
+       is drawn over the panel's edge, taking no room: the room for it here keeps the
+       controls 8px clear of it rather than flush against it */
+    padding-inline-end: calc(var(--spacing-3) + var(--tb-scrollbar));
   }
 }
 
