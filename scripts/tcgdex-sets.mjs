@@ -261,7 +261,7 @@ async function previews() {
       return [[printed, name, card.name, id]];
     });
     if (!cards.length) continue;
-    previewSets[code] = { name: `${s.englishName ?? s.name} (Japanese)`, date: s.released.date };
+    previewSets[code] = { name: `${s.englishName ?? s.name} (JP)`, date: s.released.date };
     previewCards[code] = cards;
   }
   return { previewSets, previewCards };

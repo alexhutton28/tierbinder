@@ -34,7 +34,7 @@ Japanese sets not out in English yet are previewed from [CardCorpus](https://www
 `npm run tcgdex:sets` writes their set names, dates, card numbers, names and picture ids into
 `src/app/api/preview-sets.json` and `src/app/api/preview-cards.json`. Card data from CardCorpus
 (cardcorpus.com), under the [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
-license, with the card numbers left unpadded and set names marked "(Japanese)". Card images
+license, with the card numbers left unpadded and set names marked "(JP)". Card images
 are loaded from CardCorpus's image host and aren't covered by this license.
 
 ## Feather
