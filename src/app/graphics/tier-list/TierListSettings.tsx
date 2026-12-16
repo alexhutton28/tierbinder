@@ -116,6 +116,7 @@ export default function TierListSettings({
               aria-describedby={hintId}
               title="Shift+Enter for a new line"
               rows={tier.name.split('\n').length}
+              style={{ '--rows': tier.name.split('\n').length } as React.CSSProperties}
               wrap="off"
               spellCheck={false}
               className={`tierbinder-field ${styles.name} flex-1 min-w-0`}
@@ -130,7 +131,7 @@ export default function TierListSettings({
                 removeRefs.current[i] = el;
               }}
               variant="quiet"
-              className={styles.touch}
+              className={styles.remove}
               disabled={count <= MIN_TIERS}
               // A tier with no name is "Tier 2", as its color is in the picker
               aria-label={`Remove tier ${i + 1}${tier.name.trim() ? `: ${tier.name.replace(/\s+/g, ' ').trim()}` : ''}`}
@@ -146,16 +147,15 @@ export default function TierListSettings({
         ))}
         <Button
           ref={addRef}
-          variant="text"
+          variant="tertiary"
           disabled={count >= MAX_TIERS}
           title={count >= MAX_TIERS ? `${MAX_TIERS} tiers at most` : undefined}
-          className={`${styles.addTier} self-start`}
+          className="self-start"
           onClick={() => {
             focusNext.current = { added: true };
             onChange((l) => addTier(l) ?? l);
           }}
         >
-          <span aria-hidden className={styles.addIcon} />
           Add Tier
         </Button>
       </div>
@@ -172,16 +172,11 @@ const LABEL_WIDTH_OPTIONS = LABEL_WIDTHS.map((value, i) => ({
   label: `${LABEL_WIDTH_NAMES[i]}: ${value} pixels wide`,
 }));
 
-// How it looks, in the editor's Style section: its label width, colors and tier card borders
+// How it looks, in the editor's Style section: its colors, its label width (the least
+// asked for, so after them) and tier card borders
 export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps<TierList>) {
   return (
     <>
-      <Segmented
-        label="Label Width"
-        value={list.labelWidth}
-        options={LABEL_WIDTH_OPTIONS}
-        onChange={(labelWidth) => onChange((l) => ({ ...l, labelWidth }))}
-      />
       <ColorField
         name="Background"
         label="Background color"
@@ -194,6 +189,12 @@ export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps
         label="Tier dividers color"
         value={list.border}
         onChange={(border) => onChange((l) => ({ ...l, border }))}
+      />
+      <Segmented
+        label="Label Width"
+        value={list.labelWidth}
+        options={LABEL_WIDTH_OPTIONS}
+        onChange={(labelWidth) => onChange((l) => ({ ...l, labelWidth }))}
       />
       <Toggle
         checked={list.tierCardBorders}

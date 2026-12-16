@@ -30,8 +30,10 @@
   color: var(--tb-primary-text);
 }
 
-/* A button whose dropdown or popup is open keeps its hover color until it closes */
-.button:not(.text)[aria-expanded='true']:not(:disabled) {
+/* A button whose dropdown or popup is open keeps its hover color until it closes (not a
+   disclosure's: Bulk Import, a tertiary button with no popup) */
+.button:not(.text, .tertiary)[aria-expanded='true']:not(:disabled),
+.tertiary[aria-haspopup][aria-expanded='true']:not(:disabled) {
   background: var(--tb-control-hover);
 }
 
@@ -62,6 +64,44 @@
   padding: 0;
   border-color: transparent;
   background: none;
+  line-height: var(--tb-row-line);
+}
+
+/* A section's small action (Clear, Add Tier, Bulk Import): its words (and Bulk Import's
+   chevron, 4px after them) in a box in the field's color, darker than the sidebar, with
+   no line. The box is its line with 4px above and below inside the clear line (28px at
+   the body's 14px) and 6px each side. Its words are in the labels' color (Petrel 300;
+   Petrel 200 on hover and while its menu is open), so it reads as a button but stays
+   quieter than the controls around it. */
+.tertiary {
+  position: relative;
+
+  /* Over what slides open under it (Bulk Import's import), so all of it takes clicks */
+  z-index: 1;
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  height: auto;
+  padding: var(--spacing-2) calc(var(--spacing-2) + var(--spacing-1));
+  border-color: transparent;
+  background: var(--tb-field);
+  color: var(--tb-label);
+  line-height: var(--tb-row-line);
+}
+
+.tertiary[aria-haspopup][aria-expanded='true']:not(:disabled) {
+  color: var(--tb-label-hover);
+}
+
+/* On touch screens it takes presses 44px tall, reaching above and below without moving
+   anything */
+@media (pointer: coarse) {
+  .tertiary::after {
+    position: absolute;
+    inset-block: calc((1lh + 2 * var(--spacing-2) - var(--tb-touch-target)) / 2);
+    inset-inline: 0;
+    content: '';
+  }
 }
 
 /* On touch screens, a finger-sized target around its words */
@@ -115,6 +155,10 @@
 
   .quiet:hover:not(:disabled) {
     color: var(--tb-text);
+  }
+
+  .tertiary:hover:not(:disabled) {
+    color: var(--tb-label-hover);
   }
 
   .text:hover:not(:disabled) {

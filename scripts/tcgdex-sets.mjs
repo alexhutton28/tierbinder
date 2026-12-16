@@ -13,9 +13,12 @@
 // no card with an image anywhere, or a code the search can't take (EX5.5).
 // It also lists the sets it leaves out (TCG Pocket's) in src/app/api/tcgdex-skipped.json,
 // and writes the Japanese sets previewed until their English release (from CardCorpus) to
-// src/app/api/preview-sets.json and preview-cards.json.
-// Run with `npm run tcgdex:sets` and commit the five files.
+// src/app/api/preview-sets.json and preview-cards.json, and the cards search falls back to
+// while TCGdex is down (CardCorpus's pictures of TCGdex's cards) to fallback-cards.json.
+// Run with `npm run tcgdex:sets` and commit the six files.
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import * as prettier from 'prettier';
 
 const API = 'https://api.tcgdex.net/v2/en';
 const ASSETS = 'https://assets.tcgdex.net/en';
@@ -274,7 +277,80 @@ try {
   previewed = `Couldn't update the Japanese previews (${e.message}): kept the last ones.`;
 }
 
+// The search's fallback for while TCGdex is down (api/fallback.ts): every card TCGdex's
+// search would show (one with an image from it or extra-images.json), by TCGdex set id,
+// with its printed number and TCGdex's name, and the picture of the same card on
+// CardCorpus. Cards are paired through CardCorpus's ids/tcgdex.json (its card for each
+// TCGdex card id), never by set code: CardCorpus's codes differ for some sets, and some
+// clash (its TR is Team Rocket, TCGdex's Team Rocket Returns). A pair whose names differ
+// is left out. Pictures aren't checked: CardCorpus asks not to crawl its image host, and
+// search hides a thumbnail that doesn't load. If CardCorpus fails, the last file is kept.
+const fallbackOut = new URL('../src/app/api/fallback-cards.json', import.meta.url);
+// The two sources name some cards differently (Dusknoir and Dusknoir LV.X, Mewtwo Star and
+// Mewtwo ☆, Boss's Orders with and without "(Giovanni)", Impostor and Imposter Professor
+// Oak), so names only need to start alike: enough to catch a card paired with another
+const sameCard = (a, b) => {
+  const [x, y] = [nameKey(a), nameKey(b)];
+  // A short name (N, Mew, Uxie) must be the whole other name or its first word (Uxie LV.X)
+  if (x.length < 5 || y.length < 5) {
+    const [short, long] = [a, b].map((n) => n.toLowerCase()).sort((m, n) => m.length - n.length);
+    return x === y || long.startsWith(`${short} `);
+  }
+  return x.slice(0, 5) === y.slice(0, 5);
+};
+async function fallback() {
+  const paired = (await get('/ids/tcgdex.json', CORPUS)).cards.en;
+  const corpusCards = new Map(
+    (await get('/cards/english.json', CORPUS)).cards.map((card) => [`${card.set}/${card.id}`, card])
+  );
+  const cards = {};
+  let unpaired = 0;
+  let mismatched = 0;
+  for (const s of details) {
+    if (!(s.id in sets) || MISNUMBERED.has(s.id) || empty.has(sets[s.id].code)) continue;
+    const list = s.cards.flatMap((card) => {
+      if (!card.image && !extra[s.id]?.[card.localId]) return [];
+      if (!CARD_NUMBER.test(card.localId)) return [];
+      const ref = paired[card.id];
+      const found = ref && corpusCards.get(`${ref.set}/${ref.id}`);
+      const id = found?.picture?.front?.image;
+      if (!id || !/^[0-9a-f]+$/.test(id)) {
+        unpaired++;
+        return [];
+      }
+      if (!sameCard(found.englishName ?? found.name ?? '', card.name)) {
+        mismatched++;
+        return [];
+      }
+      const printed = /^\d+$/.test(card.localId) ? String(Number(card.localId)) : card.localId;
+      return [[printed, card.name, id]];
+    });
+    if (list.length) cards[s.id] = list;
+  }
+  // A run that finds far fewer cards than the last (CardCorpus's files cut short or
+  // changing) keeps the last file
+  const count = Object.values(cards).reduce((n, list) => n + list.length, 0);
+  const last = Object.values(
+    JSON.parse(await readFile(fallbackOut, 'utf8').catch(() => '{}'))
+  ).flat().length;
+  if (count < last * 0.9) {
+    throw new Error(`only ${count} cards paired, down from ${last}`);
+  }
+  // Formatted as Prettier would (one card a line), so formatting the repo leaves it alone
+  const json = JSON.stringify(sortedKeys(cards));
+  const options = await prettier.resolveConfig(fileURLToPath(fallbackOut));
+  await writeFile(fallbackOut, await prettier.format(json, { ...options, parser: 'json' }));
+  return `Fallback has ${count} cards (${unpaired} not on CardCorpus, ${mismatched} named differently there).`;
+}
+
+let fellBack;
+try {
+  fellBack = await fallback();
+} catch (e) {
+  fellBack = `Couldn't update the fallback cards (${e.message}): kept the last ones.`;
+}
+
 const left = stillMissing.reduce((n, m) => n + m.missing.length, 0) - fromFill;
 console.log(
-  `Wrote ${Object.keys(sorted).length} sets (${empty.size} codes empty), and images for ${fromTcgdex} cards from TCGdex's asset host and ${fromFill} from pokemon-tcg-data (${left} cards still without one). ${previewed}`
+  `Wrote ${Object.keys(sorted).length} sets (${empty.size} codes empty), and images for ${fromTcgdex} cards from TCGdex's asset host and ${fromFill} from pokemon-tcg-data (${left} cards still without one). ${previewed} ${fellBack}`
 );

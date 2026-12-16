@@ -3285,6 +3285,20 @@ export default function Editor() {
     stopFlights.current.add(stop);
   }
 
+  // A double click on a tier's empty space (its first click made it the target): Add Cards
+  // with the search focused, ready to type a card for it. Shown now, so the field can take
+  // focus. Not on touch screens at all: a double tap there would unfold a folded sidebar
+  // and bring up the keyboard over the board.
+  function findCards() {
+    if (matchMedia('(pointer: coarse)').matches) return;
+    flushSync(() => {
+      setTab('add');
+      setSidebarHidden(false);
+      setSidebarFolded(false);
+    });
+    searchInputRef.current?.focus();
+  }
+
   // A set's pool (Delta Reign) lists that set whole in the search, as ticking it alone in
   // Sets with the field empty does. The pools close with it, so focus goes to the search
   // field rather than being lost (not on touch screens, where it would bring up the
@@ -3874,7 +3888,7 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'add')}
                   hidden={tab !== 'add'}
                   onScroll={onPanelScroll('add')}
-                  className="tierbinder-panel flex flex-col gap-5 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Add Cards</h2>
                   {/* Grows to fill the sidebar while it shows search results */}
@@ -4325,7 +4339,7 @@ export default function Editor() {
                       <div className="flex flex-col">
                         <Button
                           id="bulk-import-label"
-                          variant="text"
+                          variant="tertiary"
                           className="self-start"
                           aria-expanded={importing}
                           aria-controls="bulk-import"
@@ -4383,11 +4397,11 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'customize')}
                   hidden={tab !== 'customize'}
                   onScroll={onPanelScroll('customize')}
-                  className="tierbinder-panel flex flex-col gap-5 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Customize</h2>
-                  {/* Sections as in Add Cards: each a heading over its controls, 8px apart, 32px
-              between sections (the panel's gap-5) with no line, and every setting a row
+                  {/* Sections as in Add Cards: each a heading over its controls, 8px apart, 16px
+              between sections (the panel's gap-4) with no line, and every setting a row
               with its label at the left and its control at the right
               (.tierbinder-prop). Board first, what the board is: its type and shape (where
               it's posted: it sets the board's width and the image's size), then Clear
@@ -4424,7 +4438,7 @@ export default function Editor() {
                         words */}
                     <div className="flex">
                       <ClearButton
-                        quiet
+                        tertiary
                         label="Clear board"
                         choices={boardClears}
                         // Nothing left to clear: the button's disabled, so focus goes to the board
@@ -4451,10 +4465,11 @@ export default function Editor() {
                       onNotify={showToast}
                     />
                   </div>
-                  <div ref={traySectionRef} className="flex flex-col gap-3">
+                  <div ref={traySectionRef} className="flex flex-col">
                     {/* Its switch turns the whole section on or off, so the heading is the
                     switch: its name, then the switch at the row's end, as every toggle has
-                    it; its other rows show only while the tray is on */}
+                    it; its other rows slide open under it while the tray is on (as Bulk
+                    Import does), 8px below the heading inside the clip */}
                     <h3 className="tierbinder-heading flex flex-col">
                       <Toggle
                         checked={graphic.tray.enabled}
@@ -4478,16 +4493,23 @@ export default function Editor() {
                         Card Tray
                       </Toggle>
                     </h3>
-                    {graphic.tray.enabled && (
-                      <ColorField
-                        name="Tray Color"
-                        label="Card tray color"
-                        value={graphic.tray.color}
-                        onChange={(color) =>
-                          setGraphic((g) => ({ ...g, tray: { ...g.tray, color } }))
-                        }
-                      />
-                    )}
+                    <div
+                      className={`${styles.reveal} ${styles.trayReveal} ${graphic.tray.enabled ? styles.revealed : ''}`}
+                      inert={!graphic.tray.enabled}
+                    >
+                      <div>
+                        <div className="flex flex-col gap-3 pt-3">
+                          <ColorField
+                            name="Tray Color"
+                            label="Card tray color"
+                            value={graphic.tray.color}
+                            onChange={(color) =>
+                              setGraphic((g) => ({ ...g, tray: { ...g.tray, color } }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </section>
 
@@ -4497,10 +4519,10 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'save')}
                   hidden={tab !== 'save'}
                   onScroll={onPanelScroll('save')}
-                  className="tierbinder-panel flex flex-col gap-5 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Save &amp; Share</h2>
-                  {/* Sections as in Customize, 32px apart with no line: the image (its size and
+                  {/* Sections as in Customize, 16px apart with no line: the image (its size and
               format at the end of the heading, its buttons, then whether the card tray goes in
               it), then the board's link. On phones and tablets that have a share sheet, Share
               leads (Share Image, Copy Image, Share Board Link); elsewhere Download does (Download,
@@ -4727,6 +4749,7 @@ export default function Editor() {
                         setSidebarHidden(false);
                         setSettingsFocus((f) => ({ key, n: (f?.n ?? 0) + 1 }));
                       }}
+                      onFindCards={findCards}
                       tool={tool}
                     />
                     {trayDrawn && (

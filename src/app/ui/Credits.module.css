@@ -39,6 +39,7 @@
    notes are open */
 .legal {
   position: relative;
+  line-height: var(--tb-row-line);
   margin-inline-start: var(--spacing-3);
   color: var(--tb-link);
   text-decoration: underline;

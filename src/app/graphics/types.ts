@@ -50,6 +50,10 @@ export type CanvasProps<G> = {
   selectedId: string | null;
   // Opens the Customize tab and focuses one of the graphic's settings (its own key)
   onEditSetting: (key: string) => void;
+  // Opens the Add Cards tab, its search focused (not on touch screens): a double click on
+  // a place cards go, whose first click has already made it the target (a tier's empty
+  // space)
+  onFindCards: () => void;
   // The active tool, one of the graphic's own (see Toolbar); DEFAULT_TOOL moves cards
   tool: string;
 };
