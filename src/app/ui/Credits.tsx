@@ -125,7 +125,19 @@ export default function Credits() {
               >
                 pokemon-tcg-data<span className="sr-only"> (opens in a new tab)</span>
               </a>
-              .
+              . Card data and images for Japanese sets not out in English yet from{' '}
+              <a href="https://www.cardcorpus.com" target="_blank" rel="noopener noreferrer">
+                CardCorpus<span className="sr-only"> (opens in a new tab)</span>
+              </a>{' '}
+              (
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                CC BY 4.0<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              ).
             </p>
           ) : (
             <>

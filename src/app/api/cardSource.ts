@@ -1,10 +1,16 @@
-// Card lookups and searches, from TCGdex (tcgdex.ts), with the search's set filter and
-// order applied. Cards are by their official set codes.
+// Card lookups and searches, from TCGdex (tcgdex.ts) and the Japanese sets previewed until
+// their English release (previews.ts), with the search's set filter and order applied.
+// Cards are by their official set codes.
 import { DEFAULT_SEARCH, type SearchOptions } from '../searchOptions';
+import { isPreview, lookupPreview, previewSetCards, searchPreviews } from './previews';
 import * as tcgdex from './tcgdex';
 import type { CardResult, Found } from './tcgdex';
 
-export { isCardRef, lookupCard, type CardResult } from './tcgdex';
+export { isCardRef, type CardResult } from './tcgdex';
+
+export async function lookupCard(code: string, number: string): Promise<CardResult | null> {
+  return isPreview(code) ? lookupPreview(code, number) : tcgdex.lookupCard(code, number);
+}
 
 // Newest set first unless reversed, only from the sets asked for. Newest first is what
 // import's default print (defaultPrint in cards.ts) relies on. With no name, every card in
@@ -13,8 +19,13 @@ export async function searchCards(
   query: string,
   options: SearchOptions = DEFAULT_SEARCH
 ): Promise<CardResult[]> {
-  if (!query) return arranged(await tcgdex.setCards(options.sets), options);
-  const found = await tcgdex.searchCards(query);
+  if (!query) {
+    const english = options.sets.filter((code) => !isPreview(code));
+    const japanese = options.sets.filter(isPreview);
+    const found = english.length ? await tcgdex.setCards(english) : [];
+    return arranged([...found, ...previewSetCards(japanese)], options);
+  }
+  const found = [...(await tcgdex.searchCards(query)), ...searchPreviews(query)];
   const inSets = (card: Found) => !options.sets.length || options.sets.includes(card.set);
   return arranged(found.filter(inSets), options);
 }

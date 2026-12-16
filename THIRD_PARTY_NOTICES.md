@@ -27,6 +27,16 @@ For cards TCGdex has no image for, `npm run tcgdex:sets` takes image links from
 Pokémon TCG API (pokemontcg.io), into `src/app/api/extra-images.json`. The repository states no
 license; the images are hosted by Scrydex and pokemontcg.io and aren't copied here.
 
+## CardCorpus
+
+Japanese sets not out in English yet are previewed from [CardCorpus](https://www.cardcorpus.com)
+([cardcorpus/pokemon-card-dataset](https://github.com/cardcorpus/pokemon-card-dataset)):
+`npm run tcgdex:sets` writes their set names, dates, card numbers, names and picture ids into
+`src/app/api/preview-sets.json` and `src/app/api/preview-cards.json`. Card data from CardCorpus
+(cardcorpus.com), under the [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
+license, with the card numbers left unpadded and set names marked "(Japanese)". Card images
+are loaded from CardCorpus's image host and aren't covered by this license.
+
 ## Feather
 
 The interface icons in `public/` (all but the logo and the main nav's `add-card.svg`, which was drawn for TierBinder) come from [Feather](https://feathericons.com), set to 16px with lighter lines.

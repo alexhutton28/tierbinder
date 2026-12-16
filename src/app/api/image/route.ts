@@ -6,7 +6,7 @@ import { IMAGE_HOSTS } from '../../imageHosts';
 // an open proxy.
 
 // Only raster images: an SVG served from our own origin could run script if opened
-// directly, and nothing TierBinder loads is one (the hosts send WebP, PNG and JPEG)
+// directly, and nothing TierBinder loads is one (the hosts send WebP, PNG, JPEG and AVIF)
 const ALLOWED_TYPES = new Set(['image/webp', 'image/png', 'image/jpeg', 'image/avif', 'image/gif']);
 
 const MAX_BYTES = 5_000_000;

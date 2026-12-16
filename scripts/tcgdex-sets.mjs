@@ -11,8 +11,10 @@
 // Scrydex and pokemontcg.io), matched by set code, number and name. Every image is checked
 // to load. Codes with no cards to show are marked `empty` and left out of the set filter:
 // no card with an image anywhere, or a code the search can't take (EX5.5).
-// It also lists the sets it leaves out (TCG Pocket's) in src/app/api/tcgdex-skipped.json.
-// Run with `npm run tcgdex:sets` and commit the three files.
+// It also lists the sets it leaves out (TCG Pocket's) in src/app/api/tcgdex-skipped.json,
+// and writes the Japanese sets previewed until their English release (from CardCorpus) to
+// src/app/api/preview-sets.json and preview-cards.json.
+// Run with `npm run tcgdex:sets` and commit the five files.
 import { writeFile } from 'node:fs/promises';
 
 const API = 'https://api.tcgdex.net/v2/en';
@@ -167,8 +169,55 @@ const codes = [...new Set(Object.values(sets).map((s) => s.code))];
 const empty = new Set(codes.filter((code) => !withImages.has(code) || !SET_CODE.test(code)));
 for (const set of Object.values(sets)) if (empty.has(set.code)) set.empty = true;
 
+// Japanese sets not out in English yet, from CardCorpus (cardcorpus.com: CC BY 4.0, no
+// key), previewed until TCGdex has the English set: Japanese expansions from the last
+// PREVIEW_DAYS whose English equivalent (CardCorpus's `links`) isn't among the codes above
+// with images. A set drops out on the first run after TCGdex has the English set's images,
+// so search never has neither. Their codes are kept in upper case, as search options are.
+const CORPUS = 'https://pokemon.cardcorpus.com/v1';
+const PICTURES = 'https://img.cardcorpus.com/s1';
+const PREVIEW_TYPES = new Set(['expansion', 'special_expansion']);
+const PREVIEW_DAYS = 365;
+const cutoff = new Date(Date.now() - PREVIEW_DAYS * 86_400_000).toISOString().slice(0, 10);
+const served = new Set(codes.filter((code) => !empty.has(code)));
+const englishCodes = new Map(
+  (await get('/sets/english.json', CORPUS)).sets.map((s) => [s.id, s.code])
+);
+// By code: the set's name and date (for the page's set filter), and its cards (read only
+// by the API): number, English name, Japanese name and picture id
+const previewSets = {};
+const previewCards = {};
+for (const brief of (await get('/sets/japanese.json', CORPUS)).sets) {
+  if (!PREVIEW_TYPES.has(brief.type) || !(brief.released?.date >= cutoff)) continue;
+  const s = await get(`/sets/${brief.id}.json`, CORPUS);
+  const english = (s.links ?? []).filter((l) => l.catalog === 'english');
+  if (english.some((l) => served.has(englishCodes.get(l.id)))) continue;
+  const code = s.code?.toUpperCase();
+  if (!code || !SET_CODE.test(code)) continue;
+  if (codes.includes(code)) throw new Error(`Japanese ${s.id}'s code ${code} is an English set's`);
+  const pairs = s.cards.flatMap((card) => {
+    const picture = card.picture?.front?.image;
+    if (!picture || !/^[0-9a-f]+$/.test(picture)) return [];
+    const urls = [960, 240].map((width) => `${PICTURES}/${width}/${picture}.avif`);
+    return [[card.id, urls]];
+  });
+  const loaded = await loading(pairs);
+  const cards = s.cards.flatMap((card) => {
+    if (!loaded[card.id]) return [];
+    const number = numberKey(card.number.short);
+    return [[number, card.englishName ?? card.name, card.name, card.picture.front.image]];
+  });
+  if (!cards.length) continue;
+  previewSets[code] = { name: `${s.englishName ?? s.name} (Japanese)`, date: s.released.date };
+  previewCards[code] = cards;
+}
+
 const sortedKeys = (o) =>
   Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+const previewOut = new URL('../src/app/api/preview-sets.json', import.meta.url);
+await writeFile(previewOut, JSON.stringify(sortedKeys(previewSets), null, 2) + '\n');
+const previewCardsOut = new URL('../src/app/api/preview-cards.json', import.meta.url);
+await writeFile(previewCardsOut, JSON.stringify(sortedKeys(previewCards), null, 2) + '\n');
 const sorted = sortedKeys(sets);
 const out = new URL('../src/app/api/tcgdex-sets.json', import.meta.url);
 await writeFile(out, JSON.stringify(sorted, null, 2) + '\n');
@@ -181,5 +230,5 @@ const skippedOut = new URL('../src/app/api/tcgdex-skipped.json', import.meta.url
 await writeFile(skippedOut, JSON.stringify(skipped.sort(), null, 2) + '\n');
 const left = stillMissing.reduce((n, m) => n + m.missing.length, 0) - fromFill;
 console.log(
-  `Wrote ${Object.keys(sorted).length} sets (${empty.size} codes empty), and images for ${fromTcgdex} cards from TCGdex's asset host and ${fromFill} from pokemon-tcg-data (${left} cards still without one).`
+  `Wrote ${Object.keys(sorted).length} sets (${empty.size} codes empty), and images for ${fromTcgdex} cards from TCGdex's asset host and ${fromFill} from pokemon-tcg-data (${left} cards still without one). Previewing ${Object.keys(previewSets).join(', ') || 'no'} Japanese sets.`
 );
