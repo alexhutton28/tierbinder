@@ -179,9 +179,11 @@ body {
   --tb-swatch: var(--tb-control-height-small);
 
   /* A slider that snaps to a few sizes (ui/StepSlider.tsx): its track's width, chosen by
-     eye (see Exceptions), the track's line, and its knob, 2px inside an icon's height */
+     eye (see Exceptions), the track's line, widening from a line's width at the small end
+     to 4px at the large end, and its knob, 2px inside an icon's height */
   --tb-slider-width: 64px;
-  --tb-slider-track: 2px;
+  --tb-slider-track-start: var(--tb-line-width);
+  --tb-slider-track-end: var(--spacing-2);
   --tb-slider-knob: calc(var(--tb-icon) - 2 * var(--spacing-1));
 
   /* The color picker: its width (react-colorful's own default size, chosen by eye; see
