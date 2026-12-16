@@ -341,14 +341,6 @@
   --icon: url('/download.svg');
 }
 
-.buttonIcon[data-icon='copy'] {
-  --icon: url('/copy.svg');
-}
-
-.buttonIcon[data-icon='link'] {
-  --icon: url('/link.svg');
-}
-
 /* The shared-board dialog: a popup in the middle of the window over the dimmed page,
    --tb-dialog-width wide (narrower on a phone, 16px from its edges), 16px inside it */
 .sharedDialog {
@@ -1037,12 +1029,6 @@ img.poolCard:not([data-loaded]) {
 .revealed {
   grid-template-rows: 1fr;
   opacity: 1;
-}
-
-/* Card Tray's rows reach 4px past the section, as every row does, so their focus ring
-   needs that much more room in the clip */
-.trayReveal {
-  --ring-room: calc(var(--spacing-2) + 2 * var(--tb-focus-width));
 }
 
 @media (prefers-reduced-motion: reduce) {

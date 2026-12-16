@@ -33,7 +33,8 @@ export default function BlankSettings({ graphic: canvas, onChange }: SettingsPro
 // Its colors, in the editor's Style section
 export function BlankBoardSettings({ graphic: canvas, onChange }: SettingsProps<BlankCanvas>) {
   return (
-    <>
+    // Side by side, as a pair (stacking in a narrow sidebar)
+    <div className="tierbinder-pair">
       <ColorField
         name="Background"
         label="Background color"
@@ -46,7 +47,7 @@ export function BlankBoardSettings({ graphic: canvas, onChange }: SettingsProps<
         value={canvas.border}
         onChange={(border) => onChange((c) => ({ ...c, border }))}
       />
-    </>
+    </div>
   );
 }
 
@@ -63,9 +64,9 @@ function CardSizeField({ value, onChange }: { value: number; onChange: (width: n
   }
 
   return (
-    // A setting's row: its name at the left, then the field and its unit at the right
+    // A setting: its name over the field and its unit
     <label className="tierbinder-prop">
-      Card Size
+      <span className="tierbinder-prop-label">Card Size</span>
       <span className="flex gap-3 items-center text-(--tb-text)">
         <input
           type="number"

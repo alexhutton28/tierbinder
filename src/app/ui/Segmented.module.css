@@ -14,9 +14,8 @@
 }
 
 /* Each choice, at least square, its words centered (flex, so they stay centered when a
-   narrow row squeezes them into the padding) in the caption size, a step under the other
-   controls' words, so the filled choice doesn't outweigh them; muted until hovered or
-   chosen */
+   narrow row squeezes them into the padding) in the body size, as the other controls'
+   words and the label over them are; muted until hovered or chosen */
 .option {
   position: relative;
   display: flex;
@@ -26,7 +25,7 @@
   padding-inline: var(--spacing-button);
   border-radius: var(--radius-small);
   color: var(--tb-muted);
-  font-size: var(--text-caption);
+  font-size: var(--text-body);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -48,9 +47,9 @@
   padding-inline: 0;
 }
 
-/* In a narrow sidebar the box shrinks to what its row has left beside the label, the
-   segments giving up their side padding (their words staying centered in it) rather
-   than running past the panel's edge */
+/* Worded segments share the box's width, which spans the setting; in a narrow sidebar
+   they give up their side padding (their words staying centered in it) rather than
+   running past the panel's edge */
 .option:not(:has(.icon)) {
   flex: 1 1 auto;
   min-width: 0;

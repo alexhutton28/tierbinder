@@ -1,0 +1,60 @@
+/* Both labels in one cell, so the button is as wide as the wider one */
+.stack {
+  display: inline-grid;
+}
+
+/* The two crossfade over --duration-hover, in place. The hidden one turns invisible once
+   it has faded out, so screen readers skip it */
+.layer {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--duration-hover) ease-out,
+    visibility 0s linear var(--duration-hover);
+}
+
+.layer[data-shown] {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity var(--duration-hover) ease-out,
+    visibility 0s;
+}
+
+/* Feather's check, an icon's size, drawing itself in from its short end */
+.check {
+  flex: none;
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.layer[data-shown] .check {
+  animation: draw var(--duration-move) ease-out forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* An instant swap and a drawn check under reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  .layer[data-shown] {
+    transition: none;
+  }
+
+  .check,
+  .layer[data-shown] .check {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+}

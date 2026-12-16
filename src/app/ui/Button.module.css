@@ -30,6 +30,13 @@
   color: var(--tb-primary-text);
 }
 
+/* A section's action (Clear Board, Add Tier, Copy Image): at size large the primary's size
+   and shape, quieter: the field's color, no line */
+.secondary {
+  border-color: transparent;
+  background: var(--tb-field);
+}
+
 /* A button whose dropdown or popup is open keeps its hover color until it closes (not a
    disclosure's: Bulk Import, a tertiary button with no popup) */
 .button:not(.text, .tertiary)[aria-expanded='true']:not(:disabled),
@@ -67,7 +74,7 @@
   line-height: var(--tb-row-line);
 }
 
-/* A section's small action (Clear, Add Tier, Bulk Import): its words (and Bulk Import's
+/* A disclosure's button (Bulk Import): its words (and Bulk Import's
    chevron, 4px after them) in a box in the field's color, darker than the sidebar, with
    no line. The box is its line with 4px above and below inside the clear line (28px at
    the body's 14px) and 6px each side. Its words are in the labels' color (Petrel 300;

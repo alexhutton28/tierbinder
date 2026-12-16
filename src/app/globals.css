@@ -123,6 +123,10 @@ body {
   --tb-segment-on: var(--color-storm-600);
   --tb-segment-on-text: var(--color-petrel-50);
 
+  /* A shape's ratio tag (ui/RatioPill.tsx): quiet, a step off the sidebar */
+  --tb-pill: var(--color-petrel-800);
+  --tb-pill-text: var(--color-petrel-300);
+
   /* A settings toggle's knob while it's off (ui/Toggle.tsx), in the fields' line color,
      past 3:1 on the field; on, it's --tb-segment-on */
   --tb-toggle-off: var(--color-petrel-500);
@@ -148,6 +152,10 @@ body {
   /* A small control inside a popup, sitting by a caption (the color picker's view switch) */
   --tb-control-height-small: 24px;
   --tb-icon: 16px;
+
+  /* A named color's swatch, in its box (ui/ColorField): the box's height less its line and
+     4px on each side, so it sits 4px inside the border all round (22px) */
+  --tb-chip: calc(var(--tb-control-height) - 2 * (var(--tb-line-width) + var(--spacing-2)));
 
   /* A line of a row whose control or touch target is centered on its words' first line
      (toggles, checkboxes, text buttons): the font's size with 2px above and below, close
@@ -345,19 +353,50 @@ body * {
    room */
 .tierbinder-heading {
   color: var(--tb-section-heading);
-  font-size: var(--text-body);
+  font-size: var(--text-field);
   font-weight: 600;
   text-box: trim-start cap alphabetic;
 }
 
-/* A setting's row: its label at the left, its control or value at the right */
+/* A setting: its label (.tierbinder-prop-label) over its control or value, 4px apart,
+   the control spanning the room it's given, so the name sits right on what it names
+   rather than across the panel from it */
 .tierbinder-prop {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-  min-height: var(--tb-control-height);
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+/* What a setting is called: the body size in the labels' Petrel 300, a step under the
+   section's 16px heading, at 500 so it reads as a name over the control's own words */
+.tierbinder-prop-label {
   color: var(--tb-label);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+/* Two short settings that go together side by side (Type and Shape, a board's two
+   colors), half each, their controls lined up along the bottom. Each keeps room for its
+   whole value (fit-content), so when the panel is too narrow for both the second wraps
+   under the first rather than either being cut short; sized by what's in them, not a
+   chosen breakpoint. A short setting on its own (Save & Share's Shape, Tray Color) is a pair
+   of one: an empty second half keeps it half wide, as it would be beside another. */
+.tierbinder-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: flex-end;
+
+  & > * {
+    flex: 1 1 0;
+    min-width: fit-content;
+  }
+
+  &:has(> :only-child)::after {
+    content: '';
+    flex: 1 1 0;
+  }
 }
 
 .tierbinder-field {
