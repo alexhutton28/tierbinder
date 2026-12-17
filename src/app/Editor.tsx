@@ -3314,10 +3314,10 @@ export default function Editor() {
     stopFlights.current.add(stop);
   }
 
-  // A double click on a tier's empty space (its first click made it the target): Add Cards
-  // with the search focused, ready to type a card for it. Shown now, so the field can take
-  // focus. Not on touch screens at all: a double tap there would unfold a folded sidebar
-  // and bring up the keyboard over the board.
+  // A double click on a tier's or the card tray's empty space (its first click made it the
+  // target): Add Cards with the search focused, ready to type a card for it. Shown now, so
+  // the field can take focus. Not on touch screens at all: a double tap there would unfold
+  // a folded sidebar and bring up the keyboard over the board.
   function findCards() {
     if (matchMedia('(pointer: coarse)').matches) return;
     flushSync(() => {
@@ -4729,7 +4729,8 @@ export default function Editor() {
                       if (pointerType && pointerType !== 'mouse') boardLongPressed.current = opened;
                     }}
                     onMouseDown={(e) => {
-                      // A double click's second press (a tier label opening its name) moves nothing
+                      // A double click's second press (a tier label opening its name, or a tier's or the
+                      // card tray's space opening Add Cards) moves nothing
                       if (e.evt.detail > 1) pressSelection.current = null;
                       if (e.target === e.target.getStage() || e.target.hasName('background')) {
                         setSelectedId(null);
@@ -4776,6 +4777,7 @@ export default function Editor() {
                         onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                         onCardDrop={trayCardDrop}
                         onPick={() => pickTargetOnBoard(boardTargets.length, true)}
+                        onFindCards={findCards}
                         selectedId={selectedId}
                         oneRow={oneRowTray}
                         pan={trayPan}

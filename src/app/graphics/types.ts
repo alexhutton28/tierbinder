@@ -52,7 +52,7 @@ export type CanvasProps<G> = {
   onEditSetting: (key: string) => void;
   // Opens the Add Cards tab, its search focused (not on touch screens): a double click on
   // a place cards go, whose first click has already made it the target (a tier's empty
-  // space)
+  // space; the card tray's is the editor's own)
   onFindCards: () => void;
   // The active tool, one of the graphic's own (see Toolbar); DEFAULT_TOOL moves cards
   tool: string;
