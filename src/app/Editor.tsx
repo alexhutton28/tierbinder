@@ -2512,17 +2512,18 @@ export default function Editor() {
 
   // The selected card as a press on the board began (before the press deselected it)
   const pressSelection = React.useRef<string | null>(null);
-  // The selected card as a double click's first press began: a double click with a card
-  // selected doesn't open Add Cards (findCards), since its first click moved or deselected it
-  const firstPressSelection = React.useRef<string | null>(null);
-  // When the last press on the board began (its event's timeStamp)
-  const pressAt = React.useRef(0);
-  // The card a click on a tier or the tray just moved there, and when that click's press
-  // began: a double click's second press can land on it where it went, and doesn't select it
-  // again (selectCard). Forgotten by a press past Konva's double click window.
-  const movedByPick = React.useRef<{ id: string; at: number } | null>(null);
+  // When the last press on the board was let go (its event's timeStamp): Konva times a
+  // double click from one release to the next
+  const releaseAt = React.useRef(0);
+  // The card the last click on a tier or the tray moved or deselected, and when that click
+  // was let go. Within Konva's double click window of it, the double click it began does
+  // nothing more: it doesn't open Add Cards (findCards), and its second press, which can
+  // land on the card where it went, doesn't select it again (`reselectBlocked`)
+  const lastPick = React.useRef<{ id: string; at: number } | null>(null);
+  // The card a mouse's main-button press can't select, set as the press begins
+  const reselectBlocked = React.useRef<string | null>(null);
   const selectCard = (id: string | null) => {
-    if (id && movedByPick.current?.id === id) return;
+    if (id && reselectBlocked.current === id) return;
     setSelectedId(id);
   };
 
@@ -2596,6 +2597,7 @@ export default function Editor() {
     // and then beside it doesn't reorder it
     if (ownPlace) {
       setSelectedId(null);
+      lastPick.current = { id, at: releaseAt.current };
       return;
     }
     // Another tier's label only picks it as the Add to choice; its space moves the card
@@ -2603,13 +2605,13 @@ export default function Editor() {
     // place: a click has nothing more to do with it)
     if (emptySpace && moveCardToTarget(id, index)) {
       setSelectedId(null);
-      movedByPick.current = { id, at: pressAt.current };
+      lastPick.current = { id, at: releaseAt.current };
     }
   }
 
   // Moves a card on the board or in the tray to the end of a target (the card tray last),
-  // keeping it selected: a tier clicked with it selected (which then deselects it), or the
-  // card menu's Move to. Says whether it moved.
+  // selecting it there (a tier clicked with it selected then deselects it; the card menu's
+  // Move to keeps it). Says whether it moved.
   function moveCardToTarget(id: string, index: number) {
     const place = placements.find((p) => p.item.id === id);
     if (!place) return false;
@@ -3340,7 +3342,10 @@ export default function Editor() {
   // the field can take focus. Not on touch screens at all: a double tap there would unfold
   // a folded sidebar and bring up the keyboard over the board.
   function findCards() {
-    if (matchMedia('(pointer: coarse)').matches || firstPressSelection.current) return;
+    if (matchMedia('(pointer: coarse)').matches) return;
+    // (the double click's second release is the latest one)
+    const pick = lastPick.current;
+    if (pick && releaseAt.current - pick.at <= Konva.dblClickWindow) return;
     flushSync(() => {
       setTab('add');
       setSidebarHidden(false);
@@ -4725,13 +4730,20 @@ export default function Editor() {
                     // (not while a replacement is being picked, which keeps its card selected)
                     onPointerDown={(e) => {
                       pressSelection.current = selectedShown && !picking ? selectedId : null;
-                      // (before the card's own press selects it: see selectCard)
-                      const moved = movedByPick.current;
-                      if (moved && e.evt.timeStamp - moved.at > Konva.dblClickWindow) {
-                        movedByPick.current = null;
-                      }
-                      pressAt.current = e.evt.timeStamp;
+                      // (before the card's own press selects it: see selectCard; only a mouse's
+                      // main button, so a right-click, a long press or a tap still selects)
+                      const pick = lastPick.current;
+                      reselectBlocked.current =
+                        pick &&
+                        e.evt.pointerType === 'mouse' &&
+                        e.evt.button === 0 &&
+                        e.evt.timeStamp - pick.at <= Konva.dblClickWindow
+                          ? pick.id
+                          : null;
                       startBoardPress(e);
+                    }}
+                    onPointerUp={(e) => {
+                      releaseAt.current = e.evt.timeStamp;
                     }}
                     // A right-click on the board itself opens the board menu in place of the
                     // browser's (a card's and the tray's open their own, and prevent this)
@@ -4759,7 +4771,6 @@ export default function Editor() {
                       // A double click's second press (a tier label opening its name, or a tier's or the
                       // card tray's space opening Add Cards) moves nothing
                       if (e.evt.detail > 1) pressSelection.current = null;
-                      else firstPressSelection.current = pressSelection.current;
                       if (e.target === e.target.getStage() || e.target.hasName('background')) {
                         setSelectedId(null);
                       }
