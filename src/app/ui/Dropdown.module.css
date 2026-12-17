@@ -41,8 +41,21 @@
   mask: center / contain no-repeat;
 }
 
+/* A button showing a shape's ratio tag: hovered or open, it's the tag's own color, so the
+   tag steps up to the hovered option's color to stay a step off it */
+.tagged[aria-expanded='true'] {
+  --tb-pill: var(--tb-option-hover);
+}
+
+@media (hover: hover) {
+  .tagged:hover:not(:disabled) {
+    --tb-pill: var(--tb-option-hover);
+  }
+}
+
 /* Feather's chevron-down, colored by the text around it */
 .chevron {
+  flex: none;
   width: var(--tb-icon);
   height: var(--tb-icon);
   background: currentcolor;
@@ -64,4 +77,27 @@
   .swatchOnly {
     min-width: var(--tb-touch-target);
   }
+}
+
+/* A setting's dropdown (prop): its options' words stacked in one cell, so the button's
+   natural width is its longest option's; only the chosen one shows, cut short with an
+   ellipsis if the button is narrower still */
+.reserve {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.shown,
+.held {
+  display: flex;
+  grid-area: 1 / 1;
+  gap: var(--spacing-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.held {
+  visibility: hidden;
 }

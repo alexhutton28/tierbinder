@@ -341,14 +341,6 @@
   --icon: url('/download.svg');
 }
 
-.buttonIcon[data-icon='copy'] {
-  --icon: url('/copy.svg');
-}
-
-.buttonIcon[data-icon='link'] {
-  --icon: url('/link.svg');
-}
-
 /* The shared-board dialog: a popup in the middle of the window over the dimmed page,
    --tb-dialog-width wide (narrower on a phone, 16px from its edges), 16px inside it */
 .sharedDialog {
@@ -666,8 +658,8 @@
   }
 }
 
-/* The sidebar's header: 8px around the nav (beside the board the panel's first heading
-   starts right under that; under b8 the panel adds 8px of its own, .tierbinder-panel).
+/* The sidebar's header: 8px around the nav (the panel adds 8px of its own above its first
+   heading, .tierbinder-panel).
    Beside the board the tab panel scrolls under it, and a hairline below fades in once
    it's scrolled from its top (data-scrolled), so what scrolls up disappears at the
    line rather than beside the nav; under b8 it scrolls with the rest of the sidebar. Its
@@ -1037,12 +1029,6 @@ img.poolCard:not([data-loaded]) {
 .revealed {
   grid-template-rows: 1fr;
   opacity: 1;
-}
-
-/* Card Tray's rows reach 4px past the section, as every row does, so their focus ring
-   needs that much more room in the clip */
-.trayReveal {
-  --ring-room: calc(var(--spacing-2) + 2 * var(--tb-focus-width));
 }
 
 @media (prefers-reduced-motion: reduce) {

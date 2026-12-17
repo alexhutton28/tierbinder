@@ -13,23 +13,23 @@ import styles from './ClearButton.module.css';
 // choice, and the arrows, Home and End move through them. Once one's done, focus goes
 // back to the button, or to `onEmptied` when nothing's left to clear, unless the choice
 // moved it. It floats like a dropdown's list (useAnchored), so it's never squeezed by a
-// narrow sidebar. As `tertiary`, it's a tertiary button like Add Tier (Customize's Clear,
-// the last thing in the Board section, under Type and Shape), and `label` names it
-// for screen readers ("Clear board").
+// narrow sidebar. As `secondary`, it's a secondary button like Add Tier (Customize's Clear
+// Board, the last thing in the Board section, under Type and Shape), and `label` names it
+// for screen readers when its words alone don't say what it clears.
 
 export type ClearChoice = { label: string; onSelect: () => void };
 
 export default function ClearButton({
   choices,
   onEmptied,
-  tertiary = false,
+  secondary = false,
   label,
   children,
 }: {
   choices: ClearChoice[];
   // Where focus goes when a choice leaves nothing to clear (the button is disabled)
   onEmptied?: () => void;
-  tertiary?: boolean;
+  secondary?: boolean;
   // Its name, when its words alone don't say what it clears
   label?: string;
   children: string;
@@ -50,7 +50,8 @@ export default function ClearButton({
     <div ref={boxRef} className="relative">
       <Button
         ref={buttonRef}
-        variant={tertiary ? 'tertiary' : 'default'}
+        variant={secondary ? 'secondary' : 'default'}
+        size={secondary ? 'large' : 'default'}
         aria-label={label}
         disabled={!choices.length}
         aria-haspopup="menu"

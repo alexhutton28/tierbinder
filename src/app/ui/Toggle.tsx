@@ -3,9 +3,9 @@
 import type React from 'react';
 import styles from './Toggle.module.css';
 
-// A setting that turns something on the board on or off, as a row like every setting's
-// (.tierbinder-prop): its words at the left, and at the right a pill track in the field's
-// color with a round knob that slides across, the track filling in the chosen segment's
+// A setting that turns something on the board on or off, as a row of its own (no label
+// over it, since its words name it): its words, and right after them a pill track in the
+// field's color with a round knob that slides across, the track filling in the chosen segment's
 // color when on. The whole row is the button; on touch screens it's a full touch
 // target. Checkbox stays for picking from a list (the Sets popup).
 // As a section's `heading` (one that turns the whole section on or off: the Card Tray's),

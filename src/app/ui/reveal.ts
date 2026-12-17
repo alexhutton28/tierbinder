@@ -4,8 +4,9 @@
 // than the panel.
 
 const REVEAL_MARGIN = 16;
-// The longest a disclosure takes to slide open (past --duration-drop), in case its
-// transitionend never comes (a hidden tab)
+// The longest something takes to slide open: past --duration-drop (a disclosure) and
+// --duration-move (the card tray sliding in under a phone's board, moving the sidebar).
+// Followed that long unless the disclosure's own transitionend comes first
 const OPEN_WAIT = 600;
 
 function scroller(el: HTMLElement) {
@@ -21,21 +22,9 @@ function hiddenBelow(el: HTMLElement, box: HTMLElement) {
   return Math.min(bottom + REVEAL_MARGIN - view.bottom, top - view.top);
 }
 
-// Something that appeared at once (Card Tray's rows): a smooth scroll to it, unless motion
-// is reduced
-export function revealBelow(el: HTMLElement) {
-  const box = scroller(el);
-  if (!box) return;
-  const hidden = hiddenBelow(el, box);
-  if (hidden <= 0) return;
-  box.scrollBy({
-    top: hidden,
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-  });
-}
-
-// A disclosure sliding open (Bulk Import): the panel follows its foot down each frame as it
-// grows, since it can't scroll to where the foot will be until the panel is that tall
+// Something sliding open (Bulk Import, Card Tray's rows): the panel follows its foot down
+// each frame as it grows, from the moment it starts, since it can't scroll to where the
+// foot will be until the panel is that tall
 export function followOpen(el: HTMLElement) {
   const box = scroller(el);
   if (!box) return;

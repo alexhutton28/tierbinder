@@ -1,0 +1,53 @@
+/* Feather's info icon, as tall as the heading's font, centered on its capitals (the
+   heading is trimmed to them at the top, so the row lines up at the top and the icon
+   moves up by half what it's taller than them), in the labels' color, lighting up when
+   hovered, focused or open. It sits beside the heading, not in it, so it takes the
+   heading's size itself */
+.info {
+  position: relative;
+  font-size: var(--text-field);
+  display: grid;
+  margin-top: calc((1cap - 1em) / 2);
+  color: var(--tb-label);
+  cursor: pointer;
+  transition: color var(--duration-hover) ease-out;
+
+  &:hover,
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    color: var(--tb-heading);
+  }
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  background: currentcolor;
+  mask: url('/info.svg') center / contain no-repeat;
+}
+
+/* A touch target around the small icon on touch screens, without moving anything */
+@media (pointer: coarse) {
+  .info::before {
+    position: absolute;
+    inset: calc((1em - var(--tb-touch-target)) / 2);
+    content: '';
+  }
+}
+
+/* The explanation: a tooltip's look (.tierbinder-tooltip), but it takes presses, so its
+   text can be selected. Opening focuses it only so screen readers read it and Escape
+   reaches it; it isn't a control, so it takes no ring */
+.popup {
+  pointer-events: auto;
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info {
+    transition: none;
+  }
+}
