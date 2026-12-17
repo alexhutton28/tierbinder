@@ -4718,7 +4718,8 @@ export default function Editor() {
                       if (pointerType && pointerType !== 'mouse') boardLongPressed.current = opened;
                     }}
                     onMouseDown={(e) => {
-                      // A double click's second press (a tier label opening its name) moves nothing
+                      // A double click's second press (a tier label opening its name, or a tier's or the
+                      // card tray's space opening Add Cards) moves nothing
                       if (e.evt.detail > 1) pressSelection.current = null;
                       if (e.target === e.target.getStage() || e.target.hasName('background')) {
                         setSelectedId(null);
