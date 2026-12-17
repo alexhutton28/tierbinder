@@ -213,9 +213,10 @@ function wideTrayWidth(width: number, scale: number, room: number) {
 // its own: they take at most this share of the page's height (top bar included), leaving
 // the rest to the sidebar, so a tall shape (9:16) or a landscape phone still has room for it
 const BOARD_SHARE = 0.6;
-// While a search shows (or someone is at the search: `searchEngaged`) on a phone, the board gives up more of the
-// page to the results, and the top bar rises away: this share, chosen by eye (about three
-// rows of results on a phone, with the board still big enough to see cards land)
+// While a search is under way on a phone (typed, or showing: `searchEngaged`), the board
+// gives up more of the page to the results, and the top bar rises away: this share, chosen
+// by eye (about three rows of results on a phone, with the board still big enough to see
+// cards land)
 const SEARCH_BOARD_SHARE = 0.4;
 
 // The search's sort button (newest or oldest first), hidden for now to keep the search row
@@ -1080,14 +1081,17 @@ export default function Editor() {
     setWasPresenting(presenting);
     if (cardMenu) setCardMenu(null);
   }
-  // Search mode on a phone: while Add Cards shows a search, or someone is at the search
-  // (`searchEngaged`), the board's share eases down to SEARCH_BOARD_SHARE and the top bar
-  // rises away, on the fold's slide (useReveal, 0 off to 1 on).
-  // Being at the search starts with focus on its field, and lasts while presses and focus
-  // stay in its section (Search, Sets, Add to, the results, the clear button), so clearing
-  // one search and typing the next, or moving between its controls, doesn't bounce the
-  // board. It ends with a press or focus anywhere else. Presses count as well as focus, since
-  // Safari doesn't focus a button that's pressed. The fold button doesn't end it.
+  // Search mode on a phone: while Add Cards shows a search (results, a search by name or
+  // set under way, or its message), or someone is still at one (`searchEngaged`), the
+  // board's share eases down to SEARCH_BOARD_SHARE and the top bar rises away, on the fold's
+  // slide (useReveal, 0 off to 1 on). Focusing the field alone doesn't (double clicking a
+  // tier focuses it, and the board shouldn't shrink until a search is under way).
+  // Being at the search starts with typing in its field or once a search shows, and lasts
+  // while presses and focus stay in its section (Search, Sets, Add to, the results, the
+  // clear button), so clearing one search and typing the next, or moving between its
+  // controls, doesn't bounce the board. It ends with a press or focus anywhere else once the
+  // search is gone. Presses count as well as focus, since Safari doesn't focus a button
+  // that's pressed. The fold button doesn't end it.
   const [searchEngaged, setSearchEngaged] = React.useState(false);
   const searchSectionRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -1096,10 +1100,6 @@ export default function Editor() {
       const target = e.target instanceof Element ? e.target : null;
       if (!target || target.closest(`.${styles.foldButton}`)) return;
       if (!searchSectionRef.current?.contains(target)) setSearchEngaged(false);
-      // (from focus, never the press: iOS finishes a tap where the finger is once it lifts,
-      // so moving the field from under it on the press would land the tap on what slid
-      // there)
-      else if (e.type === 'focusin' && target === searchInputRef.current) setSearchEngaged(true);
     };
     document.addEventListener('pointerdown', engage, true);
     document.addEventListener('focusin', engage, true);
@@ -1108,6 +1108,7 @@ export default function Editor() {
       document.removeEventListener('focusin', engage, true);
     };
   }, [wide]);
+  if (searchShown && !searchEngaged && !wide) setSearchEngaged(true);
   const searchOn = !wide && tab === 'add' && (searchShown || searchEngaged);
   // Held while the sidebar folds, is folded or opens, so it changes only with the sidebar
   // open: folding mid-search keeps the top bar away and the board where it was, and opening
@@ -3979,9 +3980,8 @@ export default function Editor() {
                             onClick={() => {
                               // Focused in the click, so a phone brings up its keyboard
                               searchInputRef.current?.focus({ preventScroll: true });
-                              // Clearing ends search mode (after the focus, which would start
-                              // it): the top bar and the board come back as the results go,
-                              // until typing starts the next search
+                              // Clearing ends search mode: the top bar and the board come back
+                              // as the results go, until typing starts the next search
                               setSearchEngaged(false);
                               const clear = () => {
                                 setQuery('');
