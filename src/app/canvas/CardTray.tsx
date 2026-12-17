@@ -199,6 +199,7 @@ export default function CardTray({
   onCardMenu,
   onCardDrop,
   onPick,
+  onFindCards,
   onTrayMenu,
   listening,
   opacity,
@@ -229,6 +230,9 @@ export default function CardTray({
   onCardDrop: (id: string, x: number, y: number) => void;
   // The tray's own space was clicked, making it the Add to target
   onPick: () => void;
+  // Its space was double-clicked (the first click picked it): Add Cards, to find cards for
+  // it, as a tier's empty space does (the editor's `findCards`; nothing on touch screens)
+  onFindCards: () => void;
   // The tray's own space was right-clicked: its menu (Hide Card Tray, and Clear Card Tray
   // while it holds cards), at x, y in the stage's on-screen pixels
   onTrayMenu: (x: number, y: number) => void;
@@ -439,6 +443,9 @@ export default function CardTray({
           cornerRadius={TRAY_RADIUS / (scale || 1)}
           onClick={(e) => {
             if (e.evt.button === 0) onPick();
+          }}
+          onDblClick={(e) => {
+            if (e.evt.button === 0) onFindCards();
           }}
           onPointerDown={startTrayPress}
           onTap={() => {

@@ -3285,10 +3285,10 @@ export default function Editor() {
     stopFlights.current.add(stop);
   }
 
-  // A double click on a tier's empty space (its first click made it the target): Add Cards
-  // with the search focused, ready to type a card for it. Shown now, so the field can take
-  // focus. Not on touch screens at all: a double tap there would unfold a folded sidebar
-  // and bring up the keyboard over the board.
+  // A double click on a tier's or the card tray's empty space (its first click made it the
+  // target): Add Cards with the search focused, ready to type a card for it. Shown now, so
+  // the field can take focus. Not on touch screens at all: a double tap there would unfold
+  // a folded sidebar and bring up the keyboard over the board.
   function findCards() {
     if (matchMedia('(pointer: coarse)').matches) return;
     flushSync(() => {
@@ -4765,6 +4765,7 @@ export default function Editor() {
                         onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                         onCardDrop={trayCardDrop}
                         onPick={() => pickTargetOnBoard(boardTargets.length, true)}
+                        onFindCards={findCards}
                         selectedId={selectedId}
                         oneRow={oneRowTray}
                         pan={trayPan}
