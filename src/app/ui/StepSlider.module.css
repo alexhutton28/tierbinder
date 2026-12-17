@@ -40,12 +40,39 @@
   }
 }
 
-/* The track: a line in the buttons' border color, the knob the size of a toggle's, in the
+/* Holds the input, and draws its track behind it: a line in the buttons' border color that
+   widens from the small end to the large, as the sizes grow. Drawn here rather than as the
+   input's track, since clipping the track to that shape would clip the knob with it (the
+   knob is inside the track in Chrome and Safari) */
+.rail {
+  position: relative;
+  display: grid;
+  flex: none;
+
+  &::before {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% - var(--tb-slider-track-end) / 2);
+    height: var(--tb-slider-track-end);
+    background: var(--tb-control-border);
+    clip-path: polygon(
+      0 calc(50% - var(--tb-slider-track-start) / 2),
+      100% 0,
+      100% 100%,
+      0 calc(50% + var(--tb-slider-track-start) / 2)
+    );
+    content: '';
+    pointer-events: none;
+  }
+}
+
+/* The input, over its track, its own track clear; the knob the size of a toggle's, in the
    text color. The whole box takes presses, not only the line */
 .range {
   /* The knob's width, read by StepSlider.tsx to map a finger as the input does */
   --knob: var(--tb-slider-knob);
 
+  position: relative;
   width: var(--tb-slider-width);
   height: var(--tb-control-height);
   margin: 0;
@@ -60,21 +87,19 @@
 }
 
 .range::-webkit-slider-runnable-track {
-  height: var(--tb-slider-track);
-  border-radius: var(--radius-full);
-  background: var(--tb-control-border);
+  height: var(--tb-slider-track-end);
+  background: none;
 }
 
 .range::-moz-range-track {
-  height: var(--tb-slider-track);
-  border-radius: var(--radius-full);
-  background: var(--tb-control-border);
+  height: var(--tb-slider-track-end);
+  background: none;
 }
 
 .range::-webkit-slider-thumb {
   width: var(--knob);
   height: var(--knob);
-  margin-top: calc((var(--tb-slider-track) - var(--knob)) / 2);
+  margin-top: calc((var(--tb-slider-track-end) - var(--knob)) / 2);
   border-radius: var(--radius-full);
   background: var(--tb-text);
   appearance: none;

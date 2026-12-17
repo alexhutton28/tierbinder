@@ -64,10 +64,11 @@ import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
 import ClearButton, { type ClearChoice } from './ui/ClearButton';
 import { LONG_PRESS, TOUCH_SLOP } from './ui/pointer';
-import { followOpen, revealBelow, toTopThen } from './ui/reveal';
+import { followOpen, toTopThen } from './ui/reveal';
 import { useReveal } from './ui/useReveal';
 import Toggle from './ui/Toggle';
-import Working, { DOTS_CYCLE, DOTS_SHOWN } from './ui/Working';
+import Done, { DONE_SHOWN } from './ui/Done';
+import HeadingInfo from './ui/HeadingInfo';
 import ColorField from './ui/ColorField';
 import Dropdown, { Swatch } from './ui/Dropdown';
 import RadioBar, { panelId, tabId } from './ui/RadioBar';
@@ -86,23 +87,19 @@ import { titleCase, cardCount } from './text';
 
 const STORAGE_KEY = 'tierbinder-doc';
 const SAVE_FAILED = "Couldn't Save Changes on This Device";
-// What Save & Share has under way: exporting, copying or sharing the image, or the link
+// Save & Share's actions: exporting, copying or sharing the image, or the link
 type WorkKind = 'export' | 'copy' | 'share' | 'link';
+// What screen readers hear once one has worked
+const DONE_WORDS: Record<WorkKind, string> = {
+  export: 'Exported',
+  copy: 'Image copied',
+  share: 'Shared',
+  link: 'Link copied',
+};
+// Board Link through the share sheet (phones and tablets) is shared, not copied
+const LINK_SHARED = 'Link shared';
 // How long a downloaded image's object URL is kept before it's let go (ms)
 const REVOKE_DELAY = 10_000;
-// Runs a task (starting it at once), then waits until the working dots have hopped
-// DOTS_SHOWN whole rounds, or the next whole round after that, so a quick one doesn't
-// flicker and none stops mid-hop
-async function forWholeRounds(task: () => Promise<void>) {
-  const started = performance.now();
-  try {
-    await task();
-  } finally {
-    const elapsed = performance.now() - started;
-    const rounds = Math.max(DOTS_SHOWN, Math.ceil(elapsed / DOTS_CYCLE));
-    await new Promise((resolve) => setTimeout(resolve, rounds * DOTS_CYCLE - elapsed));
-  }
-}
 
 // The Add to picker's swatch while a split card is being made: a white card
 const SPLIT_SWATCH = '#ffffff';
@@ -739,7 +736,7 @@ export default function Editor() {
   const [target, setTarget] = React.useState(0);
   // The active tool: moving cards, or one from the graphic's toolbar
   const [tool, setTool] = React.useState(DEFAULT_TOOL);
-  // Card Tray's section and Bulk Import's, scrolled into view as they open (revealBelow)
+  // Card Tray's section and Bulk Import's, scrolled into view as they open (followOpen)
   const traySectionRef = React.useRef<HTMLDivElement>(null);
   const importRef = React.useRef<HTMLDivElement>(null);
   // Pools whose cards are still flying in: they don't offer to take them back out yet, so a
@@ -1355,8 +1352,8 @@ export default function Editor() {
   // Exported under the board when ticked in Save & Share
   const [includeTray, setIncludeTray] = React.useState(false);
   // Phones and tablets that can hand an image to the system's share sheet (iOS, Android):
-  // there Save & Share leads with Share Image and Share Board Link. Elsewhere it's Download, Copy
-  // Image and Copy Board Link: desktops may have a share sheet, but downloading is what's expected.
+  // there Save & Share leads with Share Image and Share Board Link. Elsewhere it's Export Image,
+  // Copy Image and Copy Board Link: desktops may have a share sheet, but a file is what's expected.
   // Checked once, since neither changes during a visit.
   const [shareSheet] = React.useState(() => {
     try {
@@ -1851,7 +1848,6 @@ export default function Editor() {
       showToast(`Too Many Cards to Share (${MAX_SHARED_CARDS} at Most)`);
       return;
     }
-    // whileWorking runs this at once, so the clipboard write is still inside the click
     whileWorking('link', async () => {
       const link = shareLink(graphic);
       try {
@@ -1862,9 +1858,10 @@ export default function Editor() {
               'text/plain': link.then((text) => new Blob([text], { type: 'text/plain' })),
             }),
           ]);
-        showToast('Link Copied');
+        return true;
       } catch {
         showToast("Couldn't Copy the Link");
+        return false;
       }
     });
   }
@@ -1886,25 +1883,31 @@ export default function Editor() {
       kept &&
       kept.kind === kind &&
       kept.graphic === graphic &&
-      // The link holds the card tray either way; only the image follows Include Card Tray
+      // The link holds the card tray either way; only the image follows Include Card Tray in Export
       (kind === 'link' || kept.tray === exportTray)
         ? kept.data
         : null;
     whileWorking(kind, async () => {
       // Shared in the tap itself when it's ready: nothing is awaited before it
       const data = ready ?? (await make());
-      if (!data) return;
+      if (!data) return false;
       readyShare.current = { kind, graphic, tray: exportTray, data };
-      // Not awaited: the button's work is making it, not the sheet, whose promise WebKit
-      // sometimes never settles, which would leave every button waiting on it
-      navigator.share(data).catch((error) => {
-        const name = error instanceof DOMException ? error.name : '';
-        if (name === 'AbortError') return;
-        // Kept, so trying again shares it at once
-        if (name === 'NotAllowedError' && !ready) showToast("Sharing Didn't Open; Try Again");
-        else
-          showToast(kind === 'link' ? "Couldn't Share the Link" : "Couldn't Share; Use Copy Image");
-      });
+      // Not awaited: WebKit's share promise sometimes never settles, which would leave every
+      // button waiting on it. Done once something was picked in the sheet
+      navigator
+        .share(data)
+        .then(() => showDone(kind))
+        .catch((error) => {
+          const name = error instanceof DOMException ? error.name : '';
+          if (name === 'AbortError') return;
+          // Kept, so trying again shares it at once
+          if (name === 'NotAllowedError' && !ready) showToast("Sharing Didn't Open; Try Again");
+          else
+            showToast(
+              kind === 'link' ? "Couldn't Share the Link" : "Couldn't Share; Use Copy Image"
+            );
+        });
+      return false;
     });
   }
   // What was made is for the board as it was: let it go once the board changes, or the
@@ -1933,23 +1936,30 @@ export default function Editor() {
     });
   }
 
-  // Save & Share's export, copy, share or link under way: its button says so ("Downloading" and
-  // bouncing dots, ui/Working.tsx) for at least DOTS_SHOWN rounds of the dots, so a quick one doesn't just
-  // flicker, and the others wait for it
+  // One Save & Share action at a time (a slow image and a double click). The task starts at
+  // once, so a clipboard write in it is still inside the click, and says whether it worked:
+  // if so, its button shows it's done (ui/Done.tsx) for DONE_SHOWN
   const [working, setWorking] = React.useState<WorkKind | null>(null);
   const workingRef = React.useRef(false);
-  async function whileWorking(kind: WorkKind, task: () => Promise<void>) {
+  async function whileWorking(kind: WorkKind, task: () => Promise<boolean>) {
     if (workingRef.current) return;
     workingRef.current = true;
     setWorking(kind);
     try {
-      // Started at once, so a clipboard write in it is still inside the click
-      await forWholeRounds(task);
+      if (await task()) showDone(kind);
     } finally {
       workingRef.current = false;
       setWorking(null);
     }
   }
+  const [done, setDone] = React.useState<{ kind: WorkKind; n: number } | null>(null);
+  const doneTimer = React.useRef(0);
+  function showDone(kind: WorkKind) {
+    clearTimeout(doneTimer.current);
+    setDone((last) => ({ kind, n: (last?.n ?? 0) + 1 }));
+    doneTimer.current = window.setTimeout(() => setDone(null), DONE_SHOWN);
+  }
+  React.useEffect(() => () => clearTimeout(doneTimer.current), []);
 
   // Applies a placed card, or shows why it couldn't be placed
   const applyPlaced = (placed: Placed<Graphic>) => {
@@ -2172,6 +2182,24 @@ export default function Editor() {
     clearSearch();
     showToast('All Cleared', { undo: true });
   }
+
+  // The board's shape, which sets the image's size: in Customize's Board section beside
+  // Type, and again in Save & Share's Image section, so it can be changed where it's
+  // exported. Both change the same board. Its tooltip says where each shape is best posted.
+  const shapeSetting = (
+    <div className="min-w-0">
+      <Dropdown
+        label="Shape"
+        prop
+        hint={`Best for ${shapeOf(graphic.shape).bestFor}`}
+        value={graphic.shape}
+        options={SHAPES.map((s) => ({ value: s.id, label: s.label, ratio: s.id }))}
+        onChange={(shape) => {
+          if (shape !== graphic.shape) setGraphic((g) => typeOf(g.kind).reshape(g, shape));
+        }}
+      />
+    </div>
+  );
 
   // Clear Board's choices: only those that would change something, and none that would do
   // the same as another. The board's cards and ink, keeping its styles; a showing card
@@ -3557,7 +3585,7 @@ export default function Editor() {
   const exportPng = () =>
     whileWorking('export', async () => {
       const blob = await renderBlob();
-      if (!blob) return;
+      if (!blob) return false;
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3565,6 +3593,7 @@ export default function Editor() {
       a.click();
       // Later, since iOS Safari reads the file after the click returns
       setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY);
+      return true;
     });
 
   // The clipboard gets the image as a promise in a ClipboardItem made inside the click, since
@@ -3580,9 +3609,12 @@ export default function Editor() {
             }),
           }),
         ]);
-        showToast('Copied to Clipboard');
+        return true;
       } catch {
-        showToast(shareSheet ? "Couldn't Copy; Use Share Image" : "Couldn't Copy; Use Download");
+        showToast(
+          shareSheet ? "Couldn't Copy; Use Share Image" : "Couldn't Copy; Use Export Image"
+        );
+        return false;
       }
     });
 
@@ -3888,7 +3920,7 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'add')}
                   hidden={tab !== 'add'}
                   onScroll={onPanelScroll('add')}
-                  className="tierbinder-panel flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-(--tb-section-gap) min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Add Cards</h2>
                   {/* Grows to fill the sidebar while it shows search results */}
@@ -4397,54 +4429,46 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'customize')}
                   hidden={tab !== 'customize'}
                   onScroll={onPanelScroll('customize')}
-                  className="tierbinder-panel flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  className="tierbinder-panel flex flex-col gap-(--tb-section-gap) min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Customize</h2>
-                  {/* Sections as in Add Cards: each a heading over its controls, 8px apart, 16px
-              between sections (the panel's gap-4) with no line, and every setting a row
-              with its label at the left and its control at the right
-              (.tierbinder-prop). Board first, what the board is: its type and shape (where
+                  {/* Sections as in Add Cards: each a heading over its controls, 8px apart,
+              24px between sections (--tb-section-gap) with no line, and every setting its
+              label over its control (.tierbinder-prop), two short ones that go together
+              side by side (.tierbinder-pair). Board first, what the board is: its type and shape (where
               it's posted: it sets the board's width and the image's size), then Clear
               under them. Then the graphic's own sections (what's on it), then
               Style (how it looks), then the card tray. */}
                   <div className="flex flex-col gap-3">
                     <h3 className="tierbinder-heading">Board</h3>
-                    <Dropdown
-                      label="Type"
-                      prop
-                      value={doc.kind}
-                      options={GRAPHIC_TYPES.map((t) => ({
-                        value: t.kind,
-                        label: t.label,
-                        icon: t.icon,
-                      }))}
-                      onChange={(kind) => {
-                        if (kind !== doc.kind) showBoard(kind);
-                      }}
-                    />
-                    <Dropdown
-                      label="Shape"
-                      prop
-                      value={graphic.shape}
-                      options={SHAPES.map((s) => ({ value: s.id, label: s.label }))}
-                      onChange={(shape) => {
-                        if (shape !== graphic.shape)
-                          setGraphic((g) => typeOf(g.kind).reshape(g, shape));
-                      }}
-                    />
+                    <div className="tierbinder-pair">
+                      <Dropdown
+                        label="Type"
+                        prop
+                        value={doc.kind}
+                        options={GRAPHIC_TYPES.map((t) => ({
+                          value: t.kind,
+                          label: t.label,
+                          icon: t.icon,
+                        }))}
+                        onChange={(kind) => {
+                          if (kind !== doc.kind) showBoard(kind);
+                        }}
+                      />
+                      {shapeSetting}
+                    </div>
                     {/* Last in the section, under Type and Shape (so the heading is where every
                         tab's first heading is): asks first with a menu of only the clears that
                         would change something. In a row of its own, so it's only as wide as its
                         words */}
                     <div className="flex">
                       <ClearButton
-                        tertiary
-                        label="Clear board"
+                        secondary
                         choices={boardClears}
                         // Nothing left to clear: the button's disabled, so focus goes to the board
                         onEmptied={() => boardBoxRef.current?.focus({ preventScroll: true })}
                       >
-                        Clear
+                        Clear Board
                       </ClearButton>
                     </div>
                   </div>
@@ -4467,26 +4491,18 @@ export default function Editor() {
                   </div>
                   <div ref={traySectionRef} className="flex flex-col">
                     {/* Its switch turns the whole section on or off, so the heading is the
-                    switch: its name, then the switch at the row's end, as every toggle has
-                    it; its other rows slide open under it while the tray is on (as Bulk
-                    Import does), 8px below the heading inside the clip */}
+                    switch: its name, then the switch 8px after it, as every toggle has it;
+                    its other rows slide open under it while the tray is on (as Bulk Import
+                    does), 8px below the heading inside the clip */}
                     <h3 className="tierbinder-heading flex flex-col">
                       <Toggle
                         checked={graphic.tray.enabled}
                         onChange={(on) => {
                           showTray(on);
-                          // Its rows come into view once they and the tray are laid out: on
-                          // phones the tray growing under the board moves the sidebar down too,
-                          // so once it has slid in
-                          if (on)
-                            setTimeout(
-                              () => {
-                                if (traySectionRef.current) revealBelow(traySectionRef.current);
-                              },
-                              matchMedia('(prefers-reduced-motion: reduce)').matches
-                                ? 0
-                                : readDuration('--duration-move')
-                            );
+                          // The panel follows its rows down from the click, as they slide open
+                          // (on phones the tray growing under the board moves the sidebar down
+                          // too, and the panel follows that as well)
+                          if (on && traySectionRef.current) followOpen(traySectionRef.current);
                         }}
                         heading
                       >
@@ -4494,19 +4510,22 @@ export default function Editor() {
                       </Toggle>
                     </h3>
                     <div
-                      className={`${styles.reveal} ${styles.trayReveal} ${graphic.tray.enabled ? styles.revealed : ''}`}
+                      className={`${styles.reveal} ${graphic.tray.enabled ? styles.revealed : ''}`}
                       inert={!graphic.tray.enabled}
                     >
                       <div>
                         <div className="flex flex-col gap-3 pt-3">
-                          <ColorField
-                            name="Tray Color"
-                            label="Card tray color"
-                            value={graphic.tray.color}
-                            onChange={(color) =>
-                              setGraphic((g) => ({ ...g, tray: { ...g.tray, color } }))
-                            }
-                          />
+                          {/* Half wide, as the board's colors are */}
+                          <div className="tierbinder-pair">
+                            <ColorField
+                              name="Tray Color"
+                              label="Card tray color"
+                              value={graphic.tray.color}
+                              onChange={(color) =>
+                                setGraphic((g) => ({ ...g, tray: { ...g.tray, color } }))
+                              }
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -4519,26 +4538,18 @@ export default function Editor() {
                   aria-labelledby={tabId(TAB_PREFIX, 'save')}
                   hidden={tab !== 'save'}
                   onScroll={onPanelScroll('save')}
-                  className="tierbinder-panel flex flex-col gap-4 min-w-0 beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
+                  // grow: it fills the sidebar, so the credits under it sit at the foot
+                  className="tierbinder-panel flex flex-col gap-(--tb-section-gap) min-w-0 grow beside:flex-1 beside:min-h-0 beside:overflow-y-auto"
                 >
                   <h2 className="sr-only">Save &amp; Share</h2>
-                  {/* Sections as in Customize, 16px apart with no line: the image (its size and
-              format at the end of the heading, its buttons, then whether the card tray goes in
-              it), then the board's link. On phones and tablets that have a share sheet, Share
-              leads (Share Image, Copy Image, Share Board Link); elsewhere Download does (Download,
-              Copy Image, Copy Board Link). Below b7 the buttons are touch-sized and span the panel. */}
+                  {/* Laid out as Customize is. With a share sheet (phones and tablets), Share
+                      Image leads and the link is shared; elsewhere Export Image does and the link
+                      is copied */}
                   <div className="flex flex-col gap-3">
-                    {/* The heading, and right under it the board's shape, which sets the
-                        image's size, and where it's best posted */}
-                    <div className="flex flex-col">
-                      <h3 className="tierbinder-heading">Image</h3>
-                      <p className="text-caption text-(--tb-muted) text-pretty">
-                        {shapeOf(graphic.shape).label}, best for {shapeOf(graphic.shape).bestFor}.
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 b7:flex b7:flex-wrap">
-                      {/* The main action: the share sheet where there is one, which also
-                          saves to Photos; else the download */}
+                    <h3 className="tierbinder-heading">Image</h3>
+                    {/* The buttons first: they're what the tab is for. Their own width, wrapping only
+                        when they don't fit */}
+                    <div className="flex flex-wrap gap-3">
                       {shareSheet ? (
                         <Button
                           variant="primary"
@@ -4547,10 +4558,10 @@ export default function Editor() {
                           disabled={busy}
                           aria-busy={working === 'share'}
                         >
-                          <Working active={working === 'share'} label="Sharing">
+                          <Done done={done?.kind === 'share'} label="Shared">
                             <span aria-hidden className={styles.buttonIcon} data-icon="share" />
                             Share Image
-                          </Working>
+                          </Done>
                         </Button>
                       ) : (
                         <Button
@@ -4560,59 +4571,59 @@ export default function Editor() {
                           disabled={busy}
                           aria-busy={working === 'export'}
                         >
-                          <Working active={working === 'export'} label="Downloading">
+                          <Done done={done?.kind === 'export'} label="Exported">
                             <span aria-hidden className={styles.buttonIcon} data-icon="download" />
-                            Download
-                          </Working>
+                            Export Image
+                          </Done>
                         </Button>
                       )}
                       <Button
+                        variant="secondary"
                         size="large"
                         onClick={copyPng}
                         disabled={busy}
                         aria-busy={working === 'copy'}
                       >
-                        <Working active={working === 'copy'} label="Copying">
-                          <span aria-hidden className={styles.buttonIcon} data-icon="copy" />
+                        <Done done={done?.kind === 'copy'} label="Copied">
                           Copy Image
-                        </Working>
+                        </Done>
                       </Button>
                     </div>
-                    {/* After the buttons rather than before, as toggles usually are: the
-                        buttons are what the tab is for, and this adjusts them */}
+                    {/* Half wide, as it is beside Type in Customize */}
+                    <div className="tierbinder-pair">{shapeSetting}</div>
                     {trayShown && (
                       <Toggle checked={includeTray} onChange={setIncludeTray}>
                         Include Card Tray in Export
                       </Toggle>
                     )}
                   </div>
-                  {/* A link that opens an editable copy of this board, card tray and all, on
-                      anyone's device */}
+                  {/* A link that opens an editable copy of this board, card tray and all. What
+                      that means is in the info icon's popup */}
                   <div className="flex flex-col gap-3">
-                    {/* The help text sits right under its heading, the two one group with the
-                        section's usual 8px under it */}
-                    <div className="flex flex-col">
-                      <h3 className="tierbinder-heading">Board Link</h3>
-                      <p className="text-caption text-(--tb-muted) text-pretty">
-                        Opens an editable copy of this board.
-                      </p>
-                    </div>
-                    <div className="grid b7:flex">
-                      <Button
-                        size="large"
-                        onClick={shareSheet ? shareBoardLink : copyLink}
-                        aria-busy={working === 'link'}
-                      >
-                        <Working
-                          active={working === 'link'}
-                          label={shareSheet ? 'Sharing' : 'Copying'}
-                        >
-                          <span aria-hidden className={styles.buttonIcon} data-icon="link" />
-                          {shareSheet ? 'Share Board Link' : 'Copy Board Link'}
-                        </Working>
-                      </Button>
-                    </div>
+                    <HeadingInfo heading="Share Board" label="About sharing the board">
+                      Share a link so someone else can edit their own copy of this board.
+                    </HeadingInfo>
+                    <Button
+                      variant="secondary"
+                      size="large"
+                      className="self-start"
+                      onClick={shareSheet ? shareBoardLink : copyLink}
+                      aria-busy={working === 'link'}
+                    >
+                      <Done done={done?.kind === 'link'} label={shareSheet ? 'Shared' : 'Copied'}>
+                        {shareSheet ? 'Share Board Link' : 'Copy Board Link'}
+                      </Done>
+                    </Button>
                   </div>
+                  {/* What a button just did, for screen readers (the check and its word are
+                      in the button, which isn't read out when its contents change) */}
+                  <p role="status" className="sr-only">
+                    {done && (
+                      <span key={done.n}>
+                        {done.kind === 'link' && shareSheet ? LINK_SHARED : DONE_WORDS[done.kind]}
+                      </span>
+                    )}
+                  </p>
                 </section>
 
                 {/* The credits, at the sidebar's foot under Save & Share only, so the other

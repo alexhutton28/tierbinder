@@ -13,9 +13,9 @@ import { SWATCHES, SWATCH_COLUMNS, SWATCH_ROWS } from './swatches';
 // and Custom (react-colorful's saturation and brightness square over a hue bar, restyled in
 // ColorField.module.css, its handles kept inside them), the last one used remembered on the
 // device; then its hex field. With a `name`, it's a
-// setting's row, the name at the left and the swatch at the right, that opens it (the
-// Customize tab's colors); without, the swatch alone (a tier's, beside its name field; the
-// pen's).
+// setting (.tierbinder-prop): the name over a box like a dropdown's holding the swatch and
+// its hex code, which opens it (the Customize tab's colors); without, the swatch alone (a
+// tier's, beside its name field; the pen's).
 // Typing applies as soon as the text is a full hex color (#rgb or #rrggbb, # optional);
 // dragging in the picker applies as it goes, once per frame. Escape, a press outside or
 // focus leaving it (Tab past the last field) closes it.
@@ -145,8 +145,8 @@ export default function ColorField({
   const swatchRef = React.useRef<HTMLSpanElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
   const popup = usePopup(boxRef);
-  // Placed from the swatch, not a named row (as wide as the sidebar, which would stretch
-  // the popup), so every picker opens the same size from its swatch
+  // Placed from the swatch, not a named one's box (which can be as wide as the sidebar,
+  // stretching the popup), so every picker opens the same size from its swatch
   useAnchored(popup.shown, name ? swatchRef : buttonRef, popupRef);
   const current = normalize(value);
   const view = useChoice(viewChoice);
@@ -213,20 +213,27 @@ export default function ColorField({
   return (
     <span
       ref={boxRef}
-      className={name ? 'flex' : 'inline-flex'}
+      className={name ? 'tierbinder-prop' : 'inline-flex'}
       // Closes once focus moves on past it, as a dropdown does
       onBlur={(e) => {
         if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
           popup.setOpen(false);
       }}
     >
+      {name && (
+        <span id={`${id}-name`} className="tierbinder-prop-label">
+          {name}
+        </span>
+      )}
       <button
         ref={buttonRef}
         type="button"
-        className={name ? styles.row : styles.swatch}
+        className={name ? styles.field : styles.swatch}
         style={name ? undefined : { background: value }}
-        // A named row is read by its name; a lone swatch needs one
+        // A named one is read by its name, then its code; a lone swatch needs one
         aria-label={name ? undefined : label}
+        aria-labelledby={name ? `${id}-name ${id}-button` : undefined}
+        id={`${id}-button`}
         title={name ? undefined : label}
         aria-haspopup="dialog"
         aria-expanded={popup.open}
@@ -237,15 +244,13 @@ export default function ColorField({
       >
         {name && (
           <>
-            {name}
             <span
               ref={swatchRef}
               aria-hidden
-              className={styles.swatch}
+              className={styles.chip}
               style={{ background: value }}
             />
-            {/* The value, which the swatch shows only to the eye */}
-            <span className="sr-only">{value}</span>
+            <span className="truncate">{value.toUpperCase()}</span>
           </>
         )}
       </button>

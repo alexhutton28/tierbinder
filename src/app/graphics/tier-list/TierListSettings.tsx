@@ -147,7 +147,8 @@ export default function TierListSettings({
         ))}
         <Button
           ref={addRef}
-          variant="tertiary"
+          variant="secondary"
+          size="large"
           disabled={count >= MAX_TIERS}
           title={count >= MAX_TIERS ? `${MAX_TIERS} tiers at most` : undefined}
           className="self-start"
@@ -177,19 +178,22 @@ const LABEL_WIDTH_OPTIONS = LABEL_WIDTHS.map((value, i) => ({
 export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps<TierList>) {
   return (
     <>
-      <ColorField
-        name="Background"
-        label="Background color"
-        value={list.background}
-        onChange={(background) => onChange((l) => ({ ...l, background }))}
-      />
-      {/* The lines between tiers, and split cards' divider and edge */}
-      <ColorField
-        name="Tier Dividers"
-        label="Tier dividers color"
-        value={list.border}
-        onChange={(border) => onChange((l) => ({ ...l, border }))}
-      />
+      {/* Its two colors side by side, as a pair (stacking in a narrow sidebar) */}
+      <div className="tierbinder-pair">
+        <ColorField
+          name="Background"
+          label="Background color"
+          value={list.background}
+          onChange={(background) => onChange((l) => ({ ...l, background }))}
+        />
+        {/* The lines between tiers, and split cards' divider and edge */}
+        <ColorField
+          name="Tier Dividers"
+          label="Tier dividers color"
+          value={list.border}
+          onChange={(border) => onChange((l) => ({ ...l, border }))}
+        />
+      </div>
       <Segmented
         label="Label Width"
         value={list.labelWidth}

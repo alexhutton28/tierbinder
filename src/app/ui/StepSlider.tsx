@@ -64,36 +64,38 @@ export default function StepSlider<T extends string>({
   return (
     <div className={styles.slider} title={`${label}: ${options[index].label}`}>
       {end(startIcon, 0)}
-      <input
-        type="range"
-        className={styles.range}
-        min={0}
-        max={options.length - 1}
-        step={1}
-        value={index}
-        aria-label={label}
-        aria-valuetext={options[index].label}
-        onChange={(e) => onChange(options[Number(e.target.value)].value)}
-        onPointerDown={(e) => {
-          if (e.pointerType === 'mouse') return;
-          press.current = { x: e.clientX, dragging: false, picked: index };
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          const held = press.current;
-          if (!held || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          if (!held.dragging && Math.abs(e.clientX - held.x) < TOUCH_SLOP) return;
-          held.dragging = true;
-          pick(e);
-        }}
-        onPointerUp={(e) => {
-          if (press.current) pick(e);
-          press.current = null;
-        }}
-        onPointerCancel={() => {
-          press.current = null;
-        }}
-      />
+      <span className={styles.rail}>
+        <input
+          type="range"
+          className={styles.range}
+          min={0}
+          max={options.length - 1}
+          step={1}
+          value={index}
+          aria-label={label}
+          aria-valuetext={options[index].label}
+          onChange={(e) => onChange(options[Number(e.target.value)].value)}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse') return;
+            press.current = { x: e.clientX, dragging: false, picked: index };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const held = press.current;
+            if (!held || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            if (!held.dragging && Math.abs(e.clientX - held.x) < TOUCH_SLOP) return;
+            held.dragging = true;
+            pick(e);
+          }}
+          onPointerUp={(e) => {
+            if (press.current) pick(e);
+            press.current = null;
+          }}
+          onPointerCancel={() => {
+            press.current = null;
+          }}
+        />
+      </span>
       {end(endIcon, options.length - 1)}
     </div>
   );

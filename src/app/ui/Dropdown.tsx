@@ -4,6 +4,7 @@ import React from 'react';
 import { useAnchored, usePopup } from './anchored';
 import Button from './Button';
 import styles from './Dropdown.module.css';
+import RatioPill from './RatioPill';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
 
 // A labeled dropdown that opens and closes with the card menu's animation, top to
@@ -19,11 +20,14 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
 
 // A swatch of `color`, or `icon` (a 16px SVG in public/, drawn in the text color)
 type Look = { color?: string; outlined?: boolean; shape?: 'square' | 'card'; icon?: string };
+// What follows an option's name: a shape's ratio as a pill (`ratio`, ui/RatioPill.tsx)
+type After = { ratio?: string };
 
 export default function Dropdown<T extends string | number>({
   label,
   hideLabel = false,
   prop = false,
+  hint,
   chevron = true,
   value,
   options,
@@ -35,13 +39,15 @@ export default function Dropdown<T extends string | number>({
 }: {
   label: string;
   hideLabel?: boolean;
-  // A setting's row (.tierbinder-prop): its label at the left, the dropdown at the
-  // right, as every Customize setting is (Type, Shape)
+  // A setting (.tierbinder-prop): its label over the dropdown, which spans the room it's
+  // given with its chevron at the right, as every Customize setting is (Type, Shape)
   prop?: boolean;
+  // A tooltip on its button, also its description for screen readers (Shape's "Best for …")
+  hint?: string;
   chevron?: boolean;
   value: T;
   // `outlined` gives the swatch a light stroke; a `card` shape draws it card-shaped
-  options: ({ value: T; label: string } & Look)[];
+  options: ({ value: T; label: string } & Look & After)[];
   current?: { label: string } & Look;
   onChange: (value: T) => void;
   // Its button's look (a box, by default) and any classes it adds: the color picker's
@@ -97,7 +103,7 @@ export default function Dropdown<T extends string | number>({
     >
       <span
         id={labelId}
-        className={hideLabel || swatchOnly ? 'sr-only' : prop ? 'flex-none' : undefined}
+        className={hideLabel || swatchOnly ? 'sr-only' : prop ? 'tierbinder-prop-label' : undefined}
       >
         {label}
       </span>
@@ -114,10 +120,10 @@ export default function Dropdown<T extends string | number>({
               ? `${label}: ${(current ?? options[selected])?.label}`
               : hideLabel
                 ? label
-                : undefined
+                : hint
           }
           variant={swatchOnly ? 'icon' : variant}
-          className={`flex gap-2 items-center max-w-full ${swatchOnly ? styles.swatchOnly : ''} ${buttonClassName}`}
+          className={`flex gap-2 items-center max-w-full ${prop ? 'w-full' : ''} ${options.some((o) => o.ratio) ? styles.tagged : ''} ${swatchOnly ? styles.swatchOnly : ''} ${buttonClassName}`}
           onClick={() => setOpen((o) => !o)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -127,10 +133,34 @@ export default function Dropdown<T extends string | number>({
           }}
         >
           <Swatch {...(current ?? options[selected])} />
-          <span className={swatchOnly ? 'sr-only' : 'truncate'}>
-            {(current ?? options[selected])?.label}
-          </span>
-          {chevron && <span aria-hidden className={styles.chevron} />}
+          {prop && !current ? (
+            // Every option's words (and ratio) stacked in one cell, only the chosen one
+            // shown, so the button keeps room for its longest: a pair of settings then
+            // wraps at one sidebar width whatever's chosen, rather than jumping when a
+            // longer choice is picked
+            <span className={styles.reserve}>
+              {options.map((option, i) => (
+                <span
+                  key={option.value}
+                  aria-hidden={i !== selected || undefined}
+                  className={i === selected ? styles.shown : styles.held}
+                >
+                  <span className="truncate">{option.label}</span>
+                  {option.ratio && <RatioPill ratio={option.ratio} />}
+                </span>
+              ))}
+            </span>
+          ) : (
+            <>
+              <span className={swatchOnly ? 'sr-only' : 'truncate'}>
+                {(current ?? options[selected])?.label}
+              </span>
+              {!current && options[selected]?.ratio && !swatchOnly && (
+                <RatioPill ratio={options[selected].ratio} />
+              )}
+            </>
+          )}
+          {chevron && <span aria-hidden className={`${styles.chevron} ${prop ? 'ms-auto' : ''}`} />}
         </Button>
         {shown && (
           <div
@@ -159,6 +189,7 @@ export default function Dropdown<T extends string | number>({
               >
                 <Swatch {...option} />
                 {option.label}
+                {option.ratio && <RatioPill ratio={option.ratio} />}
               </button>
             ))}
           </div>

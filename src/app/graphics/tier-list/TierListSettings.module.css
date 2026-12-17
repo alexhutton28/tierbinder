@@ -31,9 +31,8 @@ textarea.name {
   mask: url('/x.svg') center / contain no-repeat;
 }
 
-/* A tier's remove button: as wide as a swatch, so its x sits in the column the Style
-   section's swatches and toggles end on, centered over the swatches, and as tall as the
-   row's field (element and class, to outweigh Button's square icon button) */
+/* A tier's remove button: as wide as the row's swatch, ending the row at the panel's
+   edge, and as tall as the row's field (element and class, to outweigh Button's square icon button) */
 button.remove {
   width: var(--tb-swatch);
   aspect-ratio: auto;

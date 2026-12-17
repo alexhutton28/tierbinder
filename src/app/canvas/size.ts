@@ -5,40 +5,41 @@ export const BOARD_HEIGHT = 675;
 
 // The shapes a board can have, for where it's posted. Every board is BOARD_HEIGHT tall in
 // design pixels, so rows and cards keep their size: a shape only sets how wide it is, and
-// so how many cards fit across. The image is exported at the shape's own size. `bestFor`
-// is where it's posted, for Save & Share's help text ("best for X and Bluesky posts").
+// so how many cards fit across. The image is exported at the shape's own size. Its name
+// (`label`) shows with its ratio (`id`) in a pill (ui/RatioPill.tsx); `bestFor` is where
+// it's posted, for the Shape dropdown's tooltip ("Best for X and Bluesky posts").
 export const SHAPES = [
   {
     id: '16:9',
-    label: 'Wide (16:9)',
+    label: 'Wide',
     bestFor: 'X and Bluesky posts',
     exportWidth: 2400,
     exportHeight: 1350,
   },
   {
     id: '1:1',
-    label: 'Square (1:1)',
+    label: 'Square',
     bestFor: 'Instagram posts and Discord',
     exportWidth: 1080,
     exportHeight: 1080,
   },
   {
     id: '4:5',
-    label: 'Portrait (4:5)',
+    label: 'Portrait',
     bestFor: 'Instagram and Facebook posts',
     exportWidth: 1080,
     exportHeight: 1350,
   },
   {
     id: '3:4',
-    label: 'Tall (3:4)',
+    label: 'Tall',
     bestFor: 'Instagram’s profile grid',
     exportWidth: 1080,
     exportHeight: 1440,
   },
   {
     id: '9:16',
-    label: 'Story (9:16)',
+    label: 'Story',
     bestFor: 'Instagram and Facebook Stories',
     exportWidth: 1080,
     exportHeight: 1920,

@@ -16,6 +16,26 @@ import { readDuration } from './motion';
 // Elements a screen reader names: controls, images, links and anything given a role
 const NAMEABLE = 'button, a[href], input, select, textarea, img, svg, [role], [tabindex]';
 
+const space = (name: string) =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+
+// Places a tooltip (or a popup that looks like one: ui/HeadingInfo.tsx) centered under
+// `target`, or above it when it doesn't fit below; 8px inside the window
+export function placeTip(tip: HTMLElement, target: HTMLElement) {
+  const box = target.getBoundingClientRect();
+  const gap = space('--spacing-2');
+  const edge = space('--spacing-3');
+  const below = box.bottom + gap + tip.offsetHeight <= window.innerHeight - edge;
+  tip.dataset.side = below ? 'below' : 'above';
+  const top = below ? box.bottom + gap : box.top - gap - tip.offsetHeight;
+  const left = Math.min(
+    Math.max(edge, box.left + box.width / 2 - tip.offsetWidth / 2),
+    window.innerWidth - edge - tip.offsetWidth
+  );
+  tip.style.top = `${Math.max(edge, top)}px`;
+  tip.style.left = `${left}px`;
+}
+
 export function useTooltips() {
   React.useEffect(() => {
     const hover = matchMedia('(hover: hover) and (pointer: fine)');
@@ -65,22 +85,8 @@ export function useTooltips() {
       if (shown) place();
     });
 
-    const space = (name: string) => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
-    // Under the element, or above it when it doesn't fit below; 8px inside the window
     const place = () => {
-      if (!target) return;
-      const box = target.getBoundingClientRect();
-      const gap = space('--spacing-2');
-      const edge = space('--spacing-3');
-      const below = box.bottom + gap + tip.offsetHeight <= window.innerHeight - edge;
-      tip.dataset.side = below ? 'below' : 'above';
-      const top = below ? box.bottom + gap : box.top - gap - tip.offsetHeight;
-      const left = Math.min(
-        Math.max(edge, box.left + box.width / 2 - tip.offsetWidth / 2),
-        window.innerWidth - edge - tip.offsetWidth
-      );
-      tip.style.top = `${Math.max(edge, top)}px`;
-      tip.style.left = `${left}px`;
+      if (target) placeTip(tip, target);
     };
     const show = (instant: boolean) => {
       if (!target?.isConnected || quiet || dropped) return;

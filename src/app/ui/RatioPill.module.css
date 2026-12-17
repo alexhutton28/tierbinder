@@ -1,0 +1,15 @@
+/* A quiet tag: caption text in Petrel 300 on Petrel 800, 4px corners and 4px each side,
+   as tall as its line, so it sits in a row or a dropdown's option without making it
+   taller */
+.pill {
+  flex: none;
+  padding-inline: var(--spacing-2);
+  border-radius: var(--radius-small);
+  background: var(--tb-pill);
+  color: var(--tb-pill-text);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  /* stylelint-disable-next-line custom-property-pattern -- Tailwind sets the name */
+  line-height: var(--text-caption--line-height);
+  font-variant-numeric: tabular-nums;
+}

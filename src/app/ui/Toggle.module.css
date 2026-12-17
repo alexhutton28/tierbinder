@@ -1,22 +1,24 @@
 @reference "../globals.css";
 
-/* A setting's row: its words at the left and the switch at the right, as tall as a
-   control so a section of settings keeps one rhythm. Like a color row, it spans its
-   section, lights up on hover and reaches 4px past it on each side, so its words line up
-   with the other labels and the switch with the swatches. The switch stays on the first
-   line when the words wrap. */
+/* A setting that is its own label: its words at the left in the controls' text color
+   (the switch is the control, so they read as its words, not a caption over it) and the
+   switch 8px after them, not across the panel, so the two read as one thing; as tall as
+   a control so a section keeps one rhythm. As wide as its words and switch (at most the
+   section's width), it lights up on hover and reaches 4px past them on each side, so its
+   words line up with the other settings' labels and controls. The switch stays on the
+   first line when the words wrap. */
 .row {
   display: flex;
-  align-self: stretch;
-  gap: var(--spacing-4);
+  align-self: flex-start;
+  max-width: calc(100% + 2 * var(--spacing-2));
+  gap: var(--spacing-3);
   align-items: flex-start;
-  justify-content: space-between;
   min-height: var(--tb-control-height);
   margin-inline: calc(-1 * var(--spacing-2));
   padding-block: calc((var(--tb-control-height) - 1lh) / 2);
   padding-inline: var(--spacing-2);
   border-radius: var(--tb-radius);
-  color: var(--tb-label);
+  color: var(--tb-control-text);
   text-align: start;
   cursor: pointer;
   transition:
@@ -27,7 +29,6 @@
 
 .row:hover {
   background: var(--tb-control-hover);
-  color: var(--tb-label-hover);
 }
 
 .words {
@@ -35,7 +36,7 @@
 }
 
 /* On touch screens a full touch target that gives the extra height back as negative
-   margin, so settings keep their 8px spacing (as a color row does) */
+   margin, so settings keep their spacing */
 @media (pointer: coarse) {
   .row {
     min-height: var(--tb-touch-target);
