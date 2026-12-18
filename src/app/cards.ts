@@ -161,6 +161,8 @@ export function proxied(url: string) {
 // (imageHosts.ts): a board link naming any other address gets the card's "no image".
 export const CARD_IMAGE_CORS = 'anonymous';
 const LOAD_TIMEOUT = 10_000;
+// How long an image that failed both ways is taken as failed before it's tried again
+const RETRY_AFTER = 120_000;
 
 // One load per image URL for the whole session
 const images = new Map<string, Promise<HTMLImageElement>>();
@@ -204,7 +206,10 @@ export function loadImage(url: string) {
         return img;
       })
       .catch((e) => {
-        images.delete(url); // let a later render retry
+        // A later render can try again, but not straight away: a host that's gone (#90)
+        // would otherwise make every export wait out the loads again for nothing, and a
+        // card already drawn as "(no image)" doesn't redraw from a retry anyway
+        setTimeout(() => images.delete(url), RETRY_AFTER);
         throw e;
       });
     images.set(url, image);
