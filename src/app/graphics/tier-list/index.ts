@@ -50,6 +50,20 @@ const tierList: GraphicType<TierList> = {
       tray: { ...list.tray, color: fresh.tray.color },
     };
   },
+  theme: (list) => ({
+    background: list.background,
+    border: list.border,
+    tray: list.tray.color,
+    tiers: list.tiers.map((t) => t.color),
+  }),
+  // Its tiers take the theme's colors top to bottom; any past them keep theirs
+  applyTheme: (list, theme) => ({
+    ...list,
+    background: theme.background,
+    border: theme.border,
+    tiers: list.tiers.map((t, i) => ({ ...t, color: theme.tiers?.[i] ?? t.color })),
+    tray: { ...list.tray, color: theme.tray },
+  }),
   // Its cards stay in their tiers, closer together on a narrower board
   reshape: (list, shape) => ({ ...list, shape }),
   cardWidth: (list) => tierCardWidth(list.tiers.length),
