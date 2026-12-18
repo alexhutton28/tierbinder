@@ -42,7 +42,7 @@ body {
    through) it's the top bar's color above and the sidebar's below, as at the page's own top
    and foot on a phone. */
 html {
-  background: linear-gradient(var(--color-storm-400) 50%, var(--color-petrel-900) 50%)
+  background: linear-gradient(var(--color-petrel-950) 50%, var(--color-petrel-900) 50%)
     var(--color-petrel-900);
   line-height: normal;
 
@@ -72,7 +72,7 @@ canvas,
    there). */
 body {
   --tb-page: var(--color-petrel-950);
-  --tb-top: var(--color-storm-400);
+  --tb-top: var(--color-petrel-950);
   --tb-bar: var(--color-petrel-900);
   --tb-line: var(--color-petrel-800);
   --tb-text: var(--color-petrel-100);

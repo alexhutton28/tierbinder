@@ -1,0 +1,20 @@
+@reference "../globals.css";
+
+/* Bindey and the name, 8px apart, centered on each other. The name is Figtree Medium in
+   Petrel 50 at the logo's own size, a step past the type scale's, with a hair of letter
+   spacing. */
+.logo {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+
+.name {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-petrel-50);
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}

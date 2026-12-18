@@ -9,6 +9,12 @@
   padding-top: env(safe-area-inset-top);
   padding-inline: var(--spacing-4);
   background: var(--tb-top);
+
+  /* Beside the board, the sidebar's edge line runs up past it, since the bar and the
+     workspace are the same color */
+  @variant beside {
+    border-right: var(--tb-line-width) solid var(--tb-line);
+  }
 }
 
 /* Under b8 with the sidebar folded, the board takes the whole page but the sidebar's bar
@@ -91,9 +97,9 @@
   }
 }
 
-/* While the sidebar is hidden: the light binder mark where the top bar's logo was (the
-   same box: as tall as the top bar, 16px in; the light logo cut to its mark), under the
-   top bar as it slides away with the colored logo. It fades in once the slide is over
+/* While the sidebar is hidden: Bindey's binder where the top bar's logo was (the same
+   box: as tall as the top bar, 16px in), under the top bar as
+   it slides away with the whole logo. It fades in once the slide is over
    (data-settled, Editor.tsx), and not at all when it would touch the board (data-size);
    leaving, it fades out as the top bar comes back. */
 .floatingBrand {
@@ -118,11 +124,6 @@
     visibility: visible;
     animation: view-fade var(--duration-fade) ease-out;
   }
-}
-
-.lightLogo {
-  width: var(--logo-mark-width);
-  overflow: hidden;
 }
 
 .floatingBrandLeaving {
@@ -677,7 +678,7 @@
   }
 }
 
-/* Folded (under b8): only its head, a bar of the light logo and the button that opens it,
+/* Folded (under b8): only its head, a bar of the logo and the button that opens it,
    above the home indicator; a press anywhere on it opens it */
 .sideFolded {
   flex: none;
@@ -693,7 +694,7 @@
   }
 }
 
-/* The light logo fades in once the sidebar is down */
+/* The logo fades in once the sidebar is down */
 .foldedBrand {
   animation: folded-brand var(--duration-fade) ease-out;
 }

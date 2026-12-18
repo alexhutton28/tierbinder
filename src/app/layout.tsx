@@ -31,7 +31,7 @@ export const viewport: Viewport = {
   // An on-screen keyboard overlays the page rather than shortening it, so it can't turn a
   // portrait tablet's page landscape and move the sidebar beside the board while typing
   interactiveWidget: 'resizes-visual',
-  themeColor: '#78A5BD', // storm-400
+  themeColor: '#12171A', // petrel-950
 };
 
 // Own scroll container (html and body don't scroll); from b8 up and below it alike the

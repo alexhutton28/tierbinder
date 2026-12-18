@@ -34,6 +34,12 @@
   padding-top: env(safe-area-inset-top);
   padding-inline: var(--spacing-4);
   background: var(--tb-top);
+
+  /* Beside the board, the sidebar's edge line runs up past it, since the bar and the
+     workspace are the same color */
+  @variant beside {
+    border-right: var(--tb-line-width) solid var(--tb-line);
+  }
 }
 
 .side {

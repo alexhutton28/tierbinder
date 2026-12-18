@@ -1,7 +1,6 @@
 'use client';
 
 import Konva from 'konva';
-import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 import { flushSync } from 'react-dom';
@@ -81,6 +80,7 @@ import { keyed, useInputModality } from './ui/modality';
 import { useTooltips } from './ui/tooltip';
 import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
 import { titleCase, cardCount } from './text';
+import { Logo, LogoMark, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 // The editor: the board, drawn by the document's graphic type (see graphics/types.ts), plus
 // the top bar and sidebar shared by every graphic.
@@ -236,11 +236,6 @@ type ResultMenu = {
   of: CardResult[];
 };
 
-// The light binder mark shown where the top bar's logo was while the sidebar is hidden
-// (cut from tierbinder-combined-light.svg, drawn at 137×28), at the top bar logo's height
-// (25px), so it lands where the top bar's mark was; shown when it has this room around it
-// beside the board (space-3)
-const LOGO_HEIGHT = 25;
 // Under b8, with the sidebar folded, the one-row card tray's cards are this many times
 // full size (the board gives up a little height for them)
 const FOLDED_TRAY_SCALE = 1.3;
@@ -250,8 +245,8 @@ const FOLDED_TRAY_SCALE = 1.3;
 const FOLDED_TRAY_VISIBLE = 3;
 // ...and never wider than this on screen (CSS pixels)
 const FOLDED_TRAY_MAX = 100;
-const LIGHT_LOGO_WIDTH = (137 * LOGO_HEIGHT) / 28;
-const LOGO_MARK_WIDTH = (32 * LOGO_HEIGHT) / 28;
+// The binder shown where the top bar's logo was while the sidebar is hidden (ui/Logo.tsx) shows
+// only when it has this room around it beside the board (space-3)
 const LOGO_CLEARANCE = 8;
 
 // A motion token (e.g. --duration-move) in ms
@@ -1129,7 +1124,7 @@ export default function Editor() {
       // (from the sidebar's top under b8, where it scrolls as one: the nav must be in sight)
       side.scrollTo({ top: 0 });
       const style = getComputedStyle(head);
-      // The folded bar's row: the light logo and the button, not the nav it replaces, which
+      // The folded bar's row: the logo and the button, not the nav it replaces, which
       // is taller, so the slide ends at the bar's own height instead of popping down to it
       const button = head.querySelector<HTMLElement>(`.${styles.foldButton}`);
       const row = Math.max(LOGO_HEIGHT, button?.offsetHeight ?? 0);
@@ -1208,8 +1203,8 @@ export default function Editor() {
   }, [tab, wide, oneScroll]);
   const showSidebarRef = React.useRef<HTMLButtonElement>(null);
   const sidebarCollapsed = wide && sidebarHidden;
-  // While the sidebar is hidden, the light binder mark fades in where the top bar's logo
-  // was (the colored one goes with the sidebar), once the slide is over (`data-settled`),
+  // While the sidebar is hidden, Bindey's binder fades in where the top bar's logo
+  // was (the whole logo goes with the sidebar), once the slide is over (`data-settled`),
   // as a button that brings the sidebar back; only when it clears the board (`data-size`,
   // measured as the board moves). Showing the sidebar fades it out (`logoLeaving`) as the
   // top bar comes back.
@@ -2096,7 +2091,7 @@ export default function Editor() {
         top + LOGO_HEIGHT + LOGO_CLEARANCE <= b.top ||
         b.right + LOGO_CLEARANCE <= left ||
         b.bottom + LOGO_CLEARANCE <= top;
-      // Only the binder mark, never the wordmark
+      // Only the binder, never the name
       const size = clears(LOGO_MARK_WIDTH) ? 'mark' : null;
       if (size) logo.dataset.size = size;
       else delete logo.dataset.size;
@@ -3697,7 +3692,7 @@ export default function Editor() {
       }
     >
       <Link href="/" className={styles.brand}>
-        <Image src="/tierbinder-combined-dark.svg" alt="TierBinder" width={114} height={25} />
+        <Logo />
       </Link>
     </header>
   );
@@ -3720,11 +3715,6 @@ export default function Editor() {
             ref={floatingLogoRef}
             type="button"
             className={`${styles.floatingBrand} ${logoLeaving ? styles.floatingBrandLeaving : ''}`}
-            style={
-              {
-                '--logo-mark-width': `${LOGO_MARK_WIDTH}px`,
-              } as React.CSSProperties
-            }
             // A pointer shortcut only: the show button at the bottom left is the one keyboards
             // and screen readers get, so the same control isn't met twice
             tabIndex={-1}
@@ -3733,14 +3723,7 @@ export default function Editor() {
             inert={viewing !== null || logoLeaving}
             onClick={toggleSidebar}
           >
-            <span className={styles.lightLogo}>
-              <Image
-                src="/tierbinder-combined-light.svg"
-                alt=""
-                width={LIGHT_LOGO_WIDTH}
-                height={LOGO_HEIGHT}
-              />
-            </span>
+            <LogoMark />
           </button>
         )}
         {/* What the arrow keys picked or moved on the board, read out as it happens */}
@@ -3850,16 +3833,11 @@ export default function Editor() {
                     if (folded && !(e.target as Element).closest('button')) foldSidebar();
                   }}
                 >
-                  {/* Folded on a phone: a bar at the page's foot, the light logo at its left and
+                  {/* Folded on a phone: a bar at the page's foot, the logo at its left and
               the button to open it again at its right; the nav stays mounted, hidden */}
                   {folded && (
                     <div className={`${styles.foldedBrand} flex flex-1 min-w-0`}>
-                      <Image
-                        src="/tierbinder-combined-light.svg"
-                        alt="TierBinder"
-                        width={LIGHT_LOGO_WIDTH}
-                        height={LOGO_HEIGHT}
-                      />
+                      <Logo />
                     </div>
                   )}
                   <div
