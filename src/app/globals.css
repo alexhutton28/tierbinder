@@ -146,6 +146,7 @@ body {
      design/hutton-design-system.md). Everything else is sized by the layout. */
   --tb-line-width: 1px;
   --tb-focus-width: 2px;
+
   /* The top bar: under b8, the logo's row (--tb-logo-height, which layout.tsx sets from
      Logo.tsx) with 8px and a hairline above and below it, as the sidebar's nav has under
      its line, so the logo is as far above the board as the nav is below it. Beside the
