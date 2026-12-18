@@ -33,7 +33,7 @@ const SKIP_SERIES = new Set(['tcgp']);
 
 async function get(path, base = API) {
   const res = await fetch(`${base}${path}`);
-  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`${path}: ${res.status}`), { status: res.status });
   return res.json();
 }
 
@@ -50,13 +50,14 @@ async function writeJson(url, data) {
 // As in tcgdex.ts: sets left out, so their images aren't looked for
 const MISNUMBERED = new Set(['30th-c']);
 
-// Whether both of a card's images (the board's and the thumbnail) load. Only a 404 means
-// no image; anything else failing stops the run, so an outage or rate limit isn't written
-// down as cards without images.
+// Whether both of a card's images (the board's and the thumbnail) load. Only a 404 or 410
+// (gone for good) means no image; anything else failing stops the run, so an outage or rate
+// limit isn't written down as cards without images.
+const GONE = new Set([404, 410]);
 async function loads(urls) {
   for (const url of urls) {
     const res = await fetch(url, { method: 'HEAD' });
-    if (res.status === 404) return false;
+    if (GONE.has(res.status)) return false;
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
     if (!res.headers.get('Content-Type')?.startsWith('image/')) return false;
   }
@@ -150,9 +151,26 @@ for (const s of details) {
 // The rest from pokemon-tcg-data: its sets by code (or by name, for the few without one).
 // Sets that share a code can share numbers (Celebrations and its Classic Collection), so
 // each number keeps every card, and only one with the same name is used.
-const fillSets = await get('/sets/en.json', FILL_DATA);
-let fromFill = 0;
-for (const { s, code, missing } of stillMissing) {
+// If its JSON is gone from GitHub (its API ends March 1, 2027, and the repo may follow), the
+// run goes on without it: the cards the last run filled from it keep those images while they
+// still load (`lastFill`), so TCGdex's data keeps refreshing, and they drop out once the
+// images are gone too.
+const fillSets = await get('/sets/en.json', FILL_DATA).catch((e) => {
+  if (!GONE.has(e.status)) throw e;
+  return null;
+});
+const lastExtra = JSON.parse(
+  await readFile(new URL('../src/app/api/extra-images.json', import.meta.url), 'utf8').catch(
+    () => '{}'
+  )
+);
+// The last run's image pair for a card, if it was one of pokemon-tcg-data's
+const lastFill = (setId, cardId) => {
+  const urls = lastExtra[setId]?.[cardId];
+  return urls && !urls[0].startsWith(ASSETS) ? urls : undefined;
+};
+// Each still-missing card's pokemon-tcg-data image pair, by number and name
+async function fillPairs(s, code, missing) {
   const matches = fillSets.filter((f) =>
     f.ptcgoCode ? f.ptcgoCode === (FILL_CODES[code] ?? code) : f.name === s.name
   );
@@ -164,13 +182,22 @@ for (const { s, code, missing } of stillMissing) {
       cards.set(key, [...(cards.get(key) ?? []), card]);
     }
   }
-  const pairs = missing.flatMap((card) => {
+  return missing.flatMap((card) => {
     // A different name means a different card under that number: left out
     const match = cards
       .get(numberKey(card.localId))
       ?.find((c) => nameKey(c.name) === nameKey(card.name));
     return match ? [[card.localId, [match.images.large, match.images.small]]] : [];
   });
+}
+let fromFill = 0;
+for (const { s, code, missing } of stillMissing) {
+  const pairs = fillSets
+    ? await fillPairs(s, code, missing)
+    : missing.flatMap((card) => {
+        const urls = lastFill(s.id, card.localId);
+        return urls ? [[card.localId, urls]] : [];
+      });
   const found = await loading(pairs);
   if (Object.keys(found).length) {
     extra[s.id] = { ...extra[s.id], ...found };
@@ -358,6 +385,11 @@ try {
 }
 
 const left = stillMissing.reduce((n, m) => n + m.missing.length, 0) - fromFill;
+if (!fillSets) {
+  console.warn(
+    `pokemon-tcg-data's JSON is gone from GitHub: kept ${fromFill} of the last run's images from it that still load. See issue #90.`
+  );
+}
 console.log(
   `Wrote ${Object.keys(sorted).length} sets (${empty.size} codes empty), and images for ${fromTcgdex} cards from TCGdex's asset host and ${fromFill} from pokemon-tcg-data (${left} cards still without one). ${previewed} ${fellBack}`
 );
