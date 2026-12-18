@@ -183,6 +183,34 @@ const POOL_ACTIONS = {
 // The toast for cards taken out of the card tray (Clear Card Tray, or a pool clicked again)
 const removedMessage = (n: number) => `Removed ${cardCount(n)} From the Card Tray`;
 
+// The selected cards: the picked one, and any added to it (#41)
+type Selection = { id: string | null; extraIds: string[] };
+const NO_SELECTION: Selection = { id: null, extraIds: [] };
+// Picks one card (or none), as before: the others leave the selection, unless the pick
+// keeps the same card (a removal that missed it). `change` sets the whole selection.
+type SelectAction =
+  string | null | ((id: string | null) => string | null) | { change: (s: Selection) => Selection };
+function select(s: Selection, action: SelectAction): Selection {
+  if (action && typeof action === 'object') return action.change(s);
+  const id = typeof action === 'function' ? action(s.id) : action;
+  return id === s.id ? s : { id, extraIds: [] };
+}
+// Whether a mouse press adds to the selection: Shift, ⌘ on a Mac, Ctrl elsewhere (Ctrl and
+// a click is the right-click on a Mac)
+const addsToSelection = (e: MouseEvent) =>
+  e.shiftKey || (/Mac|iPhone|iPad/.test(navigator.platform) ? e.metaKey : e.ctrlKey);
+// A selection box from where it was pressed to where the pointer is, in design pixels
+type Box = { from: Point; to: Point };
+const boxRect = ({ from, to }: Box) => ({
+  x: Math.min(from.x, to.x),
+  y: Math.min(from.y, to.y),
+  width: Math.abs(to.x - from.x),
+  height: Math.abs(to.y - from.y),
+});
+// How far a mouse moves from a press on the board's or the tray's space before it drags a
+// selection box, in CSS pixels
+const BOX_SLOP = 4;
+
 // Presentation mode's card menu row that moves the card (shown as "Move to Tier", or "Add
 // to Tier" for a tray card: moveLabel), opening a flyout of the places it can go
 const MOVE_TO = 'Move to';
@@ -544,7 +572,13 @@ export default function Editor() {
   });
   const graphic = currentGraphic(doc);
   const type = typeOf(graphic.kind);
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  // The selection: the picked card (`selectedId`: its menu, the keys, a drag, Replace),
+  // and any more added to it with Shift, ⌘ or Ctrl and a click, or a box dragged on the
+  // board's or the tray's space (`extraIds`), which Delete removes with it (#41)
+  // (a reducer, so setSelectedId is as stable as a state setter)
+  const [selection, setSelectedId] = React.useReducer(select, NO_SELECTION);
+  const selectedId = selection.id;
+  const setSelection = (change: (s: Selection) => Selection) => setSelectedId({ change });
   const [scale, setScale] = React.useState(1);
   const [fontFamily, setFontFamily] = React.useState('sans-serif');
   // The interface's font (Figtree), for canvas text that belongs to the editor (the empty
@@ -2129,10 +2163,45 @@ export default function Editor() {
 
   // Only a card that shows: not one in a card tray that's turned off
   const selectedShown = placements.some((p) => p.item.id === selectedId);
+  // Every selected card that shows, the picked one first
+  const selectedIds = [selectedId, ...selection.extraIds].filter(
+    (id): id is string => id !== null && placements.some((p) => p.item.id === id)
+  );
+  const selectedKey = selectedIds.join(' ');
+  // Removes every selected card that shows: one card as before, several as one undo step
+  // with a toast saying how many went
   const removeSelected = React.useCallback(() => {
-    if (!selectedId || !selectedShown) return;
-    removeCard(selectedId);
-  }, [selectedId, selectedShown, removeCard]);
+    const ids = new Set(selectedKey ? selectedKey.split(' ') : []);
+    if (ids.size === 0) return;
+    if (ids.size === 1) {
+      removeCard([...ids][0]);
+      return;
+    }
+    setGraphic((g) => mapEveryCard(g, (i) => (ids.has(i.id) ? null : i)));
+    setSelection(() => NO_SELECTION);
+    setCardMenu(null);
+    setPicking((p) => (p && ids.has(p.id) ? null : p));
+    showToast(`Removed ${cardCount(ids.size)}`, { undo: true });
+  }, [selectedKey, removeCard, setGraphic]);
+
+  // A card clicked with Shift, ⌘ or Ctrl held (`addingPress`, read as the press began) joins
+  // the selection, or leaves it if it was in it; without, it's the one card selected
+  const addingPress = React.useRef(false);
+  const selectCard = (id: string | null) => {
+    if (!addingPress.current) {
+      setSelectedId(id);
+      return;
+    }
+    setSelection((s) => {
+      // The picked card clicked again (its own deselect): the next one takes its place
+      if (id === null || id === s.id) {
+        const [next = null, ...rest] = s.extraIds;
+        return { id: next, extraIds: rest };
+      }
+      if (s.extraIds.includes(id)) return { ...s, extraIds: s.extraIds.filter((e) => e !== id) };
+      return s.id ? { ...s, extraIds: [...s.extraIds, id] } : { id, extraIds: [] };
+    });
+  };
 
   // Turns the card tray on or off (its cards stay saved). Turned off while it's the Add to
   // choice: back to the first tier, so the next card doesn't quietly turn it on again
@@ -2559,6 +2628,88 @@ export default function Editor() {
   }
   React.useEffect(() => () => cancelBoardPress(), []);
 
+  // A mouse pressed on the board's or the tray's space with the Move tool and dragged past
+  // BOX_SLOP draws a selection box: every card it touches is selected as it's let go (added
+  // to the selection with Shift, ⌘ or Ctrl held), and the click it ends with picks no tier.
+  // Not on touch screens, where a drag there pans the tray or does nothing.
+  const [selectionBox, setSelectionBox] = React.useState<Box | null>(null);
+  const boxEnded = React.useRef(false);
+  const endBox = React.useRef<(() => void) | null>(null);
+  function startBox(e: Konva.KonvaEventObject<PointerEvent>) {
+    endBox.current?.();
+    const stage = e.target.getStage();
+    if (
+      !stage ||
+      e.evt.pointerType !== 'mouse' ||
+      e.evt.button !== 0 ||
+      tool !== DEFAULT_TOOL ||
+      e.target.findAncestor('.card', true)
+    )
+      return;
+    const { pointerId, clientX, clientY } = e.evt;
+    const adding = addingPress.current;
+    const at = (ev: { clientX: number; clientY: number }): Point => {
+      const r = stage.container().getBoundingClientRect();
+      return {
+        x: (ev.clientX - r.left - stage.x()) / stage.scaleX(),
+        y: (ev.clientY - r.top - stage.y()) / stage.scaleY(),
+      };
+    };
+    const start = at(e.evt);
+    let box: Box | null = null;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      if (!box && Math.hypot(ev.clientX - clientX, ev.clientY - clientY) <= BOX_SLOP) return;
+      box = { from: start, to: at(ev) };
+      setSelectionBox(box);
+    };
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      stop();
+      if (!box) return;
+      boxEnded.current = true;
+      selectInBox(box, adding);
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', stop);
+      endBox.current = null;
+      setSelectionBox(null);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', stop);
+    endBox.current = stop;
+  }
+  React.useEffect(() => () => endBox.current?.(), []);
+  // With the latest render's cards, for a box let go after they moved
+  const selectInBoxRef = React.useRef<(box: Box, adding: boolean) => void>(() => {});
+  React.useEffect(() => {
+    selectInBoxRef.current = (box, adding) => {
+      const r = boxRect(box);
+      const touches = (p: { x: number; y: number; width: number; height: number }) =>
+        p.x < r.x + r.width && p.x + p.width > r.x && p.y < r.y + r.height && p.y + p.height > r.y;
+      // (a one-row tray's cards scrolled out of its view aren't touched)
+      const inTrayView = (p: { x: number; width: number }) =>
+        p.x + p.width > trayLeft && p.x < trayLeft + shownTrayWidth;
+      const hit = [
+        ...boardPlacements.filter(touches),
+        ...trayPlacements.filter((p) => touches(p) && inTrayView(p)),
+      ]
+        .filter((p) => !arriving.has(p.item.id))
+        .map((p) => p.item.id);
+      setCardMenu(null);
+      setSelection((s) => {
+        const [id = null, ...extraIds] = adding
+          ? [...new Set([...(s.id ? [s.id] : []), ...s.extraIds, ...hit])]
+          : hit;
+        return { id, extraIds };
+      });
+    };
+  });
+  const selectInBox = (box: Box, adding: boolean) => selectInBoxRef.current(box, adding);
+
   // A tier (or the card tray, the last target) clicked on the board: it's the Add to choice
   // from then on, and with a card selected, the card moves to its end and stays selected.
   // The blank canvas's cards have no place in a target, so they only move into the tray.
@@ -2566,6 +2717,11 @@ export default function Editor() {
     // (not the tap a long press ends with, which opened the board menu)
     if (boardLongPressed.current) {
       boardLongPressed.current = false;
+      return;
+    }
+    // (nor the click a selection box ends with)
+    if (boxEnded.current) {
+      pressSelection.current = null;
       return;
     }
     const id = pressSelection.current;
@@ -2828,6 +2984,12 @@ export default function Editor() {
     if (!direction && !openMenu && !remove && e.key !== 'Home' && e.key !== 'End') return;
     // (Alt+Left would go back a page on Windows)
     e.preventDefault();
+    if (remove && selectedIds.length > 1) {
+      e.stopPropagation();
+      announce(`Removed ${selectedIds.length} cards`);
+      removeSelected();
+      return;
+    }
     if (remove && selected) {
       // Not the page's Delete, which would leave nothing picked: the next card in its place
       // (or the one before) takes the selection, so the arrows go on from there
@@ -4703,8 +4865,11 @@ export default function Editor() {
                     // card selected moves the card there (pickTargetOnBoard)
                     // (not while a replacement is being picked, which keeps its card selected)
                     onPointerDown={(e) => {
+                      addingPress.current = e.evt.pointerType === 'mouse' && addsToSelection(e.evt);
+                      boxEnded.current = false;
                       pressSelection.current = selectedShown && !picking ? selectedId : null;
                       startBoardPress(e);
+                      startBox(e);
                     }}
                     // A right-click on the board itself opens the board menu in place of the
                     // browser's (a card's and the tray's open their own, and prevent this)
@@ -4732,7 +4897,10 @@ export default function Editor() {
                       // A double click's second press (a tier label opening its name, or a tier's or the
                       // card tray's space opening Add Cards) moves nothing
                       if (e.evt.detail > 1) pressSelection.current = null;
-                      if (e.target === e.target.getStage() || e.target.hasName('background')) {
+                      if (
+                        (e.target === e.target.getStage() || e.target.hasName('background')) &&
+                        !addingPress.current
+                      ) {
                         setSelectedId(null);
                       }
                     }}
@@ -4749,7 +4917,7 @@ export default function Editor() {
                       interfaceFont={interfaceFont}
                       scale={scale}
                       onChange={(next) => setGraphic(() => next)}
-                      onSelect={setSelectedId}
+                      onSelect={selectCard}
                       onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                       onCardDrop={boardCardDrop}
                       cardDragWidth={cardDragWidth}
@@ -4773,7 +4941,7 @@ export default function Editor() {
                         scale={scale}
                         border={graphic.border}
                         fontFamily={fontFamily}
-                        onSelect={setSelectedId}
+                        onSelect={selectCard}
                         onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                         onCardDrop={trayCardDrop}
                         onPick={() => pickTargetOnBoard(boardTargets.length, true)}
@@ -4805,14 +4973,28 @@ export default function Editor() {
                   (CardNode moves it here) */}
                       <Group name="drag" />
                       {placements
-                        .filter((p) => p.item.id === selectedId)
+                        .filter((p) => selectedIds.includes(p.item.id))
                         .map((p) => (
-                          <Group key={p.item.id} ref={outlineRef} listening={false}>
+                          <Group
+                            key={p.item.id}
+                            // (only the picked card can be dragged while it's selected)
+                            ref={p.item.id === selectedId ? outlineRef : undefined}
+                            listening={false}
+                          >
                             {outlineRings(p, scale).map((ring, i) => (
                               <Rect key={i} {...ring} />
                             ))}
                           </Group>
                         ))}
+                      {selectionBox && (
+                        <Rect
+                          {...boxRect(selectionBox)}
+                          stroke={OUTLINE.ringColor}
+                          strokeWidth={OUTLINE.minRing / scale}
+                          dash={[4 / scale, 4 / scale]}
+                          listening={false}
+                        />
+                      )}
                     </Layer>
                   </Stage>
                   {shownMenu &&
