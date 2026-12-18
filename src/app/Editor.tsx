@@ -81,6 +81,7 @@ import { keyed, useInputModality } from './ui/modality';
 import { useTooltips } from './ui/tooltip';
 import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
 import { titleCase, cardCount } from './text';
+import { LOGO_HEIGHT, LOGO_MARK_WIDTH, LOGO_SRC, LOGO_WIDTH } from './logo';
 
 // The editor: the board, drawn by the document's graphic type (see graphics/types.ts), plus
 // the top bar and sidebar shared by every graphic.
@@ -236,11 +237,6 @@ type ResultMenu = {
   of: CardResult[];
 };
 
-// The logo (tierbinder-logo.svg, drawn at 129×28, Bindey's binder the first 23.76 of it)
-// is shown 25px tall: in the top bar, in the folded sidebar's bar, and, while the sidebar is
-// hidden, cut to the binder where the top bar's was, so it lands where the top bar's binder
-// was; shown when it has this room around it beside the board (space-3)
-const LOGO_HEIGHT = 25;
 // Under b8, with the sidebar folded, the one-row card tray's cards are this many times
 // full size (the board gives up a little height for them)
 const FOLDED_TRAY_SCALE = 1.3;
@@ -250,8 +246,8 @@ const FOLDED_TRAY_SCALE = 1.3;
 const FOLDED_TRAY_VISIBLE = 3;
 // ...and never wider than this on screen (CSS pixels)
 const FOLDED_TRAY_MAX = 100;
-const LOGO_WIDTH = (129 * LOGO_HEIGHT) / 28;
-const LOGO_MARK_WIDTH = (23.76 * LOGO_HEIGHT) / 28;
+// The binder shown where the top bar's logo was while the sidebar is hidden (logo.ts) shows
+// only when it has this room around it beside the board (space-3)
 const LOGO_CLEARANCE = 8;
 
 // A motion token (e.g. --duration-move) in ms
@@ -1129,7 +1125,7 @@ export default function Editor() {
       // (from the sidebar's top under b8, where it scrolls as one: the nav must be in sight)
       side.scrollTo({ top: 0 });
       const style = getComputedStyle(head);
-      // The folded bar's row: the light logo and the button, not the nav it replaces, which
+      // The folded bar's row: the logo and the button, not the nav it replaces, which
       // is taller, so the slide ends at the bar's own height instead of popping down to it
       const button = head.querySelector<HTMLElement>(`.${styles.foldButton}`);
       const row = Math.max(LOGO_HEIGHT, button?.offsetHeight ?? 0);
@@ -1208,8 +1204,8 @@ export default function Editor() {
   }, [tab, wide, oneScroll]);
   const showSidebarRef = React.useRef<HTMLButtonElement>(null);
   const sidebarCollapsed = wide && sidebarHidden;
-  // While the sidebar is hidden, the light binder mark fades in where the top bar's logo
-  // was (the colored one goes with the sidebar), once the slide is over (`data-settled`),
+  // While the sidebar is hidden, Bindey's binder fades in where the top bar's logo
+  // was (the whole logo goes with the sidebar), once the slide is over (`data-settled`),
   // as a button that brings the sidebar back; only when it clears the board (`data-size`,
   // measured as the board moves). Showing the sidebar fades it out (`logoLeaving`) as the
   // top bar comes back.
@@ -2096,7 +2092,7 @@ export default function Editor() {
         top + LOGO_HEIGHT + LOGO_CLEARANCE <= b.top ||
         b.right + LOGO_CLEARANCE <= left ||
         b.bottom + LOGO_CLEARANCE <= top;
-      // Only the binder mark, never the wordmark
+      // Only the binder, never the name
       const size = clears(LOGO_MARK_WIDTH) ? 'mark' : null;
       if (size) logo.dataset.size = size;
       else delete logo.dataset.size;
@@ -3697,12 +3693,7 @@ export default function Editor() {
       }
     >
       <Link href="/" className={styles.brand}>
-        <Image
-          src="/tierbinder-logo.svg"
-          alt="TierBinder"
-          width={LOGO_WIDTH}
-          height={LOGO_HEIGHT}
-        />
+        <Image src={LOGO_SRC} alt="TierBinder" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
       </Link>
     </header>
   );
@@ -3738,8 +3729,8 @@ export default function Editor() {
             inert={viewing !== null || logoLeaving}
             onClick={toggleSidebar}
           >
-            <span className={styles.lightLogo}>
-              <Image src="/tierbinder-logo.svg" alt="" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
+            <span className={styles.binderMark}>
+              <Image src={LOGO_SRC} alt="" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
             </span>
           </button>
         )}
@@ -3850,12 +3841,12 @@ export default function Editor() {
                     if (folded && !(e.target as Element).closest('button')) foldSidebar();
                   }}
                 >
-                  {/* Folded on a phone: a bar at the page's foot, the light logo at its left and
+                  {/* Folded on a phone: a bar at the page's foot, the logo at its left and
               the button to open it again at its right; the nav stays mounted, hidden */}
                   {folded && (
                     <div className={`${styles.foldedBrand} flex flex-1 min-w-0`}>
                       <Image
-                        src="/tierbinder-logo.svg"
+                        src={LOGO_SRC}
                         alt="TierBinder"
                         width={LOGO_WIDTH}
                         height={LOGO_HEIGHT}
