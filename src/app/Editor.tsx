@@ -1,7 +1,6 @@
 'use client';
 
 import Konva from 'konva';
-import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 import { flushSync } from 'react-dom';
@@ -81,7 +80,7 @@ import { keyed, useInputModality } from './ui/modality';
 import { useTooltips } from './ui/tooltip';
 import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
 import { titleCase, cardCount } from './text';
-import { LOGO_HEIGHT, LOGO_MARK_WIDTH, LOGO_SRC, LOGO_WIDTH } from './logo';
+import { Logo, LogoMark, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 // The editor: the board, drawn by the document's graphic type (see graphics/types.ts), plus
 // the top bar and sidebar shared by every graphic.
@@ -246,7 +245,7 @@ const FOLDED_TRAY_SCALE = 1.3;
 const FOLDED_TRAY_VISIBLE = 3;
 // ...and never wider than this on screen (CSS pixels)
 const FOLDED_TRAY_MAX = 100;
-// The binder shown where the top bar's logo was while the sidebar is hidden (logo.ts) shows
+// The binder shown where the top bar's logo was while the sidebar is hidden (ui/Logo.tsx) shows
 // only when it has this room around it beside the board (space-3)
 const LOGO_CLEARANCE = 8;
 
@@ -3693,7 +3692,7 @@ export default function Editor() {
       }
     >
       <Link href="/" className={styles.brand}>
-        <Image src={LOGO_SRC} alt="TierBinder" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
+        <Logo />
       </Link>
     </header>
   );
@@ -3716,11 +3715,6 @@ export default function Editor() {
             ref={floatingLogoRef}
             type="button"
             className={`${styles.floatingBrand} ${logoLeaving ? styles.floatingBrandLeaving : ''}`}
-            style={
-              {
-                '--logo-mark-width': `${LOGO_MARK_WIDTH}px`,
-              } as React.CSSProperties
-            }
             // A pointer shortcut only: the show button at the bottom left is the one keyboards
             // and screen readers get, so the same control isn't met twice
             tabIndex={-1}
@@ -3729,9 +3723,7 @@ export default function Editor() {
             inert={viewing !== null || logoLeaving}
             onClick={toggleSidebar}
           >
-            <span className={styles.binderMark}>
-              <Image src={LOGO_SRC} alt="" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
-            </span>
+            <LogoMark />
           </button>
         )}
         {/* What the arrow keys picked or moved on the board, read out as it happens */}
@@ -3845,12 +3837,7 @@ export default function Editor() {
               the button to open it again at its right; the nav stays mounted, hidden */}
                   {folded && (
                     <div className={`${styles.foldedBrand} flex flex-1 min-w-0`}>
-                      <Image
-                        src={LOGO_SRC}
-                        alt="TierBinder"
-                        width={LOGO_WIDTH}
-                        height={LOGO_HEIGHT}
-                      />
+                      <Logo />
                     </div>
                   )}
                   <div

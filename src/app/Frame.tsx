@@ -1,7 +1,6 @@
-import Image from 'next/image';
 import type { ReactNode } from 'react';
 import styles from './Frame.module.css';
-import { LOGO_HEIGHT, LOGO_SRC, LOGO_WIDTH } from './logo';
+import { Logo } from './ui/Logo';
 
 // The editor's frame (the top bar with the logo, the sidebar and the workspace), with
 // something in the workspace: the loading board (Loader.tsx), or a message (error.tsx,
@@ -10,7 +9,7 @@ export function Frame({ children }: { children: ReactNode }) {
   return (
     <div className={`tierbinder-page ${styles.page}`}>
       <div className={styles.top}>
-        <Image src={LOGO_SRC} alt="TierBinder" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
+        <Logo />
       </div>
       <div className={styles.side} />
       <div className={styles.workspace}>{children}</div>
