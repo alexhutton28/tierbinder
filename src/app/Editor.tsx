@@ -1,6 +1,6 @@
 'use client';
 
-import type Konva from 'konva';
+import Konva from 'konva';
 import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
@@ -2512,6 +2512,20 @@ export default function Editor() {
 
   // The selected card as a press on the board began (before the press deselected it)
   const pressSelection = React.useRef<string | null>(null);
+  // When the last press on the board was let go (its event's timeStamp): Konva times a
+  // double click from one release to the next
+  const releaseAt = React.useRef(0);
+  // The card the last click on a tier or the tray moved or deselected, and when that click
+  // was let go. Within Konva's double click window of it, the double click it began does
+  // nothing more: it doesn't open Add Cards (findCards), and its second press, which can
+  // land on the card where it went, doesn't select it again (`reselectBlocked`)
+  const lastPick = React.useRef<{ id: string; at: number } | null>(null);
+  // The card a mouse's main-button press can't select, set as the press begins
+  const reselectBlocked = React.useRef<string | null>(null);
+  const selectCard = (id: string | null) => {
+    if (id && reselectBlocked.current === id) return;
+    setSelectedId(id);
+  };
 
   // A touch or pen held LONG_PRESS on the board itself (not a card, which has its own, nor
   // the tray, whose space has its own menu) opens the board menu, as a right-click does;
@@ -2560,7 +2574,7 @@ export default function Editor() {
   React.useEffect(() => () => cancelBoardPress(), []);
 
   // A tier (or the card tray, the last target) clicked on the board: it's the Add to choice
-  // from then on, and with a card selected, the card moves to its end and stays selected.
+  // from then on, and with a card selected, the card moves to its end and is deselected.
   // The blank canvas's cards have no place in a target, so they only move into the tray.
   function pickTargetOnBoard(index: number, emptySpace: boolean) {
     // (not the tap a long press ends with, which opened the board menu)
@@ -2583,23 +2597,30 @@ export default function Editor() {
     // and then beside it doesn't reorder it
     if (ownPlace) {
       setSelectedId(null);
+      lastPick.current = { id, at: releaseAt.current };
       return;
     }
     // Another tier's label only picks it as the Add to choice; its space moves the card
-    if (emptySpace) moveCardToTarget(id, index);
+    // (deselected once there, unlike a move from the card menu, which keeps the keyboard's
+    // place: a click has nothing more to do with it)
+    if (emptySpace && moveCardToTarget(id, index)) {
+      setSelectedId(null);
+      lastPick.current = { id, at: releaseAt.current };
+    }
   }
 
   // Moves a card on the board or in the tray to the end of a target (the card tray last),
-  // keeping it selected: a tier clicked with it selected, or presentation mode's Add to
+  // selecting it there (a tier clicked with it selected then deselects it; the card menu's
+  // Move to keeps it). Says whether it moved.
   function moveCardToTarget(id: string, index: number) {
     const place = placements.find((p) => p.item.id === id);
-    if (!place) return;
+    if (!place) return false;
     const inTrayNow = trayPlacements.some((p) => p.item.id === id);
     const toTray = index === boardTargets.length;
     let placed: Placed<Graphic> | null = null;
     if (toTray && inTrayNow) {
       // Already last: nothing to move
-      if (graphic.tray.items.at(-1)?.id === id) return;
+      if (graphic.tray.items.at(-1)?.id === id) return false;
       placed = { ...graphic, tray: moveTrayCard(graphic.tray, id, graphic.tray.items.length - 1) };
       // The one-row tray scrolls to its end, where the card now is
       setTrayPan(Infinity);
@@ -2615,10 +2636,12 @@ export default function Editor() {
       placed = type.moveCardTo(graphic, id, index);
     }
     // (moveCardTo gives the graphic back as it was when the card's already last there)
-    if (!placed || placed === graphic) return;
+    if (!placed || placed === graphic) return false;
     setCardMenu(null);
     applyPlaced(placed);
-    if (!('error' in placed)) setSelectedId(id);
+    if ('error' in placed) return false;
+    setSelectedId(id);
+    return true;
   }
 
   // A board card dropped in the card tray moves there; the graphic moves it otherwise
@@ -3320,6 +3343,9 @@ export default function Editor() {
   // a folded sidebar and bring up the keyboard over the board.
   function findCards() {
     if (matchMedia('(pointer: coarse)').matches) return;
+    // (the double click's second release is the latest one)
+    const pick = lastPick.current;
+    if (pick && releaseAt.current - pick.at <= Konva.dblClickWindow) return;
     flushSync(() => {
       setTab('add');
       setSidebarHidden(false);
@@ -4704,7 +4730,20 @@ export default function Editor() {
                     // (not while a replacement is being picked, which keeps its card selected)
                     onPointerDown={(e) => {
                       pressSelection.current = selectedShown && !picking ? selectedId : null;
+                      // (before the card's own press selects it: see selectCard; only a mouse's
+                      // main button, so a right-click, a long press or a tap still selects)
+                      const pick = lastPick.current;
+                      reselectBlocked.current =
+                        pick &&
+                        e.evt.pointerType === 'mouse' &&
+                        e.evt.button === 0 &&
+                        e.evt.timeStamp - pick.at <= Konva.dblClickWindow
+                          ? pick.id
+                          : null;
                       startBoardPress(e);
+                    }}
+                    onPointerUp={(e) => {
+                      releaseAt.current = e.evt.timeStamp;
                     }}
                     // A right-click on the board itself opens the board menu in place of the
                     // browser's (a card's and the tray's open their own, and prevent this)
@@ -4749,7 +4788,7 @@ export default function Editor() {
                       interfaceFont={interfaceFont}
                       scale={scale}
                       onChange={(next) => setGraphic(() => next)}
-                      onSelect={setSelectedId}
+                      onSelect={selectCard}
                       onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                       onCardDrop={boardCardDrop}
                       cardDragWidth={cardDragWidth}
@@ -4773,7 +4812,7 @@ export default function Editor() {
                         scale={scale}
                         border={graphic.border}
                         fontFamily={fontFamily}
-                        onSelect={setSelectedId}
+                        onSelect={selectCard}
                         onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                         onCardDrop={trayCardDrop}
                         onPick={() => pickTargetOnBoard(boardTargets.length, true)}
