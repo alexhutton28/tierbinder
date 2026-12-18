@@ -236,10 +236,10 @@ type ResultMenu = {
   of: CardResult[];
 };
 
-// The light binder mark shown where the top bar's logo was while the sidebar is hidden
-// (cut from tierbinder-combined-light.svg, drawn at 137×28), at the top bar logo's height
-// (25px), so it lands where the top bar's mark was; shown when it has this room around it
-// beside the board (space-3)
+// The logo (tierbinder-logo.svg, drawn at 129×28, Bindey's binder the first 23.76 of it)
+// is shown 25px tall: in the top bar, in the folded sidebar's bar, and, while the sidebar is
+// hidden, cut to the binder where the top bar's was, so it lands where the top bar's binder
+// was; shown when it has this room around it beside the board (space-3)
 const LOGO_HEIGHT = 25;
 // Under b8, with the sidebar folded, the one-row card tray's cards are this many times
 // full size (the board gives up a little height for them)
@@ -250,8 +250,8 @@ const FOLDED_TRAY_SCALE = 1.3;
 const FOLDED_TRAY_VISIBLE = 3;
 // ...and never wider than this on screen (CSS pixels)
 const FOLDED_TRAY_MAX = 100;
-const LIGHT_LOGO_WIDTH = (137 * LOGO_HEIGHT) / 28;
-const LOGO_MARK_WIDTH = (32 * LOGO_HEIGHT) / 28;
+const LOGO_WIDTH = (129 * LOGO_HEIGHT) / 28;
+const LOGO_MARK_WIDTH = (23.76 * LOGO_HEIGHT) / 28;
 const LOGO_CLEARANCE = 8;
 
 // A motion token (e.g. --duration-move) in ms
@@ -3697,7 +3697,12 @@ export default function Editor() {
       }
     >
       <Link href="/" className={styles.brand}>
-        <Image src="/tierbinder-combined-dark.svg" alt="TierBinder" width={114} height={25} />
+        <Image
+          src="/tierbinder-logo.svg"
+          alt="TierBinder"
+          width={LOGO_WIDTH}
+          height={LOGO_HEIGHT}
+        />
       </Link>
     </header>
   );
@@ -3734,12 +3739,7 @@ export default function Editor() {
             onClick={toggleSidebar}
           >
             <span className={styles.lightLogo}>
-              <Image
-                src="/tierbinder-combined-light.svg"
-                alt=""
-                width={LIGHT_LOGO_WIDTH}
-                height={LOGO_HEIGHT}
-              />
+              <Image src="/tierbinder-logo.svg" alt="" width={LOGO_WIDTH} height={LOGO_HEIGHT} />
             </span>
           </button>
         )}
@@ -3855,9 +3855,9 @@ export default function Editor() {
                   {folded && (
                     <div className={`${styles.foldedBrand} flex flex-1 min-w-0`}>
                       <Image
-                        src="/tierbinder-combined-light.svg"
+                        src="/tierbinder-logo.svg"
                         alt="TierBinder"
-                        width={LIGHT_LOGO_WIDTH}
+                        width={LOGO_WIDTH}
                         height={LOGO_HEIGHT}
                       />
                     </div>

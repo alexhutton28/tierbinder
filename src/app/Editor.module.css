@@ -91,9 +91,9 @@
   }
 }
 
-/* While the sidebar is hidden: the light binder mark where the top bar's logo was (the
-   same box: as tall as the top bar, 16px in; the light logo cut to its mark), under the
-   top bar as it slides away with the colored logo. It fades in once the slide is over
+/* While the sidebar is hidden: Bindey's binder where the top bar's logo was (the same
+   box: as tall as the top bar, 16px in; the logo cut to its binder), under the top bar as
+   it slides away with the whole logo. It fades in once the slide is over
    (data-settled, Editor.tsx), and not at all when it would touch the board (data-size);
    leaving, it fades out as the top bar comes back. */
 .floatingBrand {
