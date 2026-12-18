@@ -81,6 +81,15 @@ import { keyed, useInputModality } from './ui/modality';
 import { useTooltips } from './ui/tooltip';
 import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
 import { titleCase, cardCount } from './text';
+import {
+  PRESET_THEMES,
+  isSavedTheme,
+  loadSavedThemes,
+  matchesTheme,
+  newSavedTheme,
+  storeSavedThemes,
+  type NamedTheme,
+} from './themes';
 
 // The editor: the board, drawn by the document's graphic type (see graphics/types.ts), plus
 // the top bar and sidebar shared by every graphic.
@@ -2159,6 +2168,34 @@ export default function Editor() {
     setSelectedId((selected) => (selected && ids.has(selected) ? null : selected));
     setPicking((p) => (p && ids.has(p.id) ? null : p));
     if (count) showToast(removedMessage(count), { undo: true });
+  }
+
+  // Board themes (#6): Default (the board type's new colors), the presets, and the themes
+  // saved on this device. The dropdown shows the one the board's colors match, or Custom.
+  const [savedThemes, setSavedThemes] = React.useState<NamedTheme[]>(loadSavedThemes);
+  const themes: NamedTheme[] = [
+    { id: 'default', name: 'Default', theme: type.theme(type.restyle(graphic)) },
+    ...PRESET_THEMES,
+    ...savedThemes,
+  ];
+  const boardTheme = type.theme(graphic);
+  const themeId = themes.find((t) => matchesTheme(boardTheme, t.theme))?.id ?? null;
+  function applyTheme(id: string) {
+    const picked = themes.find((t) => t.id === id);
+    if (picked) setGraphic((g) => typeOf(g.kind).applyTheme(g, picked.theme));
+  }
+  function saveTheme() {
+    const theme = newSavedTheme(savedThemes, boardTheme);
+    const next = [...savedThemes, theme];
+    setSavedThemes(next);
+    storeSavedThemes(next);
+    showToast(`Saved as ${theme.name}`);
+  }
+  function deleteTheme(id: string) {
+    const next = savedThemes.filter((t) => t.id !== id);
+    setSavedThemes(next);
+    storeSavedThemes(next);
+    showToast('Theme Deleted');
   }
 
   // Resets the board's styles (names, colors, card size, the card tray's color) to a new
@@ -4482,6 +4519,30 @@ export default function Editor() {
                   with its name, the tray's with the tray) */}
                   <div className="flex flex-col gap-3">
                     <h3 className="tierbinder-heading">Style</h3>
+                    {/* The board's colors as one theme: picked from the list, or saved to use
+                    again (a saved one picked can be deleted). Placeholder layout (#6). */}
+                    <div className="tierbinder-pair">
+                      <div className="min-w-0">
+                        <Dropdown
+                          label="Theme"
+                          prop
+                          value={themeId ?? ''}
+                          current={themeId ? undefined : { label: 'Custom' }}
+                          options={themes.map((t) => ({ value: t.id, label: t.name }))}
+                          onChange={applyTheme}
+                        />
+                      </div>
+                      <Button
+                        variant="secondary"
+                        className="self-end"
+                        disabled={themeId !== null && !isSavedTheme(themeId)}
+                        onClick={() =>
+                          themeId && isSavedTheme(themeId) ? deleteTheme(themeId) : saveTheme()
+                        }
+                      >
+                        {themeId && isSavedTheme(themeId) ? 'Delete Theme' : 'Save Theme'}
+                      </Button>
+                    </div>
                     <type.BoardSettings
                       graphic={graphic}
                       onChange={setGraphic}

@@ -3,6 +3,7 @@ import type { CardItem } from '../cards';
 import type { ShapeId } from '../canvas/size';
 import type { ResolvedGroup } from '../importText';
 import type { Direction } from '../canvas/keyboard';
+import type { BoardTheme } from '../themes';
 
 // The interface every graphic type implements. The editor (Editor.tsx) owns everything
 // graphics share: the stage and its scaling, export, autosave, card search and dragging,
@@ -120,6 +121,10 @@ export type GraphicType<G extends { kind: string }> = {
   // The board with a new one's styles (names, colors, card size, the card tray's color),
   // everything on it, its tools and the card tray's cards kept: Reset Board Styles
   restyle: (graphic: G) => G;
+  // The board's colors as a theme (themes.ts), and the board in a theme's colors,
+  // everything else kept: Customize's Theme (#6)
+  theme: (graphic: G) => BoardTheme;
+  applyTheme: (graphic: G, theme: BoardTheme) => G;
   // The board in another shape (its `shape`, which sets its width: canvas/size.ts),
   // everything on it kept and still on the board
   reshape: (graphic: G, shape: ShapeId) => G;

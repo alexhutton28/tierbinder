@@ -51,6 +51,18 @@ const blank: GraphicType<BlankCanvas> = {
       { cardWidth: fresh.cardWidth, topHalf: fresh.topHalf }
     );
   },
+  // (no tiers: a theme's tier colors are left out)
+  theme: (canvas) => ({
+    background: canvas.background,
+    border: canvas.border,
+    tray: canvas.tray.color,
+  }),
+  applyTheme: (canvas, theme) => ({
+    ...canvas,
+    background: theme.background,
+    border: theme.border,
+    tray: { ...canvas.tray, color: theme.tray },
+  }),
   // Cards a narrower board leaves hanging off it move back onto it
   reshape: (canvas, shape) => setCardShape(canvas, { shape }),
   // One place to add cards: the canvas
