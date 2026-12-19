@@ -563,9 +563,12 @@ textarea.tierbinder-field {
   border-radius: var(--tb-radius);
 }
 
+/* Each row on one line: a menu opened near the window's edge moves inward to fit rather than
+   squeezing its rows onto two */
 .tierbinder-list .tierbinder-option {
   border-radius: var(--tb-radius);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 /* Dropdown rows have 8px at each end, close to their swatch or name */

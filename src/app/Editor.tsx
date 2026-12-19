@@ -194,8 +194,8 @@ const TRAY_MENU = 'tray';
 // tray): Clear Tier for the tier there, then the board's clears
 const BOARD_MENU = 'board';
 
-// The card menu's narrowest width; it opens left of the pointer when this wouldn't fit
-// inside the board's right edge
+// The card menu's narrowest width; it opens left of the pointer when it wouldn't fit inside
+// the board's right edge (by this width at first, then by its own once measured)
 const MENU_WIDTH = 160;
 
 // Halvings in the fit's search for the board's scale: 2^-20 of the largest, well under a
@@ -948,6 +948,17 @@ export default function Editor() {
     if (over <= 0) return;
     const top = Math.max(EDGE - boxTop, shownMenu.y - over);
     setRaisedMenu({ key: menuKey(shownMenu), top });
+  }, [shownMenu]);
+  // A menu wider than MENU_WIDTH (its rows stay on one line) moves left to end inside the
+  // board's right edge, as one at MENU_WIDTH does, rather than reaching past it (by its key;
+  // the board's width is the box it's placed in)
+  const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
+  React.useLayoutEffect(() => {
+    const menu = cardMenuRef.current;
+    const room = menu?.offsetParent?.clientWidth;
+    if (!menu || !room || !shownMenu) return;
+    const left = Math.max(0, Math.min(shownMenu.x, room - menu.offsetWidth));
+    if (left < menu.offsetLeft) setShiftedMenu({ key: menuKey(shownMenu), left });
   }, [shownMenu]);
   // Opening focuses its first item, as the search result menu does; closing with focus in
   // it (an item that leaves focus nowhere, a press elsewhere) hands focus back to the board
@@ -4850,7 +4861,10 @@ export default function Editor() {
                         // Kept inside the board's right edge
                         style={{
                           minWidth: MENU_WIDTH,
-                          left: Math.max(0, Math.min(shownMenu.x, stageWidth * scale - MENU_WIDTH)),
+                          left:
+                            shiftedMenu?.key === menuKey(shownMenu)
+                              ? shiftedMenu.left
+                              : Math.max(0, Math.min(shownMenu.x, stageWidth * scale - MENU_WIDTH)),
                           // In the card tray, at the board's foot, it opens upward from the pointer;
                           // elsewhere down from it, raised where it wouldn't fit in the window
                           ...(trayShown && shownMenu.y > BOARD_HEIGHT * scale
