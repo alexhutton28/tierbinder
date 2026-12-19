@@ -949,17 +949,6 @@ export default function Editor() {
     const top = Math.max(EDGE - boxTop, shownMenu.y - over);
     setRaisedMenu({ key: menuKey(shownMenu), top });
   }, [shownMenu]);
-  // A menu wider than MENU_WIDTH (its rows stay on one line) moves left to end inside the
-  // board's right edge, as one at MENU_WIDTH does, rather than reaching past it (by its key;
-  // the board's width is the box it's placed in)
-  const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
-  React.useLayoutEffect(() => {
-    const menu = cardMenuRef.current;
-    const room = menu?.offsetParent?.clientWidth;
-    if (!menu || !room || !shownMenu) return;
-    const left = Math.max(0, Math.min(shownMenu.x, room - menu.offsetWidth));
-    if (left < menu.offsetLeft) setShiftedMenu({ key: menuKey(shownMenu), left });
-  }, [shownMenu]);
   // Opening focuses its first item, as the search result menu does; closing with focus in
   // it (an item that leaves focus nowhere, a press elsewhere) hands focus back to the board
   const openMenuKey = cardMenu && menuKey(cardMenu);
@@ -1355,6 +1344,18 @@ export default function Editor() {
   // The tray's left edge from the board's: centered on the stage, also while the stage
   // widens to it as it slides in (so it opens from the middle, not wiped in from the left)
   const trayLeft = -boardLeft - (Math.max(shownTrayWidth, width) - stageWidth) / 2;
+  // A card menu wider than MENU_WIDTH (its rows stay on one line) moves left to end inside
+  // the board's right edge, as one at MENU_WIDTH does, rather than reaching past it (by its
+  // key; measured again when the board's width changes, and never wider than the board)
+  const boardRoom = stageWidth * scale;
+  const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
+  React.useLayoutEffect(() => {
+    const menu = cardMenuRef.current;
+    if (!menu || !shownMenu) return;
+    const key = menuKey(shownMenu);
+    const left = Math.max(0, Math.min(shownMenu.x, boardRoom - menu.offsetWidth));
+    setShiftedMenu((m) => (m?.key === key && m.left === left ? m : { key, left }));
+  }, [shownMenu, boardRoom]);
   const trayTop = BOARD_HEIGHT + TRAY_GAP / (scale || 1);
   // Exported under the board when ticked in Save & Share
   const [includeTray, setIncludeTray] = React.useState(false);
@@ -4861,10 +4862,11 @@ export default function Editor() {
                         // Kept inside the board's right edge
                         style={{
                           minWidth: MENU_WIDTH,
+                          maxWidth: boardRoom,
                           left:
                             shiftedMenu?.key === menuKey(shownMenu)
                               ? shiftedMenu.left
-                              : Math.max(0, Math.min(shownMenu.x, stageWidth * scale - MENU_WIDTH)),
+                              : Math.max(0, Math.min(shownMenu.x, boardRoom - MENU_WIDTH)),
                           // In the card tray, at the board's foot, it opens upward from the pointer;
                           // elsewhere down from it, raised where it wouldn't fit in the window
                           ...(trayShown && shownMenu.y > BOARD_HEIGHT * scale

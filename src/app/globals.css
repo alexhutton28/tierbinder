@@ -564,10 +564,13 @@ textarea.tierbinder-field {
 }
 
 /* Each row on one line: a menu opened near the window's edge moves inward to fit rather than
-   squeezing its rows onto two */
+   squeezing its rows onto two. A row wider than the room there (a long tier name) ends in an
+   ellipsis instead of reaching past it */
 .tierbinder-list .tierbinder-option {
+  overflow: hidden;
   border-radius: var(--tb-radius);
   font-weight: 500;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
