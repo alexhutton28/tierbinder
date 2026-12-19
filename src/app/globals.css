@@ -148,9 +148,9 @@ body {
   --tb-focus-width: 2px;
 
   /* The top bar: under b8, the logo's row (--tb-logo-height, which layout.tsx sets from
-     Logo.tsx) with 8px and a hairline above and below it, as the sidebar's nav has under
-     its line, so the logo is as far above the board as the nav is below it. Beside the
-     board, 48px (below). */
+     Logo.tsx) with 9px above and below it (8px plus the line's width, no line drawn), as
+     the sidebar's nav has under its line, so the logo is as far above the board as the nav
+     is below it. Beside the board, 48px (below). */
   --tb-top-height: calc(var(--tb-logo-height) + 2 * (var(--spacing-3) + var(--tb-line-width)));
 
   /* How far .tierbinder-status reaches under the status bar's inset: WebKit only reads a
