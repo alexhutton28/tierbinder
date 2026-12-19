@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { figtree, inter } from './fonts';
 import './globals.css';
 import Measure from './Measure';
 import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site';
+import { LOGO_HEIGHT } from './ui/Logo';
 
 // The page's title and description, and its card where a link to it is shared (no image
 // yet: Alex is making one; it goes in as opengraph-image.png beside this file). Kept out of
@@ -39,7 +40,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${figtree.variable} antialiased`}>
+      <body
+        className={`${inter.variable} ${figtree.variable} antialiased`}
+        // The logo's height for CSS, which sizes the top bar from it (globals.css)
+        style={{ '--tb-logo-height': `${LOGO_HEIGHT}px` } as CSSProperties}
+      >
         {/* The status bar's strip in the top bar's color on phones (globals.css) */}
         <div aria-hidden className="tierbinder-status" />
         <main className="flex justify-center items-start overflow-y-auto h-dvh pb-[env(safe-area-inset-bottom)]">

@@ -414,7 +414,7 @@
 /* Under b8 it's sticky at the page's foot, which changes nothing on screen (the page doesn't
    scroll) but has iOS Safari (26 up, which ignores theme-color) tint its bottom toolbar in
    the sidebar's color: it takes it from a fixed or sticky element at the window's edge.
-   The top bar takes the body's background color (globals.css) */
+   The strip under the status bar is .tierbinder-status's (globals.css) */
 .side {
   position: sticky;
   bottom: 0;
