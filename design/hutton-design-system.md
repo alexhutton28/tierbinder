@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.62 · December 21, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.63 · December 21, 2026 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
@@ -159,7 +159,7 @@ Seven steps, from 2px to 128px, the HuttonDesign default. Tailwind's numbered sp
 
 ## 9. Imagery and visuals
 
-- The favicon is Bindey's default face on a Petrel 950 square with rounded corners (22% of its width), the binder filling 80% of its height so the face holds up small: `src/app/icon.svg`, with `favicon.ico` (16, 32 and 48px) for browsers without SVG icons. The Apple touch icon (`apple-icon.png`, 180px) is the same square without the rounding, since iOS rounds it, and with a little more room around the binder.
+- The favicon is Bindey's default face on a Petrel 950 square with rounded corners (22% of its width), the binder filling 80% of its height so the face holds up small: `src/app/icon.svg`, with `favicon.ico` (16, 32 and 48px) for browsers without SVG icons. The Apple touch icon (`apple-icon.png`, 180px) is the same square without the rounding, since iOS rounds it, and with a little more room around the binder. Android's home screen icons, named in the web app manifest (`src/app/manifest.ts`), are `public/icon-192.png` and `icon-512.png`, the same art as the Apple touch icon, and `icon-maskable-512.png`, which Android crops to a circle or another shape: the binder is 58% of its height, inside the middle 80% that's never cut. A change to the square's color or to Bindey changes all of these.
 - No share image yet.
 
 ## 10. Interaction behavior
@@ -378,6 +378,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
+- **December 21, 2026 · v1.63:** Android home screen icons: Bindey on the Petrel 950 square, as on iPhones, in a web app manifest, with a version for Android to crop ([#124](https://github.com/alexhutton28/tierbinder/issues/124)).
 - **December 21, 2026 · v1.62:** A toggle's hover (the row lit in Petrel 800, an off track's line in Petrel 400) shows only where the pointer can hover, so on phones the row no longer stays lit after a tap.
 - **December 21, 2026 · v1.61:** Customize's tier rows end evenly: a tier's remove button is as wide as its `x` (16px, was the swatch's 24px), so the `x` is 8px after the name field, as the swatch is 8px before it, and ends the row at the panel's edge (it sat 12px after the field and 4px short of the edge). The swatch is unchanged. On touch screens the remove button still takes presses 44px tall, across the gap before it and the panel's edge after it, so 32px wide (it was 44): an exception to the 44px rule, since any wider would cover the name field or leave the panel.
 - **December 19, 2026 · v1.60:** Menu rows stay on one line. A card menu or search result menu opened near the right edge of the window (or the board) moves left to fit its widest row; on phones it had squeezed instead, wrapping rows like "Add to Tier" onto two lines. Menus opened with room to spare look the same as before.
