@@ -169,14 +169,22 @@ const lastFill = (setId, cardId) => {
   const urls = lastExtra[setId]?.[cardId];
   return urls && !urls[0].startsWith(ASSETS) ? urls : undefined;
 };
-// Each still-missing card's pokemon-tcg-data image pair, by number and name
+// Sets whose cards' JSON was gone from it this run (the last run's images used instead)
+const fillGone = new Set();
+// Each still-missing card's pokemon-tcg-data image pair, by number and name; a set whose
+// cards' JSON is gone keeps the last run's pairs instead, as when the whole JSON is
 async function fillPairs(s, code, missing) {
   const matches = fillSets.filter((f) =>
     f.ptcgoCode ? f.ptcgoCode === (FILL_CODES[code] ?? code) : f.name === s.name
   );
   const cards = new Map();
   for (const f of matches) {
-    for (const card of await get(`/cards/en/${f.id}.json`, FILL_DATA)) {
+    const list = await get(`/cards/en/${f.id}.json`, FILL_DATA).catch((e) => {
+      if (!GONE.has(e.status)) throw e;
+      fillGone.add(f.id);
+      return [];
+    });
+    for (const card of list) {
       if (!card.images?.large || !card.images?.small) continue;
       const key = numberKey(card.number);
       cards.set(key, [...(cards.get(key) ?? []), card]);
@@ -187,8 +195,47 @@ async function fillPairs(s, code, missing) {
     const match = cards
       .get(numberKey(card.localId))
       ?.find((c) => nameKey(c.name) === nameKey(card.name));
-    return match ? [[card.localId, [match.images.large, match.images.small]]] : [];
+    if (match) return [[card.localId, [match.images.large, match.images.small]]];
+    const urls = matches.some((f) => fillGone.has(f.id)) && lastFill(s.id, card.localId);
+    return urls ? [[card.localId, urls]] : [];
   });
+}
+
+// pokemon-tcg-data's images are Scrydex's to host or cut off (#90), so its hosts refusing an
+// image (401, 403) counts as it being gone, as a 404 or 410 does. Anything else failing (an
+// outage, a rate limit, no network) doesn't stop the run, as it would for TCGdex's: whether
+// the image loads is unknown (`undefined`), and the card keeps the last run's pair if it had
+// this one, so a blip neither stops the refresh nor writes its images down as gone.
+const REFUSED = new Set([401, 403, ...GONE]);
+async function fillLoads(urls) {
+  try {
+    for (const url of urls) {
+      const res = await fetch(url, { method: 'HEAD' });
+      if (REFUSED.has(res.status)) return false;
+      if (!res.ok) return undefined;
+      if (!res.headers.get('Content-Type')?.startsWith('image/')) return false;
+    }
+    return true;
+  } catch {
+    return undefined;
+  }
+}
+// Cards kept from the last run because their images couldn't be checked
+let unchecked = 0;
+async function fillLoading(setId, pairs) {
+  const ok = {};
+  for (let i = 0; i < pairs.length; i += 8) {
+    const batch = pairs.slice(i, i + 8);
+    const has = await Promise.all(batch.map(([, urls]) => fillLoads(urls)));
+    batch.forEach(([id, urls], j) => {
+      if (has[j]) ok[id] = urls;
+      else if (has[j] === undefined && lastFill(setId, id)?.join() === urls.join()) {
+        ok[id] = urls;
+        unchecked++;
+      }
+    });
+  }
+  return ok;
 }
 let fromFill = 0;
 for (const { s, code, missing } of stillMissing) {
@@ -198,7 +245,7 @@ for (const { s, code, missing } of stillMissing) {
         const urls = lastFill(s.id, card.localId);
         return urls ? [[card.localId, urls]] : [];
       });
-  const found = await loading(pairs);
+  const found = await fillLoading(s.id, pairs);
   if (Object.keys(found).length) {
     extra[s.id] = { ...extra[s.id], ...found };
     withImages.add(code);
@@ -388,6 +435,15 @@ const left = stillMissing.reduce((n, m) => n + m.missing.length, 0) - fromFill;
 if (!fillSets) {
   console.warn(
     `pokemon-tcg-data's JSON is gone from GitHub: kept ${fromFill} of the last run's images from it that still load. See issue #90.`
+  );
+} else if (fillGone.size) {
+  console.warn(
+    `pokemon-tcg-data's cards are gone from GitHub for ${fillGone.size} sets (${[...fillGone].join(', ')}): kept the last run's images for them that still load. See issue #90.`
+  );
+}
+if (unchecked) {
+  console.warn(
+    `Couldn't check ${unchecked} of pokemon-tcg-data's images (its hosts failing, not refusing): kept the last run's for them. Run it again later; if they keep failing, see issue #90.`
   );
 }
 console.log(
