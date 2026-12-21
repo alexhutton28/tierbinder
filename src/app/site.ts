@@ -16,3 +16,7 @@ export const DEPLOY_URL =
 
 export const SITE_NAME = 'TierBinder';
 export const SITE_DESCRIPTION = 'Make TCG tier lists and graphics.';
+
+// The browser bar's color and the web app manifest's, which can't read the CSS tokens: the
+// top bar's petrel-950
+export const THEME_COLOR = '#12171A';

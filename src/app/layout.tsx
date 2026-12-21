@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { figtree, inter } from './fonts';
 import './globals.css';
 import Measure from './Measure';
-import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from './site';
+import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL, THEME_COLOR } from './site';
 import { LOGO_HEIGHT } from './ui/Logo';
 
 // The page's title and description, and its card where a link to it is shared (no image
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   // An on-screen keyboard overlays the page rather than shortening it, so it can't turn a
   // portrait tablet's page landscape and move the sidebar beside the board while typing
   interactiveWidget: 'resizes-visual',
-  themeColor: '#12171A', // petrel-950
+  themeColor: THEME_COLOR,
 };
 
 // Own scroll container (html and body don't scroll); from b8 up and below it alike the
