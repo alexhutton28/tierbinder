@@ -192,8 +192,7 @@ body {
      reach for a step of the scale elsewhere rather than reusing it */
   --tb-section-gap: 24px;
 
-  /* A color's swatch: as tall as a toggle (the small control's height); a tier's row sets it
-     to the field's height */
+  /* A color's swatch: as tall as a toggle (the small control's height) */
   --tb-swatch: var(--tb-control-height-small);
 
   /* A slider that snaps to a few sizes (ui/StepSlider.tsx): its track's width, chosen by

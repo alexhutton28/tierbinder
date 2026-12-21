@@ -15,13 +15,8 @@ textarea.name {
   resize: none;
 }
 
-/* The tier's swatch: as tall as its name's first line, square, so the swatch, the name
-   and the remove button share a top and a foot (a toggle's height left it 4px short of
-   the field at each end, so the rows looked uneven). ColorField sizes a lone swatch from
-   --tb-swatch. */
+/* The tier's swatch, centered on its name's first line */
 .swatch {
-  --tb-swatch: var(--tb-control-height);
-
   display: flex;
   align-items: center;
   height: var(--tb-control-height);
@@ -37,8 +32,8 @@ textarea.name {
 }
 
 /* A tier's remove button: as wide as its x, so the x is the row's gap after the name
-   (as the swatch is the gap before it) and ends the row at the panel's edge, as the
-   swatch starts it; as tall as the row's field (element and class, to outweigh Button's
+   (as the gap between the swatch and the name is before it) and ends the row at the
+   panel's edge, as the swatch starts it; as tall as the row's field (element and class, to outweigh Button's
    square icon button) */
 button.remove {
   width: var(--tb-icon);
