@@ -10,7 +10,8 @@
 // then CardCorpus's picture of the same card (cardcorpus.com: CC BY 4.0), paired by TCGdex
 // card id; then, for any card it lacks, pokemon-tcg-data's (the JSON behind pokemontcg.io,
 // on GitHub, images hosted by Scrydex and pokemontcg.io), matched by set code, number and
-// name. Every image is checked to load (CardCorpus's once each, as it asks not to be crawled). Codes with no cards to show are marked `empty` and left out of the set filter:
+// name. Every image is checked to load (CardCorpus's once each, as it asks not to be
+// crawled). Codes with no cards to show are marked `empty` and left out of the set filter:
 // no card with an image anywhere, or a code the search can't take (EX5.5).
 // It also lists the sets it leaves out (TCG Pocket's) in src/app/api/tcgdex-skipped.json,
 // and writes the Japanese sets previewed until their English release (from CardCorpus) to
@@ -27,9 +28,9 @@ const FILL_DATA = 'https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data
 // CardCorpus (cardcorpus.com: CC BY 4.0, no key): its JSON API and its picture host
 const CORPUS = 'https://pokemon.cardcorpus.com/v1';
 const PICTURES = 'https://img.cardcorpus.com/s1';
-// How long a fill-in image check waits, and how many requests the fill-in hosts refused
+// How long a fill-in image check waits, and how many requests each fill-in host refused
 const FILL_TIMEOUT = 10_000;
-let refused = 0;
+const refused = {};
 const isCorpus = (urls) => urls?.[0].startsWith(PICTURES);
 const corpusPair = (id) => [960, 240].map((width) => `${PICTURES}/${width}/${id}.avif`);
 // pokemon-tcg-data's promo codes, where they differ from TCGdex's
@@ -177,21 +178,32 @@ const corpus = await Promise.all([
   get('/ids/tcgdex.json', CORPUS),
   get('/cards/english.json', CORPUS),
 ])
-  .then(([ids, english]) => ({
-    paired: ids.cards.en,
-    cards: new Map(english.cards.map((card) => [`${card.set}/${card.id}`, card])),
-  }))
+  .then(([ids, english]) => {
+    // A changed format fails here, like an outage, rather than crashing the run later
+    if (typeof ids?.cards?.en !== 'object' || !ids.cards.en || !Array.isArray(english?.cards)) {
+      throw new Error('its files changed format');
+    }
+    return {
+      paired: ids.cards.en,
+      cards: new Map(english.cards.map((card) => [`${card.set}/${card.id}`, card])),
+    };
+  })
   .catch((e) => {
     console.warn(`Couldn't read CardCorpus (${e.message}): kept the last run's pictures from it.`);
     return null;
   });
-// A TCGdex card's picture on CardCorpus: its id, if the pair has one and the same name
-function corpusPicture(card) {
+// A TCGdex card's picture on CardCorpus: its id, if the pair has one and the same name.
+// Search's fallback takes names that only start alike (`sameCard`); a fill-in, which is the
+// card's picture on boards, needs the same name exactly (`exact`), so Pikachu is never
+// shown as Pikachu V.
+function corpusPicture(card, exact = false) {
   const ref = corpus?.paired[card.id];
   const found = ref && corpus.cards.get(`${ref.set}/${ref.id}`);
   const id = found?.picture?.front?.image;
-  if (!id || !/^[0-9a-f]+$/.test(id)) return { unpaired: true };
-  if (!sameCard(found.englishName ?? found.name ?? '', card.name)) return { mismatched: true };
+  if (typeof id !== 'string' || !/^[0-9a-f]+$/.test(id)) return { unpaired: true };
+  const name = found.englishName ?? found.name ?? '';
+  const same = exact ? nameKey(name) === nameKey(card.name) : sameCard(name, card.name);
+  if (!same) return { mismatched: true };
   return { id };
 }
 
@@ -207,37 +219,10 @@ const lastFill = (setId, cardId) => {
   return urls && !urls[0].startsWith(ASSETS) && !isCorpus(urls) ? urls : undefined;
 };
 
-// The rest from CardCorpus first. Its pictures are checked once each (it asks not to be
-// crawled): one the last run used is taken as still there, like the previews' pictures.
-// One that can't be checked (an outage, no network) is left to pokemon-tcg-data this run.
-let fromCorpus = 0;
-for (const entry of stillMissing) {
-  const { s, code, missing } = entry;
-  const pairs = missing.flatMap((card) => {
-    if (!corpus) {
-      const urls = lastExtra[s.id]?.[card.localId];
-      return isCorpus(urls) ? [[card.localId, urls]] : [];
-    }
-    const { id } = corpusPicture(card);
-    return id ? [[card.localId, corpusPair(id)]] : [];
-  });
-  const known = pairs.filter(([cardId, urls]) => lastExtra[s.id]?.[cardId]?.[0] === urls[0]);
-  const fresh = pairs.filter((pair) => !known.includes(pair));
-  const found = Object.fromEntries(known);
-  for (let i = 0; i < fresh.length; i += 8) {
-    const batch = fresh.slice(i, i + 8);
-    const has = await Promise.all(batch.map(([, urls]) => fillLoads(urls)));
-    batch.forEach(([cardId, urls], j) => has[j] && (found[cardId] = urls));
-  }
-  if (Object.keys(found).length) {
-    extra[s.id] = { ...extra[s.id], ...found };
-    withImages.add(code);
-    fromCorpus += Object.keys(found).length;
-    entry.missing = missing.filter((card) => !found[card.localId]);
-  }
-}
-
-// Then pokemon-tcg-data, for what CardCorpus lacks: its sets by code (or by name, for the few without one).
+// The rest from CardCorpus first, and, for what it lacks, pokemon-tcg-data, whose set list is
+// read before CardCorpus's pictures are checked, so a run it stops (GitHub failing) doesn't
+// leave those checks to be made again on the next.
+// pokemon-tcg-data's sets by code (or by name, for the few without one).
 // Sets that share a code can share numbers (Celebrations and its Classic Collection), so
 // each number keeps every card, and only one with the same name is used.
 // If its JSON is gone from GitHub (its API ends March 1, 2027, and the repo may follow), the
@@ -248,6 +233,74 @@ const fillSets = await get('/sets/en.json', FILL_DATA).catch((e) => {
   if (!GONE.has(e.status)) throw e;
   return null;
 });
+
+// CardCorpus's pictures are checked once each, as it asks not to be crawled (the board's
+// size only): one the last run used is taken as still there, like the previews' pictures.
+// One that can't be checked (an outage, a rate limit, a stall) keeps the last run's picture
+// for the card, if it had one, as pokemon-tcg-data's do. If CardCorpus's JSON fails, or
+// pairs far fewer cards than the last run's (its files cut short or changing), every card
+// keeps the last run's picture from it and nothing new is added.
+const lastCorpus = (setId, cardId) => {
+  const urls = lastExtra[setId]?.[cardId];
+  return isCorpus(urls) ? urls : undefined;
+};
+const corpusPairs = new Map(
+  stillMissing.map(({ s, missing }) => [
+    s,
+    missing.flatMap((card) => {
+      const { id } = corpusPicture(card, true);
+      return id ? [[card.localId, corpusPair(id)]] : [];
+    }),
+  ])
+);
+const lastCorpusCount = Object.values(lastExtra)
+  .flatMap((cards) => Object.values(cards))
+  .filter(isCorpus).length;
+const pairedCount = [...corpusPairs.values()].reduce((n, pairs) => n + pairs.length, 0);
+let corpusFill = !!corpus;
+if (corpus && pairedCount < lastCorpusCount * 0.9) {
+  console.warn(
+    `CardCorpus paired only ${pairedCount} cards, down from ${lastCorpusCount}: kept the last run's pictures from it.`
+  );
+  corpusFill = false;
+}
+let fromCorpus = 0;
+let corpusUnchecked = 0;
+for (const entry of stillMissing) {
+  const { s, code, missing } = entry;
+  const found = {};
+  if (!corpusFill) {
+    for (const card of missing) {
+      const urls = lastCorpus(s.id, card.localId);
+      if (urls) found[card.localId] = urls;
+    }
+  } else {
+    const fresh = [];
+    for (const [cardId, urls] of corpusPairs.get(s)) {
+      if (lastExtra[s.id]?.[cardId]?.[0] === urls[0]) found[cardId] = urls;
+      else fresh.push([cardId, urls]);
+    }
+    for (let i = 0; i < fresh.length; i += 8) {
+      const batch = fresh.slice(i, i + 8);
+      const has = await Promise.all(batch.map(([, urls]) => fillLoads(urls.slice(0, 1))));
+      batch.forEach(([cardId, urls], j) => {
+        if (has[j]) found[cardId] = urls;
+        else if (has[j] === undefined) {
+          const last = lastCorpus(s.id, cardId);
+          if (last) found[cardId] = last;
+          corpusUnchecked++;
+        }
+      });
+    }
+  }
+  if (Object.keys(found).length) {
+    extra[s.id] = { ...extra[s.id], ...found };
+    withImages.add(code);
+    fromCorpus += Object.keys(found).length;
+    entry.missing = missing.filter((card) => !found[card.localId]);
+  }
+}
+
 // Sets whose cards' JSON was gone from it this run (the last run's images used instead)
 const fillGone = new Set();
 // Each still-missing card's pokemon-tcg-data image pair, by number and name; a set whose
@@ -280,19 +333,22 @@ async function fillPairs(s, code, missing) {
   });
 }
 
-// pokemon-tcg-data's images are Scrydex's to host or cut off (#90). Only a 404 or 410 means
-// an image is gone. Anything else failing (an outage, a rate limit, a host refusing with a 401
+// Whether a fill-in's images load (CardCorpus's, and pokemon-tcg-data's, which are Scrydex's
+// to host or cut off, #90). Only a 404 or 410 means an image is gone. Anything else failing (an outage, a rate limit, a host refusing with a 401
 // or 403, which can be a throttle as easily as a cut-off, a stall past FILL_TIMEOUT, no
 // network) doesn't stop the run, as it would for TCGdex's: whether the image loads is unknown
 // (`undefined`), and the card keeps the last run's pair unchecked, so a blip neither stops the
-// refresh nor writes its images down as gone. A host that keeps refusing is a decision for
-// #90, not something one run should act on, so the run warns instead.
+// refresh nor writes its images down as gone. A host that keeps refusing is a decision to
+// make (for Scrydex's, #90), not something one run should act on, so the run warns instead.
 async function fillLoads(urls) {
   try {
     for (const url of urls) {
       const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(FILL_TIMEOUT) });
       if (GONE.has(res.status)) return false;
-      if (res.status === 401 || res.status === 403) refused++;
+      if (res.status === 401 || res.status === 403) {
+        const host = new URL(url).host;
+        refused[host] = (refused[host] ?? 0) + 1;
+      }
       if (!res.ok) return undefined;
       if (!res.headers.get('Content-Type')?.startsWith('image/')) return false;
     }
@@ -509,9 +565,15 @@ if (unchecked) {
     `Couldn't check ${unchecked} of pokemon-tcg-data's images: kept the last run's for them. Run it again later; if they keep failing, see issue #90.`
   );
 }
-if (refused) {
+if (corpusUnchecked) {
   console.warn(
-    `The fill-in image hosts refused ${refused} requests (401 or 403). If that keeps happening they've cut access: see issue #90.`
+    `Couldn't check ${corpusUnchecked} of CardCorpus's pictures: kept the last run's where there was one. Run it again later.`
+  );
+}
+for (const [host, count] of Object.entries(refused)) {
+  const scrydex = host !== new URL(PICTURES).host;
+  console.warn(
+    `${host} refused ${count} requests (401 or 403). If that keeps happening it's cut access${scrydex ? ': see issue #90' : ''}.`
   );
 }
 console.log(

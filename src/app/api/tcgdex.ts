@@ -4,7 +4,7 @@
 // and number (TWM 130), as printed on the card, so this maps those to TCGdex's own set
 // ids (sv06) through tcgdex-sets.json, and looks up any set released since that file was
 // made. Cards the API gives no image take one from extra-images.json (TCGdex's own, on its
-// asset host anyway, or pokemon-tcg-data's), or are left out.
+// asset host anyway, CardCorpus's or pokemon-tcg-data's), or are left out.
 import EXTRA from './extra-images.json';
 import SETS from './tcgdex-sets.json';
 import SKIPPED from './tcgdex-skipped.json';
