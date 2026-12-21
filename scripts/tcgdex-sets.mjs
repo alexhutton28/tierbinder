@@ -202,7 +202,9 @@ function corpusPicture(card, exact = false) {
   const id = found?.picture?.front?.image;
   if (typeof id !== 'string' || !/^[0-9a-f]+$/.test(id)) return { unpaired: true };
   const name = found.englishName ?? found.name ?? '';
-  const same = exact ? nameKey(name) === nameKey(card.name) : sameCard(name, card.name);
+  // A note in brackets at the end, as CardCorpus adds some (Birthday Pikachu), doesn't count
+  const bare = (n) => nameKey(n.replace(/\s*\([^)]*\)$/, ''));
+  const same = exact ? bare(name) === bare(card.name) : sameCard(name, card.name);
   if (!same) return { mismatched: true };
   return { id };
 }
