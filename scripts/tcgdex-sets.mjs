@@ -342,10 +342,18 @@ async function fillPairs(s, code, missing) {
 // TCGdex's: whether the image loads is unknown (`undefined`), and the card keeps the last
 // run's pair unchecked, so a blip neither stops the refresh nor writes its images down as
 // gone. A host that keeps refusing isn't something one run should act on, so the run warns.
+// Scrydex answers for an image it doesn't have with a 200 and a picture of a card back, known
+// by its size in bytes (large, small)
+const CARD_BACKS = new Set(['275368', '45551']);
 async function fillLoads(urls) {
   try {
     for (const url of urls) {
-      const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(FILL_TIMEOUT) });
+      const res = await fetch(url, {
+        method: 'HEAD',
+        // Uncompressed, or Scrydex leaves out the size
+        headers: { 'Accept-Encoding': 'identity' },
+        signal: AbortSignal.timeout(FILL_TIMEOUT),
+      });
       if (GONE.has(res.status)) return false;
       if (res.status === 401 || res.status === 403) {
         const host = new URL(url).host;
@@ -353,6 +361,8 @@ async function fillLoads(urls) {
       }
       if (!res.ok) return undefined;
       if (!res.headers.get('Content-Type')?.startsWith('image/')) return false;
+      const scrydex = new URL(url).host === 'images.scrydex.com';
+      if (scrydex && CARD_BACKS.has(res.headers.get('Content-Length'))) return false;
     }
     return true;
   } catch {

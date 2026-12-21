@@ -18,8 +18,8 @@ const TIMEOUT_MS = 10_000;
 
 // CardCorpus's picture id for each full-size image pokemon-tcg-data filled in before
 // December 2026, by address. Boards and links saved then still name those addresses, and
-// their hosts may go (docs/notes/tcgdex.md). The browser has already tried the host by the
-// time it asks here, so the same card's picture on CardCorpus is served instead.
+// their hosts may go (docs/notes/tcgdex.md), so the same card's picture on CardCorpus is
+// served instead. The browser asks here first for those hosts (`isProxyOnly`).
 const retired = new Map(Object.entries(RETIRED));
 
 export async function GET(req: Request) {

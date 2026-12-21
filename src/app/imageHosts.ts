@@ -13,6 +13,14 @@ export const IMAGE_HOSTS = new Set([
   'images.pokemontcg.io',
 ]);
 
+// pokemon-tcg-data's hosts answer for an image they don't have with a picture of a card back,
+// which a browser loads as if it were the card, so their images only load through the proxy:
+// it serves CardCorpus's picture for the ones it knows, and refuses a 404's
+const PROXY_ONLY = new Set(['images.scrydex.com', 'images.pokemontcg.io']);
+
+// Whether a card image (one isImageHost allows) only loads through the proxy
+export const isProxyOnly = (url: string) => PROXY_ONLY.has(new URL(url).hostname);
+
 // Whether `url` is an https address on one of those hosts
 export function isImageHost(url: string) {
   try {
