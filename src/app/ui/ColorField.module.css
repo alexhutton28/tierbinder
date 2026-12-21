@@ -53,8 +53,8 @@
   box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border);
 }
 
-/* A lone color as a swatch, which opens the picker (a tier's, the pen's), as tall as a
-   toggle. A line inside it in the fields' line color, as an off toggle's, keeps it
+/* A lone color as a swatch, which opens the picker (a tier's, the pen's), --tb-swatch
+   square: as tall as a toggle, or as the name field in a tier's row. A line inside it in the fields' line color, as an off toggle's, keeps it
    visible when it's close to the sidebar's own color, lightening on hover and while its
    picker is open, as a toggle's and a checkbox's do. */
 .swatch {
