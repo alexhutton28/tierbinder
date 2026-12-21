@@ -166,6 +166,22 @@ const RETRY_AFTER = 120_000;
 
 // One load per image URL for the whole session
 const images = new Map<string, Promise<HTMLImageElement>>();
+// The ones that failed both ways, each with the timer that lets it be tried again
+const failed = new Map<string, ReturnType<typeof setTimeout>>();
+// Back online, every failed image may be tried again straight away (set up on the first
+// failure, so only in the browser)
+let watchingOnline = false;
+function forgetFailed() {
+  if (watchingOnline) return;
+  watchingOnline = true;
+  window.addEventListener('online', () => {
+    for (const [url, timer] of failed) {
+      clearTimeout(timer);
+      images.delete(url);
+    }
+    failed.clear();
+  });
+}
 // Where each loaded one came from (its host, or the proxy), so View shows the copy the
 // board already has rather than trying the host again
 const loadedFrom = new Map<string, string>();
@@ -206,10 +222,17 @@ export function loadImage(url: string) {
         return img;
       })
       .catch((e) => {
-        // A later render can try again, but not straight away: a host that's gone (#90)
-        // would otherwise make every export wait out the loads again for nothing, and a
-        // card already drawn as "(no image)" doesn't redraw from a retry anyway
-        setTimeout(() => images.delete(url), RETRY_AFTER);
+        // A later load can try again, but not straight away: a card drawn as "(no image)"
+        // doesn't redraw from a retry, so an export retrying a host that's gone (#90) would
+        // wait out the loads again for nothing. Coming back online retries at once.
+        forgetFailed();
+        failed.set(
+          url,
+          setTimeout(() => {
+            images.delete(url);
+            failed.delete(url);
+          }, RETRY_AFTER)
+        );
         throw e;
       });
     images.set(url, image);

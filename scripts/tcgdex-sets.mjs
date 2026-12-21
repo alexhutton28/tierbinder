@@ -201,17 +201,21 @@ async function fillPairs(s, code, missing) {
   });
 }
 
-// pokemon-tcg-data's images are Scrydex's to host or cut off (#90), so its hosts refusing an
-// image (401, 403) counts as it being gone, as a 404 or 410 does. Anything else failing (an
-// outage, a rate limit, no network) doesn't stop the run, as it would for TCGdex's: whether
-// the image loads is unknown (`undefined`), and the card keeps the last run's pair if it had
-// this one, so a blip neither stops the refresh nor writes its images down as gone.
-const REFUSED = new Set([401, 403, ...GONE]);
+// pokemon-tcg-data's images are Scrydex's to host or cut off (#90). Only a 404 or 410 means
+// an image is gone. Anything else failing (an outage, a rate limit, a host refusing with a 401
+// or 403, which can be a throttle as easily as a cut-off, a stall past FILL_TIMEOUT, no
+// network) doesn't stop the run, as it would for TCGdex's: whether the image loads is unknown
+// (`undefined`), and the card keeps the last run's pair unchecked, so a blip neither stops the
+// refresh nor writes its images down as gone. A host that keeps refusing is a decision for
+// #90, not something one run should act on, so the run warns instead.
+const FILL_TIMEOUT = 10_000;
+let refused = 0;
 async function fillLoads(urls) {
   try {
     for (const url of urls) {
-      const res = await fetch(url, { method: 'HEAD' });
-      if (REFUSED.has(res.status)) return false;
+      const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(FILL_TIMEOUT) });
+      if (GONE.has(res.status)) return false;
+      if (res.status === 401 || res.status === 403) refused++;
       if (!res.ok) return undefined;
       if (!res.headers.get('Content-Type')?.startsWith('image/')) return false;
     }
@@ -229,9 +233,13 @@ async function fillLoading(setId, pairs) {
     const has = await Promise.all(batch.map(([, urls]) => fillLoads(urls)));
     batch.forEach(([id, urls], j) => {
       if (has[j]) ok[id] = urls;
-      else if (has[j] === undefined && lastFill(setId, id)?.join() === urls.join()) {
-        ok[id] = urls;
-        unchecked++;
+      else if (has[j] === undefined) {
+        // The last run's pair, even if the JSON now names another (it may have moved hosts)
+        const last = lastFill(setId, id);
+        if (last) {
+          ok[id] = last;
+          unchecked++;
+        }
       }
     });
   }
@@ -434,7 +442,7 @@ try {
 const left = stillMissing.reduce((n, m) => n + m.missing.length, 0) - fromFill;
 if (!fillSets) {
   console.warn(
-    `pokemon-tcg-data's JSON is gone from GitHub: kept ${fromFill} of the last run's images from it that still load. See issue #90.`
+    `pokemon-tcg-data's JSON is gone from GitHub: kept ${fromFill - unchecked} of the last run's images from it that still load. See issue #90.`
   );
 } else if (fillGone.size) {
   console.warn(
@@ -443,7 +451,12 @@ if (!fillSets) {
 }
 if (unchecked) {
   console.warn(
-    `Couldn't check ${unchecked} of pokemon-tcg-data's images (its hosts failing, not refusing): kept the last run's for them. Run it again later; if they keep failing, see issue #90.`
+    `Couldn't check ${unchecked} of pokemon-tcg-data's images: kept the last run's for them. Run it again later; if they keep failing, see issue #90.`
+  );
+}
+if (refused) {
+  console.warn(
+    `pokemon-tcg-data's image hosts refused ${refused} requests (401 or 403). If that keeps happening they've cut access: see issue #90.`
   );
 }
 console.log(
