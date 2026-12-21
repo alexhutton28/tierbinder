@@ -42,7 +42,7 @@ body {
    through) it's the top bar's color above and the sidebar's below, as at the page's own top
    and foot on a phone. */
 html {
-  background: linear-gradient(var(--color-storm-400) 50%, var(--color-petrel-900) 50%)
+  background: linear-gradient(var(--color-petrel-950) 50%, var(--color-petrel-900) 50%)
     var(--color-petrel-900);
   line-height: normal;
 
@@ -72,7 +72,7 @@ canvas,
    there). */
 body {
   --tb-page: var(--color-petrel-950);
-  --tb-top: var(--color-storm-400);
+  --tb-top: var(--color-petrel-950);
   --tb-bar: var(--color-petrel-900);
   --tb-line: var(--color-petrel-800);
   --tb-text: var(--color-petrel-100);
@@ -146,7 +146,16 @@ body {
      design/hutton-design-system.md). Everything else is sized by the layout. */
   --tb-line-width: 1px;
   --tb-focus-width: 2px;
-  --tb-top-height: 48px;
+
+  /* The top bar: under b8, the logo's row (--tb-logo-height, which layout.tsx sets from
+     Logo.tsx) with 9px above and below it (8px plus the line's width, no line drawn), as
+     the sidebar's nav has under its line, so the logo is as far above the board as the nav
+     is below it. Beside the board, 48px (below). */
+  --tb-top-height: calc(var(--tb-logo-height) + 2 * (var(--spacing-3) + var(--tb-line-width)));
+
+  /* How far .tierbinder-status reaches under the status bar's inset: WebKit only reads a
+     fixed element's background color for iOS Safari's bars when it's over 10px tall */
+  --tb-status-sampler: 11px;
   --tb-control-height: 32px;
 
   /* A small control inside a popup, sitting by a caption (the color picker's view switch) */
@@ -252,6 +261,8 @@ body {
     var(--tb-bar);
 
   @variant beside {
+    --tb-top-height: 48px;
+
     background: var(--tb-page);
   }
 }
@@ -259,15 +270,23 @@ body {
 /* Under b8, the strip under iOS's status bar (the Dynamic Island) in the top bar's color,
    fixed at the window's top so it stays there when iOS scrolls the window for the keyboard
    or the sidebar is folded, and so iOS Safari (26 up) tints its top bar from it rather than
-   from the body's color, the sidebar's. Being fixed, it paints over the page's unpositioned
-   content, but only over the status bar's strip, which the page keeps clear: the top bar
-   there is the same color, and the folded workspace pads it. Layered things (View's
-   dimming, toasts, popups) stay over it. (Zero tall where there's no status bar to clear.) */
+   from the body's color, the sidebar's. Safari 26 keeps the page out from under its status
+   bar (the inset is 0) and fills that strip with the color of a fixed element at the
+   page's top edge, one it reads only when it's over 10px tall and, being found by where it
+   is, frontmost there: so the strip is the inset (its top border, painted) and
+   --tb-status-sampler under it (its background, clipped to its text, of which it has none,
+   so it paints nothing but is still the color Safari reads), over the top bar. Being fixed,
+   the painted part covers the page's content, but only in the status bar's strip, which
+   the page keeps clear: the top bar there is the same color, and the folded workspace pads
+   it. Layered things (View's dimming, toasts, popups) stay over it. */
 .tierbinder-status {
   position: fixed;
   inset: 0 0 auto;
-  height: env(safe-area-inset-top);
+  z-index: 21; /* Over the top bar (20), under the result menu (25) */
+  height: calc(env(safe-area-inset-top) + var(--tb-status-sampler));
+  border-top: env(safe-area-inset-top) solid var(--tb-top);
   background: var(--tb-top);
+  background-clip: text;
   pointer-events: none;
 
   @variant beside {
@@ -544,9 +563,17 @@ textarea.tierbinder-field {
   border-radius: var(--tb-radius);
 }
 
+/* Each row on one line: a menu opened near the window's edge moves inward to fit rather than
+   squeezing its rows onto two. A row wider than the room there (a long tier name) ends in an
+   ellipsis instead of reaching past it; rows laid out in flex (a swatch, a chevron, a ratio
+   pill) put their words in a .truncate span, since text-overflow doesn't reach into flex
+   items */
 .tierbinder-list .tierbinder-option {
+  overflow: hidden;
   border-radius: var(--tb-radius);
   font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Dropdown rows have 8px at each end, close to their swatch or name */

@@ -1,7 +1,6 @@
 'use client';
 
-import type Konva from 'konva';
-import Image from 'next/image';
+import Konva from 'konva';
 import Link from 'next/link';
 import React from 'react';
 import { flushSync } from 'react-dom';
@@ -81,6 +80,7 @@ import { keyed, useInputModality } from './ui/modality';
 import { useTooltips } from './ui/tooltip';
 import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
 import { titleCase, cardCount } from './text';
+import { Logo, LogoMark, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 // The editor: the board, drawn by the document's graphic type (see graphics/types.ts), plus
 // the top bar and sidebar shared by every graphic.
@@ -194,8 +194,8 @@ const TRAY_MENU = 'tray';
 // tray): Clear Tier for the tier there, then the board's clears
 const BOARD_MENU = 'board';
 
-// The card menu's narrowest width; it opens left of the pointer when this wouldn't fit
-// inside the board's right edge
+// The card menu's narrowest width; it opens left of the pointer when it wouldn't fit inside
+// the board's right edge (by this width at first, then by its own once measured)
 const MENU_WIDTH = 160;
 
 // Halvings in the fit's search for the board's scale: 2^-20 of the largest, well under a
@@ -226,6 +226,27 @@ const SORT_BUTTON = false;
 // How far popups stay inside the window's edges (space-3, as ui/anchored.ts's --edge)
 const EDGE = 8;
 
+// Opens a flyout beside its row: on the right where it fits, else on the left where it
+// fits, else on the side with more room, no wider than that room (its rows, which don't
+// wrap, end in an ellipsis). `right` is where its right edge is on the right, by its CSS.
+function placeFlyout(flyout: HTMLElement, right: number, minLeft: number, maxRight: number) {
+  // Measured afresh: the element can outlive an opening (reopened while folding, or the
+  // layout switching while it's open), keeping its last side and cap
+  delete flyout.dataset.side;
+  flyout.style.maxWidth = '';
+  const anchorWidth = (flyout.offsetParent as HTMLElement | null)?.offsetWidth ?? 0;
+  const gap = flyout.offsetLeft - anchorWidth;
+  const anchorLeft = right - flyout.offsetWidth - flyout.offsetLeft;
+  const rightRoom = maxRight - (anchorLeft + anchorWidth + gap);
+  const leftRoom = anchorLeft - gap - minLeft;
+  const width = flyout.offsetWidth;
+  if (width <= rightRoom) return;
+  const left = width <= leftRoom || leftRoom > rightRoom;
+  if (left) flyout.dataset.side = 'left';
+  const room = left ? leftRoom : rightRoom;
+  if (width > room) flyout.style.maxWidth = `${Math.max(0, room)}px`;
+}
+
 // A search result's menu: which card, where it opened, and the result's tile
 type ResultMenu = {
   card: CardResult;
@@ -236,11 +257,6 @@ type ResultMenu = {
   of: CardResult[];
 };
 
-// The light binder mark shown where the top bar's logo was while the sidebar is hidden
-// (cut from tierbinder-combined-light.svg, drawn at 137×28), at the top bar logo's height
-// (25px), so it lands where the top bar's mark was; shown when it has this room around it
-// beside the board (space-3)
-const LOGO_HEIGHT = 25;
 // Under b8, with the sidebar folded, the one-row card tray's cards are this many times
 // full size (the board gives up a little height for them)
 const FOLDED_TRAY_SCALE = 1.3;
@@ -250,8 +266,8 @@ const FOLDED_TRAY_SCALE = 1.3;
 const FOLDED_TRAY_VISIBLE = 3;
 // ...and never wider than this on screen (CSS pixels)
 const FOLDED_TRAY_MAX = 100;
-const LIGHT_LOGO_WIDTH = (137 * LOGO_HEIGHT) / 28;
-const LOGO_MARK_WIDTH = (32 * LOGO_HEIGHT) / 28;
+// The binder shown where the top bar's logo was while the sidebar is hidden (ui/Logo.tsx) shows
+// only when it has this room around it beside the board (space-3)
 const LOGO_CLEARANCE = 8;
 
 // A motion token (e.g. --duration-move) in ms
@@ -799,7 +815,8 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [flyoutClosing]);
   // Kept inside the window, EDGE in: the menu opens upward from the pointer when it won't
-  // fit below, and the flyout opens to the left (and moves up) when it won't fit. Measured
+  // fit below, and the flyout opens on the side with room (placeFlyout, and moves up) when
+  // it won't fit. Measured
   // from layout sizes (offsetWidth and the like), since they open stretching from a scale.
   React.useLayoutEffect(() => {
     const menu = resultMenuRef.current;
@@ -817,12 +834,13 @@ export default function Editor() {
     const flyout = menu?.querySelector<HTMLElement>('[data-flyout]');
     const row = flyout?.parentElement;
     if (!menu || !flyout || !row || !resultFlyout) return;
+    flyout.style.translate = '';
     const menuLeft = parseFloat(menu.style.left) || 0;
     const menuTop = parseFloat(menu.style.top) || 0;
     // Where it would sit to the right, by its own CSS (its offsets within its row)
     const right =
       menuLeft + menu.clientLeft + row.offsetLeft + flyout.offsetLeft + flyout.offsetWidth;
-    if (right > window.innerWidth - EDGE) flyout.dataset.side = 'left';
+    placeFlyout(flyout, right, EDGE, window.innerWidth - EDGE);
     const bottom =
       menuTop + menu.clientTop + row.offsetTop + flyout.offsetTop + flyout.offsetHeight;
     const over = bottom - (window.innerHeight - EDGE);
@@ -903,21 +921,26 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [trayFlyoutClosing]);
   const trayFlyoutRowRef = React.useRef<HTMLButtonElement>(null);
-  // It opens to the row's right, or its left when that wouldn't fit, EDGE inside the
+  // Where the card menu moved to fit its rows (set further down, where the board's size is)
+  const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
+  // It opens on the side with room (placeFlyout), EDGE inside the
   // workspace (which scrolls, so it cuts off anything past its edges, and ends before the
   // window does) and the window (measured from layout sizes, from the board's box, since the
   // menu opens stretching from a scale; the flyout's own offset includes its gap).
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     const row = trayFlyoutRowRef.current;
-    const flyout = row?.parentElement?.querySelector<HTMLElement>('[data-flyout]');
+    // The row's anchor, which the flyout is placed in (the row sits at its corner)
+    const anchor = row?.parentElement;
+    const flyout = anchor?.querySelector<HTMLElement>('[data-flyout]');
     const box = boardBoxRef.current;
-    if (!menu || !row || !flyout || !box || trayFlyout === null) return;
+    if (!menu || !anchor || !flyout || !box || trayFlyout === null) return;
+    flyout.style.translate = '';
     const right =
       box.getBoundingClientRect().left +
       menu.offsetLeft +
       menu.clientLeft +
-      row.offsetLeft +
+      anchor.offsetLeft +
       flyout.offsetLeft +
       flyout.offsetWidth;
     // Beside the sidebar the workspace scrolls, cutting off what passes its edges; under b8
@@ -925,7 +948,7 @@ export default function Editor() {
     const room = wide ? workspaceRef.current?.getBoundingClientRect() : undefined;
     const maxRight = Math.min(window.innerWidth, room?.right ?? Infinity) - EDGE;
     const maxBottom = Math.min(window.innerHeight, room?.bottom ?? Infinity) - EDGE;
-    if (right > maxRight) flyout.dataset.side = 'left';
+    placeFlyout(flyout, right, (room?.left ?? 0) + EDGE, maxRight);
     // Presentation mode's Add to flyout is a list of every place, from a row that isn't the
     // menu's last: it moves up to end EDGE above that foot when it would pass it, but no
     // higher than EDGE under the window's top, as the result menu's does
@@ -933,12 +956,13 @@ export default function Editor() {
       box.getBoundingClientRect().top +
       menu.offsetTop +
       menu.clientTop +
-      row.offsetTop +
+      anchor.offsetTop +
       flyout.offsetTop +
       flyout.offsetHeight;
     const over = Math.min(bottom - maxBottom, bottom - flyout.offsetHeight - EDGE);
     if (over > 0) flyout.style.translate = `0 ${-over}px`;
-  }, [trayFlyout, wide]);
+    // Placed again when the menu moves while it's open (its rows changing width)
+  }, [trayFlyout, wide, shiftedMenu?.left]);
   // A menu that would run past the window's foot moves up just enough to end EDGE above it
   // (by its key), but no higher than EDGE under the window's top: under b8 the board's foot
   // can be near the middle of the window, and a menu reaching past the page would scroll
@@ -1129,7 +1153,7 @@ export default function Editor() {
       // (from the sidebar's top under b8, where it scrolls as one: the nav must be in sight)
       side.scrollTo({ top: 0 });
       const style = getComputedStyle(head);
-      // The folded bar's row: the light logo and the button, not the nav it replaces, which
+      // The folded bar's row: the logo and the button, not the nav it replaces, which
       // is taller, so the slide ends at the bar's own height instead of popping down to it
       const button = head.querySelector<HTMLElement>(`.${styles.foldButton}`);
       const row = Math.max(LOGO_HEIGHT, button?.offsetHeight ?? 0);
@@ -1208,8 +1232,8 @@ export default function Editor() {
   }, [tab, wide, oneScroll]);
   const showSidebarRef = React.useRef<HTMLButtonElement>(null);
   const sidebarCollapsed = wide && sidebarHidden;
-  // While the sidebar is hidden, the light binder mark fades in where the top bar's logo
-  // was (the colored one goes with the sidebar), once the slide is over (`data-settled`),
+  // While the sidebar is hidden, Bindey's binder fades in where the top bar's logo
+  // was (the whole logo goes with the sidebar), once the slide is over (`data-settled`),
   // as a button that brings the sidebar back; only when it clears the board (`data-size`,
   // measured as the board moves). Showing the sidebar fades it out (`logoLeaving`) as the
   // top bar comes back.
@@ -1349,6 +1373,25 @@ export default function Editor() {
   // The tray's left edge from the board's: centered on the stage, also while the stage
   // widens to it as it slides in (so it opens from the middle, not wiped in from the left)
   const trayLeft = -boardLeft - (Math.max(shownTrayWidth, width) - stageWidth) / 2;
+  // A card menu wider than MENU_WIDTH (its rows stay on one line) moves left to end inside
+  // the board's right edge, as one at MENU_WIDTH does, rather than reaching past it (by its
+  // key; measured again when the board's width changes or its rows do, such as an undo
+  // while it's open, and never wider than the board)
+  const boardRoom = stageWidth * scale;
+  React.useLayoutEffect(() => {
+    const menu = cardMenuRef.current;
+    if (!menu || !shownMenu) return;
+    const key = menuKey(shownMenu);
+    const measure = () => {
+      const left = Math.max(0, Math.min(shownMenu.x, boardRoom - menu.offsetWidth));
+      setShiftedMenu((m) => (m?.key === key && m.left === left ? m : { key, left }));
+    };
+    measure();
+    // Its width follows its rows (they don't wrap), so a change of width is a change of rows
+    const menuResize = new ResizeObserver(measure);
+    menuResize.observe(menu);
+    return () => menuResize.disconnect();
+  }, [shownMenu, boardRoom]);
   const trayTop = BOARD_HEIGHT + TRAY_GAP / (scale || 1);
   // Exported under the board when ticked in Save & Share
   const [includeTray, setIncludeTray] = React.useState(false);
@@ -2096,7 +2139,7 @@ export default function Editor() {
         top + LOGO_HEIGHT + LOGO_CLEARANCE <= b.top ||
         b.right + LOGO_CLEARANCE <= left ||
         b.bottom + LOGO_CLEARANCE <= top;
-      // Only the binder mark, never the wordmark
+      // Only the binder, never the name
       const size = clears(LOGO_MARK_WIDTH) ? 'mark' : null;
       if (size) logo.dataset.size = size;
       else delete logo.dataset.size;
@@ -2512,6 +2555,20 @@ export default function Editor() {
 
   // The selected card as a press on the board began (before the press deselected it)
   const pressSelection = React.useRef<string | null>(null);
+  // When the last press on the board was let go (its event's timeStamp): Konva times a
+  // double click from one release to the next
+  const releaseAt = React.useRef(0);
+  // The card the last click on a tier or the tray moved or deselected, and when that click
+  // was let go. Within Konva's double click window of it, the double click it began does
+  // nothing more: it doesn't open Add Cards (findCards), and its second press, which can
+  // land on the card where it went, doesn't select it again (`reselectBlocked`)
+  const lastPick = React.useRef<{ id: string; at: number } | null>(null);
+  // The card a mouse's main-button press can't select, set as the press begins
+  const reselectBlocked = React.useRef<string | null>(null);
+  const selectCard = (id: string | null) => {
+    if (id && reselectBlocked.current === id) return;
+    setSelectedId(id);
+  };
 
   // A touch or pen held LONG_PRESS on the board itself (not a card, which has its own, nor
   // the tray, whose space has its own menu) opens the board menu, as a right-click does;
@@ -2560,7 +2617,7 @@ export default function Editor() {
   React.useEffect(() => () => cancelBoardPress(), []);
 
   // A tier (or the card tray, the last target) clicked on the board: it's the Add to choice
-  // from then on, and with a card selected, the card moves to its end and stays selected.
+  // from then on, and with a card selected, the card moves to its end and is deselected.
   // The blank canvas's cards have no place in a target, so they only move into the tray.
   function pickTargetOnBoard(index: number, emptySpace: boolean) {
     // (not the tap a long press ends with, which opened the board menu)
@@ -2583,23 +2640,30 @@ export default function Editor() {
     // and then beside it doesn't reorder it
     if (ownPlace) {
       setSelectedId(null);
+      lastPick.current = { id, at: releaseAt.current };
       return;
     }
     // Another tier's label only picks it as the Add to choice; its space moves the card
-    if (emptySpace) moveCardToTarget(id, index);
+    // (deselected once there, unlike a move from the card menu, which keeps the keyboard's
+    // place: a click has nothing more to do with it)
+    if (emptySpace && moveCardToTarget(id, index)) {
+      setSelectedId(null);
+      lastPick.current = { id, at: releaseAt.current };
+    }
   }
 
   // Moves a card on the board or in the tray to the end of a target (the card tray last),
-  // keeping it selected: a tier clicked with it selected, or presentation mode's Add to
+  // selecting it there (a tier clicked with it selected then deselects it; the card menu's
+  // Move to keeps it). Says whether it moved.
   function moveCardToTarget(id: string, index: number) {
     const place = placements.find((p) => p.item.id === id);
-    if (!place) return;
+    if (!place) return false;
     const inTrayNow = trayPlacements.some((p) => p.item.id === id);
     const toTray = index === boardTargets.length;
     let placed: Placed<Graphic> | null = null;
     if (toTray && inTrayNow) {
       // Already last: nothing to move
-      if (graphic.tray.items.at(-1)?.id === id) return;
+      if (graphic.tray.items.at(-1)?.id === id) return false;
       placed = { ...graphic, tray: moveTrayCard(graphic.tray, id, graphic.tray.items.length - 1) };
       // The one-row tray scrolls to its end, where the card now is
       setTrayPan(Infinity);
@@ -2615,10 +2679,12 @@ export default function Editor() {
       placed = type.moveCardTo(graphic, id, index);
     }
     // (moveCardTo gives the graphic back as it was when the card's already last there)
-    if (!placed || placed === graphic) return;
+    if (!placed || placed === graphic) return false;
     setCardMenu(null);
     applyPlaced(placed);
-    if (!('error' in placed)) setSelectedId(id);
+    if ('error' in placed) return false;
+    setSelectedId(id);
+    return true;
   }
 
   // A board card dropped in the card tray moves there; the graphic moves it otherwise
@@ -3320,6 +3386,9 @@ export default function Editor() {
   // a folded sidebar and bring up the keyboard over the board.
   function findCards() {
     if (matchMedia('(pointer: coarse)').matches) return;
+    // (the double click's second release is the latest one)
+    const pick = lastPick.current;
+    if (pick && releaseAt.current - pick.at <= Konva.dblClickWindow) return;
     flushSync(() => {
       setTab('add');
       setSidebarHidden(false);
@@ -3671,7 +3740,7 @@ export default function Editor() {
       }
     >
       <Link href="/" className={styles.brand}>
-        <Image src="/tierbinder-combined-dark.svg" alt="TierBinder" width={114} height={25} />
+        <Logo />
       </Link>
     </header>
   );
@@ -3694,11 +3763,6 @@ export default function Editor() {
             ref={floatingLogoRef}
             type="button"
             className={`${styles.floatingBrand} ${logoLeaving ? styles.floatingBrandLeaving : ''}`}
-            style={
-              {
-                '--logo-mark-width': `${LOGO_MARK_WIDTH}px`,
-              } as React.CSSProperties
-            }
             // A pointer shortcut only: the show button at the bottom left is the one keyboards
             // and screen readers get, so the same control isn't met twice
             tabIndex={-1}
@@ -3707,14 +3771,7 @@ export default function Editor() {
             inert={viewing !== null || logoLeaving}
             onClick={toggleSidebar}
           >
-            <span className={styles.lightLogo}>
-              <Image
-                src="/tierbinder-combined-light.svg"
-                alt=""
-                width={LIGHT_LOGO_WIDTH}
-                height={LOGO_HEIGHT}
-              />
-            </span>
+            <LogoMark />
           </button>
         )}
         {/* What the arrow keys picked or moved on the board, read out as it happens */}
@@ -3824,16 +3881,11 @@ export default function Editor() {
                     if (folded && !(e.target as Element).closest('button')) foldSidebar();
                   }}
                 >
-                  {/* Folded on a phone: a bar at the page's foot, the light logo at its left and
+                  {/* Folded on a phone: a bar at the page's foot, the logo at its left and
               the button to open it again at its right; the nav stays mounted, hidden */}
                   {folded && (
                     <div className={`${styles.foldedBrand} flex flex-1 min-w-0`}>
-                      <Image
-                        src="/tierbinder-combined-light.svg"
-                        alt="TierBinder"
-                        width={LIGHT_LOGO_WIDTH}
-                        height={LOGO_HEIGHT}
-                      />
+                      <Logo />
                     </div>
                   )}
                   <div
@@ -4704,7 +4756,20 @@ export default function Editor() {
                     // (not while a replacement is being picked, which keeps its card selected)
                     onPointerDown={(e) => {
                       pressSelection.current = selectedShown && !picking ? selectedId : null;
+                      // (before the card's own press selects it: see selectCard; only a mouse's
+                      // main button, so a right-click, a long press or a tap still selects)
+                      const pick = lastPick.current;
+                      reselectBlocked.current =
+                        pick &&
+                        e.evt.pointerType === 'mouse' &&
+                        e.evt.button === 0 &&
+                        e.evt.timeStamp - pick.at <= Konva.dblClickWindow
+                          ? pick.id
+                          : null;
                       startBoardPress(e);
+                    }}
+                    onPointerUp={(e) => {
+                      releaseAt.current = e.evt.timeStamp;
                     }}
                     // A right-click on the board itself opens the board menu in place of the
                     // browser's (a card's and the tray's open their own, and prevent this)
@@ -4749,7 +4814,7 @@ export default function Editor() {
                       interfaceFont={interfaceFont}
                       scale={scale}
                       onChange={(next) => setGraphic(() => next)}
-                      onSelect={setSelectedId}
+                      onSelect={selectCard}
                       onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                       onCardDrop={boardCardDrop}
                       cardDragWidth={cardDragWidth}
@@ -4773,7 +4838,7 @@ export default function Editor() {
                         scale={scale}
                         border={graphic.border}
                         fontFamily={fontFamily}
-                        onSelect={setSelectedId}
+                        onSelect={selectCard}
                         onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
                         onCardDrop={trayCardDrop}
                         onPick={() => pickTargetOnBoard(boardTargets.length, true)}
@@ -4832,8 +4897,12 @@ export default function Editor() {
                         className={`tierbinder-menu absolute z-10 tierbinder-popup tierbinder-list ${styles.cardMenu} flex flex-col ${menuClosing ? 'closing pointer-events-none' : ''}`}
                         // Kept inside the board's right edge
                         style={{
-                          minWidth: MENU_WIDTH,
-                          left: Math.max(0, Math.min(shownMenu.x, stageWidth * scale - MENU_WIDTH)),
+                          minWidth: Math.min(MENU_WIDTH, boardRoom),
+                          maxWidth: boardRoom,
+                          left:
+                            shiftedMenu?.key === menuKey(shownMenu)
+                              ? shiftedMenu.left
+                              : Math.max(0, Math.min(shownMenu.x, boardRoom - MENU_WIDTH)),
                           // In the card tray, at the board's foot, it opens upward from the pointer;
                           // elsewhere down from it, raised where it wouldn't fit in the window
                           ...(trayShown && shownMenu.y > BOARD_HEIGHT * scale
@@ -4862,7 +4931,9 @@ export default function Editor() {
                                 className={`tierbinder-option ${styles.flyoutItem}`}
                                 onClick={() => toggleTrayFlyout(shownMenu, label === MOVE_TO)}
                               >
-                                {titleCase(label === MOVE_TO ? moveLabel(shownMenu.id) : label)}
+                                <span className="min-w-0 truncate">
+                                  {titleCase(label === MOVE_TO ? moveLabel(shownMenu.id) : label)}
+                                </span>
                                 <span aria-hidden className={styles.menuChevron} />
                               </button>
                               {shownTrayFlyout !== null && shownFlyoutRow === label && (
@@ -4908,7 +4979,9 @@ export default function Editor() {
                                           color={targets[i].color}
                                           outlined={'outlined' in targets[i] && targets[i].outlined}
                                         />
-                                        {targets[i].name.replaceAll('\n', ' ')}
+                                        <span className="min-w-0 truncate">
+                                          {targets[i].name.replaceAll('\n', ' ')}
+                                        </span>
                                       </button>
                                     ))
                                   ) : (
@@ -5003,7 +5076,7 @@ export default function Editor() {
                 className={`tierbinder-option ${styles.flyoutItem}`}
                 onClick={() => (resultFlyout ? setResultFlyout(false) : openResultFlyout(true))}
               >
-                {titleCase(`Add to ${type.targetNoun}`)}
+                <span className="min-w-0 truncate">{titleCase(`Add to ${type.targetNoun}`)}</span>
                 <span aria-hidden className={styles.menuChevron} />
               </button>
               {shownFlyout && (
@@ -5029,7 +5102,7 @@ export default function Editor() {
                       }}
                     >
                       <Swatch color={t.color} outlined={'outlined' in t && t.outlined} />
-                      {t.name.replaceAll('\n', ' ')}
+                      <span className="min-w-0 truncate">{t.name.replaceAll('\n', ' ')}</span>
                     </button>
                   ))}
                 </div>
