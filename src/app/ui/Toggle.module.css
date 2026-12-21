@@ -4,9 +4,9 @@
    (the switch is the control, so they read as its words, not a caption over it) and the
    switch 8px after them, not across the panel, so the two read as one thing; as tall as
    a control so a section keeps one rhythm. As wide as its words and switch (at most the
-   section's width), it lights up on hover and reaches 4px past them on each side, so its
-   words line up with the other settings' labels and controls. The switch stays on the
-   first line when the words wrap. */
+   section's width), it lights up on hover (with a mouse or trackpad) and reaches 4px past
+   them on each side, so its words line up with the other settings' labels and controls.
+   The switch stays on the first line when the words wrap. */
 .row {
   display: flex;
   align-self: flex-start;
@@ -27,8 +27,16 @@
   line-height: var(--tb-row-line);
 }
 
-.row:hover {
-  background: var(--tb-control-hover);
+/* Only where the pointer can hover: iOS Safari keeps :hover on whatever was last tapped,
+   which left the row lit (and looking like a tall focus box) after a tap */
+@media (hover: hover) {
+  .row:hover {
+    background: var(--tb-control-hover);
+  }
+
+  .row:hover .track {
+    box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border-hover);
+  }
 }
 
 .words {
@@ -106,11 +114,6 @@
   transition:
     translate var(--duration-drop) var(--ease-slide),
     background-color var(--duration-hover) ease-out;
-}
-
-/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap */
-.row:hover .track {
-  box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border-hover);
 }
 
 /* The focus ring goes around the switch, not the words */
