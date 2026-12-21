@@ -226,6 +226,23 @@ const SORT_BUTTON = false;
 // How far popups stay inside the window's edges (space-3, as ui/anchored.ts's --edge)
 const EDGE = 8;
 
+// Opens a flyout beside its row: on the right where it fits, else on the left where it
+// fits, else on the side with more room, no wider than that room (its rows, which don't
+// wrap, end in an ellipsis). `right` is where its right edge is on the right, by its CSS.
+function placeFlyout(flyout: HTMLElement, right: number, minLeft: number, maxRight: number) {
+  const anchorWidth = (flyout.offsetParent as HTMLElement | null)?.offsetWidth ?? 0;
+  const gap = flyout.offsetLeft - anchorWidth;
+  const anchorLeft = right - flyout.offsetWidth - flyout.offsetLeft;
+  const rightRoom = maxRight - (anchorLeft + anchorWidth + gap);
+  const leftRoom = anchorLeft - gap - minLeft;
+  const width = flyout.offsetWidth;
+  if (width <= rightRoom) return;
+  const left = width <= leftRoom || leftRoom > rightRoom;
+  if (left) flyout.dataset.side = 'left';
+  const room = left ? leftRoom : rightRoom;
+  if (width > room) flyout.style.maxWidth = `${Math.max(0, room)}px`;
+}
+
 // A search result's menu: which card, where it opened, and the result's tile
 type ResultMenu = {
   card: CardResult;
@@ -817,7 +834,7 @@ export default function Editor() {
     // Where it would sit to the right, by its own CSS (its offsets within its row)
     const right =
       menuLeft + menu.clientLeft + row.offsetLeft + flyout.offsetLeft + flyout.offsetWidth;
-    if (right > window.innerWidth - EDGE) flyout.dataset.side = 'left';
+    placeFlyout(flyout, right, EDGE, window.innerWidth - EDGE);
     const bottom =
       menuTop + menu.clientTop + row.offsetTop + flyout.offsetTop + flyout.offsetHeight;
     const over = bottom - (window.innerHeight - EDGE);
@@ -912,6 +929,8 @@ export default function Editor() {
       box.getBoundingClientRect().left +
       menu.offsetLeft +
       menu.clientLeft +
+      // The row's place in its anchor, and the anchor's in the menu (inside its padding)
+      (row.parentElement?.offsetLeft ?? 0) +
       row.offsetLeft +
       flyout.offsetLeft +
       flyout.offsetWidth;
@@ -920,7 +939,7 @@ export default function Editor() {
     const room = wide ? workspaceRef.current?.getBoundingClientRect() : undefined;
     const maxRight = Math.min(window.innerWidth, room?.right ?? Infinity) - EDGE;
     const maxBottom = Math.min(window.innerHeight, room?.bottom ?? Infinity) - EDGE;
-    if (right > maxRight) flyout.dataset.side = 'left';
+    placeFlyout(flyout, right, (room?.left ?? 0) + EDGE, maxRight);
     // Presentation mode's Add to flyout is a list of every place, from a row that isn't the
     // menu's last: it moves up to end EDGE above that foot when it would pass it, but no
     // higher than EDGE under the window's top, as the result menu's does
