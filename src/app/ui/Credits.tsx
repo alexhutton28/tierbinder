@@ -121,8 +121,8 @@ export default function Credits() {
               sets not out in English yet, come from{' '}
               <a href="https://www.cardcorpus.com" target="_blank" rel="noopener noreferrer">
                 CardCorpus<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              , its data under{' '}
+              </a>{' '}
+              (data under{' '}
               <a
                 href="https://creativecommons.org/licenses/by/4.0/"
                 target="_blank"
@@ -130,7 +130,7 @@ export default function Credits() {
               >
                 CC BY 4.0<span className="sr-only"> (opens in a new tab)</span>
               </a>
-              , and any it lacks from{' '}
+              ). Any images CardCorpus lacks come from{' '}
               <a
                 href="https://github.com/PokemonTCG/pokemon-tcg-data"
                 target="_blank"
