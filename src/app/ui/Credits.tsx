@@ -117,25 +117,26 @@ export default function Credits() {
         >
           {shown === 'credits' ? (
             <p>
-              Card data and images from {tcgdex}, with images TCGdex doesn&apos;t have yet from{' '}
-              <a
-                href="https://github.com/PokemonTCG/pokemon-tcg-data"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                pokemon-tcg-data<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              . Japanese sets not out in English yet come from{' '}
+              Card data and images from {tcgdex}. Images TCGdex doesn&apos;t have yet, and Japanese
+              sets not out in English yet, come from{' '}
               <a href="https://www.cardcorpus.com" target="_blank" rel="noopener noreferrer">
                 CardCorpus<span className="sr-only"> (opens in a new tab)</span>
               </a>
-              , under{' '}
+              , its data under{' '}
               <a
                 href="https://creativecommons.org/licenses/by/4.0/"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 CC BY 4.0<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              , and any it lacks from{' '}
+              <a
+                href="https://github.com/PokemonTCG/pokemon-tcg-data"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                pokemon-tcg-data<span className="sr-only"> (opens in a new tab)</span>
               </a>
               .
             </p>

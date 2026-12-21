@@ -30,6 +30,7 @@ const PICTURES = 'https://img.cardcorpus.com/s1';
 // How long a fill-in image check waits, and how many requests the fill-in hosts refused
 const FILL_TIMEOUT = 10_000;
 let refused = 0;
+const isCorpus = (urls) => urls?.[0].startsWith(PICTURES);
 const corpusPair = (id) => [960, 240].map((width) => `${PICTURES}/${width}/${id}.avif`);
 // pokemon-tcg-data's promo codes, where they differ from TCGdex's
 const FILL_CODES = { SMP: 'PR-SM', SVP: 'PR-SV', SWSHP: 'PR-SW', BWP: 'PR-BLW', XYP: 'PR-XY' };
@@ -199,13 +200,12 @@ const lastExtra = JSON.parse(
     () => '{}'
   )
 );
-// The last run's image pair for a card, if it was a fill-in (CardCorpus's or
-// pokemon-tcg-data's), not TCGdex's own
+// The last run's image pair for a card, if it was pokemon-tcg-data's (not TCGdex's own
+// or CardCorpus's, which keeps its own below)
 const lastFill = (setId, cardId) => {
   const urls = lastExtra[setId]?.[cardId];
-  return urls && !urls[0].startsWith(ASSETS) ? urls : undefined;
+  return urls && !urls[0].startsWith(ASSETS) && !isCorpus(urls) ? urls : undefined;
 };
-const isCorpus = (urls) => urls?.[0].startsWith(PICTURES);
 
 // The rest from CardCorpus first. Its pictures are checked once each (it asks not to be
 // crawled): one the last run used is taken as still there, like the previews' pictures.
@@ -324,6 +324,8 @@ async function fillLoading(setId, pairs) {
 }
 let fromFill = 0;
 for (const { s, code, missing } of stillMissing) {
+  // Sets CardCorpus filled whole don't need pokemon-tcg-data's JSON
+  if (!missing.length) continue;
   const pairs = fillSets
     ? await fillPairs(s, code, missing)
     : missing.flatMap((card) => {
