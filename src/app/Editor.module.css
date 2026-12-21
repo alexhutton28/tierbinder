@@ -718,7 +718,7 @@
   flex: none;
 }
 
-/* On touch screens it takes presses as a 44px target around it, as a tier's remove does */
+/* On touch screens it takes presses as a 44px target around it */
 @media (pointer: coarse) {
   .foldButton {
     position: relative;
