@@ -230,6 +230,10 @@ const EDGE = 8;
 // fits, else on the side with more room, no wider than that room (its rows, which don't
 // wrap, end in an ellipsis). `right` is where its right edge is on the right, by its CSS.
 function placeFlyout(flyout: HTMLElement, right: number, minLeft: number, maxRight: number) {
+  // Measured afresh: the element can outlive an opening (reopened while folding, or the
+  // layout switching while it's open), keeping its last side and cap
+  delete flyout.dataset.side;
+  flyout.style.maxWidth = '';
   const anchorWidth = (flyout.offsetParent as HTMLElement | null)?.offsetWidth ?? 0;
   const gap = flyout.offsetLeft - anchorWidth;
   const anchorLeft = right - flyout.offsetWidth - flyout.offsetLeft;
@@ -811,7 +815,8 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [flyoutClosing]);
   // Kept inside the window, EDGE in: the menu opens upward from the pointer when it won't
-  // fit below, and the flyout opens to the left (and moves up) when it won't fit. Measured
+  // fit below, and the flyout opens on the side with room (placeFlyout, and moves up) when
+  // it won't fit. Measured
   // from layout sizes (offsetWidth and the like), since they open stretching from a scale.
   React.useLayoutEffect(() => {
     const menu = resultMenuRef.current;
@@ -829,6 +834,7 @@ export default function Editor() {
     const flyout = menu?.querySelector<HTMLElement>('[data-flyout]');
     const row = flyout?.parentElement;
     if (!menu || !flyout || !row || !resultFlyout) return;
+    flyout.style.translate = '';
     const menuLeft = parseFloat(menu.style.left) || 0;
     const menuTop = parseFloat(menu.style.top) || 0;
     // Where it would sit to the right, by its own CSS (its offsets within its row)
@@ -915,23 +921,26 @@ export default function Editor() {
     return () => clearTimeout(timer);
   }, [trayFlyoutClosing]);
   const trayFlyoutRowRef = React.useRef<HTMLButtonElement>(null);
-  // It opens to the row's right, or its left when that wouldn't fit, EDGE inside the
+  // Where the card menu moved to fit its rows (set further down, where the board's size is)
+  const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
+  // It opens on the side with room (placeFlyout), EDGE inside the
   // workspace (which scrolls, so it cuts off anything past its edges, and ends before the
   // window does) and the window (measured from layout sizes, from the board's box, since the
   // menu opens stretching from a scale; the flyout's own offset includes its gap).
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     const row = trayFlyoutRowRef.current;
-    const flyout = row?.parentElement?.querySelector<HTMLElement>('[data-flyout]');
+    // The row's anchor, which the flyout is placed in (the row sits at its corner)
+    const anchor = row?.parentElement;
+    const flyout = anchor?.querySelector<HTMLElement>('[data-flyout]');
     const box = boardBoxRef.current;
-    if (!menu || !row || !flyout || !box || trayFlyout === null) return;
+    if (!menu || !anchor || !flyout || !box || trayFlyout === null) return;
+    flyout.style.translate = '';
     const right =
       box.getBoundingClientRect().left +
       menu.offsetLeft +
       menu.clientLeft +
-      // The row's place in its anchor, and the anchor's in the menu (inside its padding)
-      (row.parentElement?.offsetLeft ?? 0) +
-      row.offsetLeft +
+      anchor.offsetLeft +
       flyout.offsetLeft +
       flyout.offsetWidth;
     // Beside the sidebar the workspace scrolls, cutting off what passes its edges; under b8
@@ -947,12 +956,13 @@ export default function Editor() {
       box.getBoundingClientRect().top +
       menu.offsetTop +
       menu.clientTop +
-      row.offsetTop +
+      anchor.offsetTop +
       flyout.offsetTop +
       flyout.offsetHeight;
     const over = Math.min(bottom - maxBottom, bottom - flyout.offsetHeight - EDGE);
     if (over > 0) flyout.style.translate = `0 ${-over}px`;
-  }, [trayFlyout, wide]);
+    // Placed again when the menu moves while it's open (its rows changing width)
+  }, [trayFlyout, wide, shiftedMenu?.left]);
   // A menu that would run past the window's foot moves up just enough to end EDGE above it
   // (by its key), but no higher than EDGE under the window's top: under b8 the board's foot
   // can be near the middle of the window, and a menu reaching past the page would scroll
@@ -1368,7 +1378,6 @@ export default function Editor() {
   // key; measured again when the board's width changes or its rows do, such as an undo
   // while it's open, and never wider than the board)
   const boardRoom = stageWidth * scale;
-  const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     if (!menu || !shownMenu) return;
