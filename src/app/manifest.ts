@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { SITE_DESCRIPTION, SITE_NAME } from './site';
+import { SITE_DESCRIPTION, SITE_NAME, THEME_COLOR } from './site';
 
 // The web app manifest: the name, colors and icons Android uses when TierBinder is saved to
 // the home screen (iPhones use apple-icon.png). It opens in a normal browser tab: like an
@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: SITE_DESCRIPTION,
     start_url: '/',
     display: 'browser',
-    background_color: '#12171A', // petrel-950
-    theme_color: '#12171A',
+    background_color: THEME_COLOR,
+    theme_color: THEME_COLOR,
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
