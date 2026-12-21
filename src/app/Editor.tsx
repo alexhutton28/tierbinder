@@ -1346,15 +1346,23 @@ export default function Editor() {
   const trayLeft = -boardLeft - (Math.max(shownTrayWidth, width) - stageWidth) / 2;
   // A card menu wider than MENU_WIDTH (its rows stay on one line) moves left to end inside
   // the board's right edge, as one at MENU_WIDTH does, rather than reaching past it (by its
-  // key; measured again when the board's width changes, and never wider than the board)
+  // key; measured again when the board's width changes or its rows do, such as an undo
+  // while it's open, and never wider than the board)
   const boardRoom = stageWidth * scale;
   const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     if (!menu || !shownMenu) return;
     const key = menuKey(shownMenu);
-    const left = Math.max(0, Math.min(shownMenu.x, boardRoom - menu.offsetWidth));
-    setShiftedMenu((m) => (m?.key === key && m.left === left ? m : { key, left }));
+    const measure = () => {
+      const left = Math.max(0, Math.min(shownMenu.x, boardRoom - menu.offsetWidth));
+      setShiftedMenu((m) => (m?.key === key && m.left === left ? m : { key, left }));
+    };
+    measure();
+    // Its width follows its rows (they don't wrap), so a change of width is a change of rows
+    const menuResize = new ResizeObserver(measure);
+    menuResize.observe(menu);
+    return () => menuResize.disconnect();
   }, [shownMenu, boardRoom]);
   const trayTop = BOARD_HEIGHT + TRAY_GAP / (scale || 1);
   // Exported under the board when ticked in Save & Share
@@ -4861,7 +4869,7 @@ export default function Editor() {
                         className={`tierbinder-menu absolute z-10 tierbinder-popup tierbinder-list ${styles.cardMenu} flex flex-col ${menuClosing ? 'closing pointer-events-none' : ''}`}
                         // Kept inside the board's right edge
                         style={{
-                          minWidth: MENU_WIDTH,
+                          minWidth: Math.min(MENU_WIDTH, boardRoom),
                           maxWidth: boardRoom,
                           left:
                             shiftedMenu?.key === menuKey(shownMenu)
@@ -4895,7 +4903,9 @@ export default function Editor() {
                                 className={`tierbinder-option ${styles.flyoutItem}`}
                                 onClick={() => toggleTrayFlyout(shownMenu, label === MOVE_TO)}
                               >
-                                {titleCase(label === MOVE_TO ? moveLabel(shownMenu.id) : label)}
+                                <span className="min-w-0 truncate">
+                                  {titleCase(label === MOVE_TO ? moveLabel(shownMenu.id) : label)}
+                                </span>
                                 <span aria-hidden className={styles.menuChevron} />
                               </button>
                               {shownTrayFlyout !== null && shownFlyoutRow === label && (
@@ -4941,7 +4951,9 @@ export default function Editor() {
                                           color={targets[i].color}
                                           outlined={'outlined' in targets[i] && targets[i].outlined}
                                         />
-                                        {targets[i].name.replaceAll('\n', ' ')}
+                                        <span className="min-w-0 truncate">
+                                          {targets[i].name.replaceAll('\n', ' ')}
+                                        </span>
                                       </button>
                                     ))
                                   ) : (
@@ -5036,7 +5048,7 @@ export default function Editor() {
                 className={`tierbinder-option ${styles.flyoutItem}`}
                 onClick={() => (resultFlyout ? setResultFlyout(false) : openResultFlyout(true))}
               >
-                {titleCase(`Add to ${type.targetNoun}`)}
+                <span className="min-w-0 truncate">{titleCase(`Add to ${type.targetNoun}`)}</span>
                 <span aria-hidden className={styles.menuChevron} />
               </button>
               {shownFlyout && (
@@ -5062,7 +5074,7 @@ export default function Editor() {
                       }}
                     >
                       <Swatch color={t.color} outlined={'outlined' in t && t.outlined} />
-                      {t.name.replaceAll('\n', ' ')}
+                      <span className="min-w-0 truncate">{t.name.replaceAll('\n', ' ')}</span>
                     </button>
                   ))}
                 </div>

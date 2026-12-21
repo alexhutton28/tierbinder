@@ -565,7 +565,9 @@ textarea.tierbinder-field {
 
 /* Each row on one line: a menu opened near the window's edge moves inward to fit rather than
    squeezing its rows onto two. A row wider than the room there (a long tier name) ends in an
-   ellipsis instead of reaching past it */
+   ellipsis instead of reaching past it; rows laid out in flex (a swatch, a chevron, a ratio
+   pill) put their words in a .truncate span, since text-overflow doesn't reach into flex
+   items */
 .tierbinder-list .tierbinder-option {
   overflow: hidden;
   border-radius: var(--tb-radius);

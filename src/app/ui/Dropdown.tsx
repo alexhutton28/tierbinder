@@ -188,7 +188,7 @@ export default function Dropdown<T extends string | number>({
                 }}
               >
                 <Swatch {...option} />
-                {option.label}
+                <span className="min-w-0 truncate">{option.label}</span>
                 {option.ratio && <RatioPill ratio={option.ratio} />}
               </button>
             ))}
