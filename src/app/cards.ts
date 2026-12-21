@@ -3,7 +3,7 @@
 // from the card hosts, with our image proxy as the backup).
 
 import type { ImportCard, ImportLine } from './importText';
-import { isImageHost } from './imageHosts';
+import { isImageHost, isProxyOnly } from './imageHosts';
 import { DEFAULT_SEARCH, toParams, type SearchOptions } from './searchOptions';
 import { PREVIEW_CODES } from './sets';
 
@@ -155,7 +155,8 @@ export function proxied(url: string) {
 // `Access-Control-Allow-Origin: *` (pokemontcg.io only when asked with an Origin, which a
 // CORS load sends), so the board can still be exported. A load that fails, or takes longer
 // than LOAD_TIMEOUT, is retried once through our proxy (/api/image), which fetches the
-// same image from our own origin. Every <img> of a card asks for CORS too
+// same image from our own origin (or, for the old addresses of pokemon-tcg-data's images, the
+// same card's on CardCorpus: those only ever load through it, `isProxyOnly`). Every <img> of a card asks for CORS too
 // (`crossOrigin="anonymous"`, CARD_IMAGE_CORS), so a browser never reuses a copy it cached
 // without it, which would block the export. Only the card hosts are ever loaded
 // (imageHosts.ts): a board link naming any other address gets the card's "no image".
@@ -186,10 +187,13 @@ function forgetFailed() {
 // board already has rather than trying the host again
 const loadedFrom = new Map<string, string>();
 
-// The address a card image loaded from, once it has; else its own address if it's on a card
-// host, or nothing (it won't be loaded)
+// Where to load a card image from first: its own address or the proxy
+const firstSrc = (url: string) => (isProxyOnly(url) ? proxied(url) : url);
+
+// The address a card image loaded from, once it has; else where it would load from first if
+// it's on a card host, or nothing (it won't be loaded)
 export function imageSrc(url: string) {
-  return loadedFrom.get(url) ?? (isImageHost(url) ? url : undefined);
+  return loadedFrom.get(url) ?? (isImageHost(url) ? firstSrc(url) : undefined);
 }
 
 function load(src: string) {
@@ -215,7 +219,9 @@ function load(src: string) {
 export function loadImage(url: string) {
   let image = images.get(url);
   if (!image) {
-    image = (isImageHost(url) ? load(url) : Promise.reject(new Error(`Not a card host: ${url}`)))
+    image = (
+      isImageHost(url) ? load(firstSrc(url)) : Promise.reject(new Error(`Not a card host: ${url}`))
+    )
       .catch((e) => (isImageHost(url) ? load(proxied(url)) : Promise.reject(e)))
       .then((img) => {
         loadedFrom.set(url, img.src);
@@ -223,7 +229,7 @@ export function loadImage(url: string) {
       })
       .catch((e) => {
         // A later load can try again, but not straight away: a card drawn as "(no image)"
-        // doesn't redraw from a retry, so an export retrying a host that's gone (#90) would
+        // doesn't redraw from a retry, so an export retrying a host that's gone would
         // wait out the loads again for nothing. Coming back online retries at once.
         forgetFailed();
         failed.set(

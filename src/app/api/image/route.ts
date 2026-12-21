@@ -1,4 +1,5 @@
 import { IMAGE_HOSTS } from '../../imageHosts';
+import RETIRED from '../retired-images.json';
 
 // Serves card images from our own origin: the backup when loading one straight from its
 // host fails (loadImage in cards.ts), since an image from our origin never blocks canvas
@@ -15,6 +16,12 @@ const MAX_BYTES = 5_000_000;
 // Vercel's own limit
 const TIMEOUT_MS = 10_000;
 
+// CardCorpus's picture id for each full-size image pokemon-tcg-data filled in before
+// December 2026, by address. Boards and links saved then still name those addresses, and
+// their hosts may go (docs/notes/tcgdex.md), so the same card's picture on CardCorpus is
+// served instead. The browser asks here first for those hosts (`isProxyOnly`).
+const retired = new Map(Object.entries(RETIRED));
+
 export async function GET(req: Request) {
   let url: URL;
   try {
@@ -25,6 +32,8 @@ export async function GET(req: Request) {
   if (url.protocol !== 'https:' || !IMAGE_HOSTS.has(url.hostname)) {
     return Response.json({ error: 'Image Host Not Allowed' }, { status: 400 });
   }
+  const replacement = retired.get(url.href);
+  if (replacement) url = new URL(`https://img.cardcorpus.com/s1/960/${replacement}.avif`);
 
   try {
     // No redirects: they could lead off the allowed hosts

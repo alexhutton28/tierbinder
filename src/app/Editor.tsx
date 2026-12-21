@@ -449,14 +449,14 @@ const poolCard = (set: string, number: string, name: string, path: string): Card
   thumb: `https://assets.tcgdex.net/en/${path}/low.webp`,
 });
 
-// One TCGdex has no image for, from pokemontcg.io (as extra-images.json has it), by path
-// (sm35/53). Switch it to poolCard once TCGdex has the image.
-const pokemontcgCard = (set: string, number: string, name: string, path: string): CardResult => ({
+// One TCGdex has no image for, from CardCorpus (as extra-images.json has it), by picture id.
+// Switch it to poolCard once TCGdex has the image.
+const corpusCard = (set: string, number: string, name: string, id: string): CardResult => ({
   set,
   number,
   name,
-  image: `https://images.pokemontcg.io/${path}_hires.png`,
-  thumb: `https://images.pokemontcg.io/${path}.png`,
+  image: `https://img.cardcorpus.com/s1/960/${id}.avif`,
+  thumb: `https://img.cardcorpus.com/s1/240/${id}.avif`,
 });
 
 const FEATURED_POOLS: Pool[] = [
@@ -464,7 +464,7 @@ const FEATURED_POOLS: Pool[] = [
     // The first six as previewed, then the rest in the order Alex listed them
     name: 'Best Decks of All Time',
     cards: [
-      pokemontcgCard('SLG', '53', 'Zoroark-GX', 'sm35/53'),
+      corpusCard('SLG', '53', 'Zoroark-GX', 'c9680dc3e487e28ac4486b2858fdbeba'),
       poolCard('SVI', '86', 'Gardevoir ex', 'sv/sv01/086'),
       poolCard('CEC', '156', 'Arceus & Dialga & Palkia-GX', 'sm/sm12/156'),
       poolCard('FST', '114', 'Mew VMAX', 'swsh/swsh8/114'),

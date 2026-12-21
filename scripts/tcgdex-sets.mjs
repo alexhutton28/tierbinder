@@ -336,16 +336,24 @@ async function fillPairs(s, code, missing) {
 }
 
 // Whether a fill-in's images load (CardCorpus's, and pokemon-tcg-data's, which are Scrydex's
-// to host or cut off, #90). Only a 404 or 410 means an image is gone. Anything else failing (an outage, a rate limit, a host refusing with a 401
-// or 403, which can be a throttle as easily as a cut-off, a stall past FILL_TIMEOUT, no
-// network) doesn't stop the run, as it would for TCGdex's: whether the image loads is unknown
-// (`undefined`), and the card keeps the last run's pair unchecked, so a blip neither stops the
-// refresh nor writes its images down as gone. A host that keeps refusing is a decision to
-// make (for Scrydex's, #90), not something one run should act on, so the run warns instead.
+// to host or cut off). Only a 404 or 410 means an image is gone. Anything else failing (an
+// outage, a rate limit, a host refusing with a 401 or 403, which can be a throttle as easily
+// as a cut-off, a stall past FILL_TIMEOUT, no network) doesn't stop the run, as it would for
+// TCGdex's: whether the image loads is unknown (`undefined`), and the card keeps the last
+// run's pair unchecked, so a blip neither stops the refresh nor writes its images down as
+// gone. A host that keeps refusing isn't something one run should act on, so the run warns.
+// Scrydex answers for an image it doesn't have with a 200 and a picture of a card back, known
+// by its size in bytes (large, small)
+const CARD_BACKS = new Set(['275368', '45551']);
 async function fillLoads(urls) {
   try {
     for (const url of urls) {
-      const res = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(FILL_TIMEOUT) });
+      const res = await fetch(url, {
+        method: 'HEAD',
+        // Uncompressed, or Scrydex leaves out the size
+        headers: { 'Accept-Encoding': 'identity' },
+        signal: AbortSignal.timeout(FILL_TIMEOUT),
+      });
       if (GONE.has(res.status)) return false;
       if (res.status === 401 || res.status === 403) {
         const host = new URL(url).host;
@@ -353,6 +361,8 @@ async function fillLoads(urls) {
       }
       if (!res.ok) return undefined;
       if (!res.headers.get('Content-Type')?.startsWith('image/')) return false;
+      const scrydex = new URL(url).host === 'images.scrydex.com';
+      if (scrydex && CARD_BACKS.has(res.headers.get('Content-Length'))) return false;
     }
     return true;
   } catch {
@@ -555,16 +565,16 @@ try {
 const left = stillMissing.reduce((n, m) => n + m.missing.length, 0) - fromFill;
 if (!fillSets) {
   console.warn(
-    `pokemon-tcg-data's JSON is gone from GitHub: kept ${fromFill - unchecked} of the last run's images from it that still load. See issue #90.`
+    `pokemon-tcg-data's JSON is gone from GitHub: kept ${fromFill - unchecked} of the last run's images from it that still load. See docs/notes/tcgdex.md.`
   );
 } else if (fillGone.size) {
   console.warn(
-    `pokemon-tcg-data's cards are gone from GitHub for ${fillGone.size} sets (${[...fillGone].join(', ')}): kept the last run's images for them that still load. See issue #90.`
+    `pokemon-tcg-data's cards are gone from GitHub for ${fillGone.size} sets (${[...fillGone].join(', ')}): kept the last run's images for them that still load. See docs/notes/tcgdex.md.`
   );
 }
 if (unchecked) {
   console.warn(
-    `Couldn't check ${unchecked} of pokemon-tcg-data's images: kept the last run's for them. Run it again later; if they keep failing, see issue #90.`
+    `Couldn't check ${unchecked} of pokemon-tcg-data's images: kept the last run's for them. Run it again later; if they keep failing, see docs/notes/tcgdex.md.`
   );
 }
 if (corpusUnchecked) {
@@ -575,7 +585,7 @@ if (corpusUnchecked) {
 for (const [host, count] of Object.entries(refused)) {
   const scrydex = host !== new URL(PICTURES).host;
   console.warn(
-    `${host} refused ${count} requests (401 or 403). If that keeps happening it's cut access${scrydex ? ': see issue #90' : ''}.`
+    `${host} refused ${count} requests (401 or 403). If that keeps happening it's cut access${scrydex ? ': see docs/notes/tcgdex.md' : ''}.`
   );
 }
 console.log(
