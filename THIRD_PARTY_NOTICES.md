@@ -32,7 +32,9 @@ license; the images are hosted by Scrydex and pokemontcg.io and aren't copied he
 Japanese sets not out in English yet are previewed from [CardCorpus](https://www.cardcorpus.com)
 ([cardcorpus/pokemon-card-dataset](https://github.com/cardcorpus/pokemon-card-dataset)):
 `npm run tcgdex:sets` writes their set names, dates, card numbers, names and picture ids into
-`src/app/api/preview-sets.json` and `src/app/api/preview-cards.json`. Card data from CardCorpus
+`src/app/api/preview-sets.json` and `src/app/api/preview-cards.json`. It also pairs English
+cards with CardCorpus's through its TCGdex ids, for the pictures of cards TCGdex has no image
+for (`src/app/api/extra-images.json`) and the search's fallback (`src/app/api/fallback-cards.json`). Card data from CardCorpus
 (cardcorpus.com), under the [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
 license, with the card numbers left unpadded and set names marked "(JP)". Card images
 are loaded from CardCorpus's image host and aren't covered by this license.

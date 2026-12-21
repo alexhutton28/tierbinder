@@ -46,7 +46,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - `card-tray.md`: the card tray under the board.
 - `editing.md`: selecting cards, the card menu, View, the Add Cards tab and search, the keyboard on the board, Clear, undo, the window and sidebar layout, and hiding the sidebar.
 - `flying-in.md`: cards flying from the sidebar to the board.
-- `tcgdex.md`: card data and images (TCGdex, pokemon-tcg-data), licensing and search order.
+- `tcgdex.md`: card data and images (TCGdex, CardCorpus, pokemon-tcg-data), licensing and search order.
 - `saving.md`: autosave, document versions and strict parsing.
 - `share-links.md`: Save & Share's buttons and board links.
 - `launch.md`: the site's address, the indexing switch, `robots.txt` and the share card, protecting the API routes (`vercel.json`), and moving to the real domain.
