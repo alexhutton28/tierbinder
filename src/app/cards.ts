@@ -223,7 +223,7 @@ export function loadImage(url: string) {
       })
       .catch((e) => {
         // A later load can try again, but not straight away: a card drawn as "(no image)"
-        // doesn't redraw from a retry, so an export retrying a host that's gone (#90) would
+        // doesn't redraw from a retry, so an export retrying a host that's gone would
         // wait out the loads again for nothing. Coming back online retries at once.
         forgetFailed();
         failed.set(

@@ -7,7 +7,8 @@ export const IMAGE_HOSTS = new Set([
   // CardCorpus's, for cards TCGdex has no image for (extra-images.json), Japanese sets
   // previewed until their English release (api/previews.ts) and the search's fallback
   'img.cardcorpus.com',
-  // pokemon-tcg-data's, for cards CardCorpus lacks too (extra-images.json)
+  // pokemon-tcg-data's, for cards CardCorpus lacks too (extra-images.json) and boards saved
+  // while it filled more (api/retired-images.json)
   'images.scrydex.com',
   'images.pokemontcg.io',
 ]);
