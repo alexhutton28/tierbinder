@@ -26,7 +26,8 @@ export const metadata: Metadata = {
   robots: INDEXED ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-// Lets the page draw under the iOS status bar. Browser bar color matches the top bar.
+// Lets the page draw under the iOS status bar. The browser bar's
+// color matches the workspace, and the top bar under b8.
 export const viewport: Viewport = {
   viewportFit: 'cover',
   // An on-screen keyboard overlays the page rather than shortening it, so it can't turn a
