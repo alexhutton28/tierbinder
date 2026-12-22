@@ -150,8 +150,11 @@ body {
   /* The top bar: under b8, the logo's row (--tb-logo-height, which layout.tsx sets from
      Logo.tsx) with 9px above and below it (8px plus the line's width, no line drawn), as
      the sidebar's nav has under its line, so the logo is as far above the board as the nav
-     is below it. Beside the board, 48px (below). */
+     is below it. Beside the board, see below. */
   --tb-top-height: calc(var(--tb-logo-height) + 2 * (var(--spacing-3) + var(--tb-line-width)));
+
+  /* How much more room the logo has above it than below it in the top bar (none under b8) */
+  --tb-top-offset: 0px;
 
   /* How far .tierbinder-status reaches under the status bar's inset: WebKit only reads a
      fixed element's background color for iOS Safari's bars when it's over 10px tall */
@@ -261,7 +264,10 @@ body {
     var(--tb-bar);
 
   @variant beside {
-    --tb-top-height: 48px;
+    /* The logo 16px from the window's top and 16px above the main nav (8px here, 8px the
+       nav's own, .sideHead), since nothing divides the two */
+    --tb-top-height: calc(var(--tb-logo-height) + var(--spacing-4) + var(--spacing-3));
+    --tb-top-offset: calc(var(--spacing-4) - var(--spacing-3));
 
     background: var(--tb-page);
   }

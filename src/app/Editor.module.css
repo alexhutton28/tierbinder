@@ -6,13 +6,14 @@
   flex: none;
   align-items: center;
   height: calc(var(--tb-top-height) + env(safe-area-inset-top));
-  padding-top: env(safe-area-inset-top);
+  padding-top: calc(env(safe-area-inset-top) + var(--tb-top-offset));
   padding-inline: var(--spacing-4);
   background: var(--tb-top);
 
-  /* Beside the board, the sidebar's edge line runs up past it, since the bar and the
-     workspace are the same color */
+  /* Beside the board, it's the head of the sidebar, in the sidebar's color, and the
+     sidebar's edge line runs up past it */
   @variant beside {
+    background: var(--tb-bar);
     border-right: var(--tb-line-width) solid var(--tb-line);
   }
 }
@@ -110,7 +111,7 @@
   display: flex;
   align-items: center;
   height: calc(var(--tb-top-height) + env(safe-area-inset-top));
-  padding-top: env(safe-area-inset-top);
+  padding-top: calc(env(safe-area-inset-top) + var(--tb-top-offset));
   padding-inline: var(--spacing-4);
   cursor: pointer;
   visibility: hidden;
