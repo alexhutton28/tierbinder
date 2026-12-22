@@ -15,7 +15,6 @@ const eslintConfig = defineConfig([
       'prettier/prettier': 'error',
     },
   },
-  // globalIgnores replaces eslint-config-next's own, so they're listed again
   globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
   // Last, so it turns off the rules that conflict with Prettier
   prettier,

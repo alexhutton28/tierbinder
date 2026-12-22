@@ -80,6 +80,9 @@ export default function SearchResults({
   }, [results, count, more, scroller]);
 
   const { ghost, startDrag, justDragged } = useResultDrag(onDrop);
+  // One for every tile: a second finger on another result cancels the first's long press
+  const cancelHold = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => () => cancelHold.current?.(), [results]);
   const tileHandlers = useStableHandlers({
     onPick: (card: CardResult, tile: HTMLElement) => {
       if (!justDragged.current) onPick(card, tile);
@@ -87,6 +90,10 @@ export default function SearchResults({
     onMenu,
     onBroken,
     onDragStart: startDrag,
+    onPress: (press: PointerEvent, onHeld?: () => void) => {
+      cancelHold.current?.();
+      cancelHold.current = onHeld ? holdPress(press, onHeld) : null;
+    },
   });
 
   return (
@@ -176,6 +183,8 @@ function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: numb
 
 type AllTileHandlers = TileHandlers & {
   onDragStart: (card: CardResult, x: number, y: number) => void;
+  // Without `onHeld`, only cancels the long press under way
+  onPress: (press: PointerEvent, onHeld?: () => void) => void;
 };
 
 function ResultTiles({
@@ -184,7 +193,7 @@ function ResultTiles({
   size,
   ...handlers
 }: AllTileHandlers & { cards: CardResult[]; count: number; size: ResultSize }) {
-  const { onPick, onMenu, onBroken, onDragStart } = handlers;
+  const { onPick, onMenu, onBroken, onDragStart, onPress } = handlers;
   return cards
     .slice(0, count)
     .map((card) => (
@@ -196,6 +205,7 @@ function ResultTiles({
         onMenu={onMenu}
         onBroken={onBroken}
         onDragStart={onDragStart}
+        onPress={onPress}
       />
     ));
 }
@@ -207,14 +217,13 @@ const ResultTile = React.memo(function ResultTile({
   onMenu,
   onBroken,
   onDragStart,
+  onPress,
 }: AllTileHandlers & { card: CardResult; size: ResultSize }) {
   // The board's image stays sharp at that size
   const src = size === 'large' ? card.image : card.thumb;
-  const cancelHold = React.useRef<(() => void) | null>(null);
   // Set when a long press opened the menu, until the tap it ends with (and Android's own
   // contextmenu for it) is ignored
   const held = React.useRef(false);
-  React.useEffect(() => () => cancelHold.current?.(), [card]);
 
   return (
     <div
@@ -223,16 +232,16 @@ const ResultTile = React.memo(function ResultTile({
       title={`${card.set} ${card.number}`}
       className={`${styles.resultTile} cursor-grab select-none flex flex-col items-center`}
       onPointerDown={(e) => {
-        cancelHold.current?.();
         held.current = false;
         if (e.pointerType === 'touch') {
           const { currentTarget: tile, clientX, clientY } = e;
-          cancelHold.current = holdPress(e, () => {
+          onPress(e.nativeEvent, () => {
             held.current = true;
             onMenu(card, tile, clientX, clientY);
           });
           return;
         }
+        onPress(e.nativeEvent);
         if (e.button !== 0) return;
         e.preventDefault();
         // The board draws the full-size image: started now, it's usually there when the

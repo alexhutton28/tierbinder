@@ -2685,6 +2685,7 @@ export default function Editor() {
       { undo: added.length > 0 }
     );
     if (!added.length) return;
+    // Not inline: the React Compiler skips a component with a call as an object key
     const addsKey = poolAddsKey(pool);
     setPoolAdds((adds) => ({ ...adds, [addsKey]: added.map((item) => item.id) }));
     const thumbs = [...button.querySelectorAll('img')];
@@ -3433,14 +3434,13 @@ export default function Editor() {
                         <Button onClick={() => setPicking(null)}>Cancel</Button>
                       </p>
                     )}
-                    {/* A shade over the top shows when they're scrolled */}
-                    {/* The skeleton and results are visual; this says what they show */}
                     {/* Making a split card shows only on the Add to picker; this says it */}
                     <p role="status" className="sr-only">
                       {splitPicker && pickingCard
                         ? `Splitting ${pickingCard.name}: pick the bottom card from the results, or a tier to cancel.`
                         : ''}
                     </p>
+                    {/* The skeleton and results are visual; this says what they show */}
                     <p role="status" className="sr-only">
                       {showingSkeleton
                         ? 'Searching…'

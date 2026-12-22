@@ -11,7 +11,7 @@ All paths are in `src/app/`.
 - `history.ts`: what undo compares to decide on a step (`cardsAndInk`, `toolsOnly`, `HISTORY_LIMIT`); the history itself is `Editor.tsx`'s.
 - `storage.ts`: `readStored` and `writeStored`, browser storage that may be blocked or full.
 - `canvas/exportImage.ts`: `drawExport`, the board's image at its export size; `Editor.tsx`'s `renderBlob` waits for the card images and calls it.
-- `ui/SearchResults.tsx`: the search results' tiles, their paging, dragging, long press and image retries. Its handlers come from `useStableHandlers` and each tile is memoized, so typing or dragging doesn't re-render every tile; an inline handler passed to it would undo that. Its styles are in `Editor.module.css`.
+- `ui/SearchResults.tsx`: the search results' tiles, their paging, dragging, long press and image retries. Its handlers come from `useStableHandlers` and each tile is memoized, so typing or dragging doesn't re-render every tile; an inline handler passed to it would re-render the list, though not each tile. Its styles are in `Editor.module.css`.
 - `ui/useLinger.ts`: `useLinger`, what keeps a menu's (or View's) last value on screen while it folds closed.
 - `document.ts`: the saved document (`{ version: 3, kind, graphics }`), `currentGraphic`, and `parseSaved`, which converts older saves.
 - `graphics/types.ts`: the `GraphicType` interface; `graphics/index.ts`: the list of types (`GRAPHIC_TYPES`), the `Graphic` union, and `typeOf(kind)`.
