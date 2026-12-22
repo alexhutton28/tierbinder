@@ -7,7 +7,7 @@ import { loadImage, type CardFace, type CardItem } from '../cards';
 import { PETREL_100, PETREL_850 } from '../color';
 import type { Point } from '../graphics/types';
 import { readDuration } from '../ui/motion';
-import { LONG_PRESS, TOUCH_SLOP } from '../ui/pointer';
+import { TOUCH_SLOP, holdPress } from '../ui/pointer';
 import { useStableHandlers } from './stableHandlers';
 import { CARD_BORDER_WIDTH, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './size';
 
@@ -163,12 +163,6 @@ export function cardBox(item: CardItem, width = CARD_WIDTH, topHalf = false) {
   return { width, height: showsTopHalf(item, topHalf) ? height / 2 : height };
 }
 
-// How long a dragged card takes to grow or shrink to the size where it's over (the
-// board's, or the card tray's): --duration-drop, read from the page, easing out
-function resizeDuration() {
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--duration-drop');
-  return parseFloat(value) * (value.trim().endsWith('ms') ? 1 : 1000) || 0;
-}
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 // Where the card being dragged is drawn (a group named `drag` at the bottom of the editor's
@@ -231,6 +225,7 @@ export default function CardNode({
   // Drawn over the others (the selected card: selectedLast), where its drop puts it back
   raised?: boolean;
 }) {
+  const nodeRef = React.useRef<Konva.Group>(null);
   // Where the card is drawn while it isn't dragged: its parent and place in it
   const home = React.useRef<{ parent: Konva.Container; zIndex: number } | null>(null);
   // Set as the card leaves the board (removed, or the card tray hidden), when Konva ends
@@ -283,7 +278,7 @@ export default function CardNode({
     cancelAnimationFrame(state.frame);
     const from = state.scale;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = resizeDuration();
+    const duration = readDuration('--duration-drop');
     const start = performance.now();
     const step = (now: number) => {
       const stage = node.getStage();
@@ -310,12 +305,12 @@ export default function CardNode({
   // A touch (or pen) held LONG_PRESS without moving past TOUCH_SLOP opens the menu, as a right-click
   // does; moving, lifting or the card starting to drag cancels it. Android also fires its
   // own contextmenu for a long press, which is ignored once this one has opened the menu.
-  const longPress = React.useRef<{ timer: number; stop: () => void } | null>(null);
+  const longPress = React.useRef<(() => void) | null>(null);
   const longPressed = React.useRef(false);
   // Whether the card was already selected when the mouse went down on it
   const pressedSelected = React.useRef(false);
   const cancelLongPress = () => {
-    longPress.current?.stop();
+    longPress.current?.();
     longPress.current = null;
   };
   const startLongPress = (e: Konva.KonvaEventObject<PointerEvent>) => {
@@ -327,37 +322,13 @@ export default function CardNode({
     e.currentTarget.dragDistance(mouse ? Konva.dragDistance : TOUCH_SLOP);
     // (a finger or a pen; a mouse has its right button)
     if (mouse) return;
-    const { pointerId, clientX, clientY } = e.evt;
     // Where the menu opens: where this finger went down, not wherever another is later
     const at = e.target.getStage()?.getPointerPosition();
-    const move = (ev: PointerEvent) => {
-      if (
-        ev.pointerId === pointerId &&
-        Math.hypot(ev.clientX - clientX, ev.clientY - clientY) > TOUCH_SLOP
-      )
-        cancelLongPress();
-    };
-    const end = (ev: PointerEvent) => {
-      if (ev.pointerId === pointerId) cancelLongPress();
-    };
-    const timer = window.setTimeout(() => {
-      cancelLongPress();
+    longPress.current = holdPress(e.evt, () => {
       longPressed.current = true;
       onSelect();
       if (at) onMenu(at.x, at.y);
-    }, LONG_PRESS);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    longPress.current = {
-      timer,
-      stop: () => {
-        clearTimeout(timer);
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', end);
-        window.removeEventListener('pointercancel', end);
-      },
-    };
+    });
   };
   React.useEffect(() => () => cancelLongPress(), []);
 
@@ -369,11 +340,12 @@ export default function CardNode({
     clipFunc: (ctx: Konva.Context) =>
       Konva.Util.drawRoundedRectPath(ctx, CARD_WIDTH, height, CARD_CORNER_RADIUS),
     // Keeps the spot a resizing card was picked up by under the pointer
-    dragBoundFunc: function (this: Konva.Node, pos: Konva.Vector2d) {
-      const stage = this.getStage();
+    dragBoundFunc: (pos: Konva.Vector2d) => {
+      const node = nodeRef.current;
+      const stage = node?.getStage();
       const center = stage && dragCenter(stage);
-      if (!stage || !center || !drag.current) return pos;
-      if (dragWidth) resizeTo(this, dragWidth(center));
+      if (!node || !stage || !center || !drag.current) return pos;
+      if (dragWidth) resizeTo(node, dragWidth(center));
       return cornerAt(stage, center, drag.current.scale);
     },
     // A click or tap selects the card; its menu opens on a right-click (in place of the
@@ -463,6 +435,7 @@ export default function CardNode({
 
   return (
     <Group
+      ref={nodeRef}
       name="card"
       // Lets the editor tell which card is being dragged (to move its selection outline)
       id={item.id}

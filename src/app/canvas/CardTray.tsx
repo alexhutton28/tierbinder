@@ -3,7 +3,7 @@
 import type Konva from 'konva';
 import React from 'react';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
-import { LONG_PRESS, TOUCH_SLOP } from '../ui/pointer';
+import { TOUCH_SLOP, holdPress } from '../ui/pointer';
 import { readDuration } from '../ui/motion';
 import { PETREL_50, PETREL_950, darkReadsBetter } from '../color';
 import { selectedLast } from '../graphics/types';
@@ -316,7 +316,8 @@ export default function CardTray({
       if (g.mode === 'pan') {
         const { scale: s, clampPan: clamp } = latest.current;
         pending = clamp(g.pan - dx / (s || 1));
-        frame ||= requestAnimationFrame(() => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
           frame = 0;
           if (pending !== null) latest.current.onPan(pending);
           pending = null;
@@ -373,32 +374,11 @@ export default function CardTray({
     cancelTrayPress();
     trayLongPressed.current = false;
     if (e.evt.pointerType === 'mouse') return;
-    const { pointerId, clientX, clientY } = e.evt;
     const at = e.target.getStage()?.getPointerPosition();
-    const move = (ev: PointerEvent) => {
-      if (
-        ev.pointerId === pointerId &&
-        Math.hypot(ev.clientX - clientX, ev.clientY - clientY) > TOUCH_SLOP
-      )
-        cancelTrayPress();
-    };
-    const end = (ev: PointerEvent) => {
-      if (ev.pointerId === pointerId) cancelTrayPress();
-    };
-    const timer = window.setTimeout(() => {
-      cancelTrayPress();
+    trayPress.current = holdPress(e.evt, () => {
       trayLongPressed.current = true;
       if (at) onTrayMenu(at.x, at.y);
-    }, LONG_PRESS);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    trayPress.current = () => {
-      clearTimeout(timer);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-    };
+    });
   };
   React.useEffect(() => () => cancelTrayPress(), []);
 

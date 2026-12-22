@@ -11,8 +11,6 @@ import {
   SHAPES,
   shapeOf,
   boardWidth,
-  exportScale,
-  exportSize,
   CARD_CORNER_RADIUS,
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -35,6 +33,7 @@ import {
 } from './cards';
 import { isImageHost } from './imageHosts';
 import CardTray from './canvas/CardTray';
+import { drawExport } from './canvas/exportImage';
 import { ARROWS, nextCard, type Direction } from './canvas/keyboard';
 import {
   MAX_TRAY_CARDS,
@@ -56,14 +55,29 @@ import { currentGraphic, newDoc, parseSaved, type TierBinderDoc } from './docume
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
 import { DEFAULT_TIERS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
+import { cardNews, describeBoard, placesOf } from './boardText';
+import {
+  HISTORY_LIMIT,
+  NO_HISTORY,
+  type History,
+  cardIds,
+  cardsAndInk,
+  toolSettings,
+  toolsOnly,
+} from './history';
+import { FEATURED_POOLS, POOL_PREVIEW_CARDS, type Pool } from './pools';
+import { useStableHandlers } from './canvas/stableHandlers';
 import { parseImport } from './importText';
 import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
+import { readStored, writeStored } from './storage';
 import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from './searchOptions';
 import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
 import ClearButton, { type ClearChoice } from './ui/ClearButton';
-import { LONG_PRESS, TOUCH_SLOP } from './ui/pointer';
+import { holdPress } from './ui/pointer';
+import SearchResults, { RESULT_SIZES, resultKey, type ResultSize } from './ui/SearchResults';
 import { followOpen, toTopThen } from './ui/reveal';
+import { useLinger } from './ui/useLinger';
 import { useReveal } from './ui/useReveal';
 import Toggle from './ui/Toggle';
 import Done, { DONE_SHOWN } from './ui/Done';
@@ -157,9 +171,6 @@ function outlineRings(box: { x: number; y: number; width: number; height: number
     },
   ];
 }
-// Added to the image's size in pixels when asking Konva for it, which cuts the size to a
-// whole number: half a pixel, so a float just under the size still gives it
-const EXPORT_MARGIN = 0.5;
 
 // Changes every card on a graphic, on the board and in the card tray (null removes it)
 function mapEveryCard(g: Graphic, change: (item: CardItem) => CardItem | null): Graphic {
@@ -270,64 +281,16 @@ const FOLDED_TRAY_MAX = 100;
 // only when it has this room around it beside the board (space-3)
 const LOGO_CLEARANCE = 8;
 
-// A motion token (e.g. --duration-move) in ms
-function durationOf(token: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token);
-  return parseFloat(value) * (value.trim().endsWith('ms') ? 1 : 1000) || 0;
-}
-
 // The sidebar shortcut as the keyboard shows it, for the toggle's tooltip
 const SIDEBAR_SHORTCUT = () =>
   /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318\\' : 'Ctrl+\\';
 
-// How many steps each board keeps to undo
-const HISTORY_LIMIT = 100;
 // Changes this close together are one step to undo: a color dragged in the picker (once a
 // frame), a name typed
 const HISTORY_MERGE = 400;
 // How soon another Alt+arrow move of the same card joins its step: longer than a held
 // key's first repeat (about 500ms on a Mac)
 const NUDGE_MERGE = 800;
-type History = { past: Graphic[]; future: Graphic[] };
-const NO_HISTORY: History = { past: [], future: [] };
-
-// Every card id on a board and in its card tray
-function cardIds(g: Graphic) {
-  return new Set([
-    ...typeOf(g.kind)
-      .layout(g)
-      .map((p) => p.item.id),
-    ...g.tray.items.map((i) => i.id),
-  ]);
-}
-
-// Where every card is and how much ink there is: a change to any of it (a card added,
-// moved or removed, a stroke) is always a step of its own, never merged
-function cardsAndInk(g: Graphic) {
-  return JSON.stringify([
-    typeOf(g.kind)
-      .layout(g)
-      .map((p) => [p.item.id, p.x, p.y]),
-    g.tray.items.map((i) => i.id),
-    'strokes' in g ? g.strokes.length : 0,
-    // A tier added or removed, even an empty one
-    'tiers' in g ? g.tiers.map((t) => t.id) : 0,
-  ]);
-}
-
-// The tools' settings on a board (the pen's color), which undo leaves as they are
-function toolSettings(g: Graphic): Partial<Graphic> {
-  const keys = (typeOf(g.kind).toolSettings ?? []) as (keyof Graphic)[];
-  return Object.fromEntries(keys.map((k) => [k, g[k]]));
-}
-
-// Whether a change only touched the tools' settings
-function toolsOnly(before: Graphic, now: Graphic) {
-  const tools = new Set<string>((typeOf(now.kind).toolSettings ?? []) as string[]);
-  return Object.keys(now).every(
-    (k) => tools.has(k) || now[k as keyof Graphic] === before[k as keyof Graphic]
-  );
-}
 
 // Undo's shortcut, as screen readers hear it with a toast that offers Undo
 const UNDO_KEY = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Command+Z' : 'Ctrl+Z');
@@ -337,39 +300,6 @@ const UNDO_KEY = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Command+Z'
 function shortcutKey(e: KeyboardEvent) {
   const key = e.key.toLowerCase();
   return /^[a-z]$/.test(key) ? key : e.code.replace(/^Key/, '').toLowerCase();
-}
-
-// Every place cards are in, in order, each with its cards: the graphic's own (each tier,
-// the canvas), then the card tray while it shows. For screen readers and the arrow keys.
-function placesOf(graphic: Graphic) {
-  const places: { name: string; items: CardItem[]; note?: string }[] = [
-    ...typeOf(graphic.kind).describe(graphic),
-    ...(graphic.tray.enabled ? [{ name: 'Card Tray', items: graphic.tray.items }] : []),
-  ];
-  return places.map((p) => ({ ...p, name: p.name.replaceAll('\n', ' ') }));
-}
-
-// The board for screen readers, a line for each place: its name, then its cards in order,
-// or that it's empty
-function describeBoard(graphic: Graphic) {
-  return placesOf(graphic).map(({ name, items, note }) => {
-    const cards = items.length
-      ? `${items.length} ${items.length === 1 ? 'card' : 'cards'}: ${items.map(cardLabel).join(', ')}`
-      : note
-        ? 'no cards'
-        : 'empty';
-    return `${name}: ${cards}${note ? `; ${note}` : ''}`;
-  });
-}
-
-// A card as screen readers hear it once the arrow keys pick or move it: "Charizard ex
-// (OBF 125), S, 2 of 3"
-function cardNews(graphic: Graphic, id: string) {
-  for (const { name, items } of placesOf(graphic)) {
-    const at = items.findIndex((i) => i.id === id);
-    if (at >= 0) return `${cardLabel(items[at])}, ${name}, ${at + 1} of ${items.length}`;
-  }
-  return '';
 }
 
 // From b8 up, by width alone
@@ -386,6 +316,51 @@ function wideQuery() {
   return matchMedia(
     `(width >= ${breakpoint('b8')}), (width >= ${breakpoint('b6')}) and (orientation: landscape)`
   );
+}
+
+// A share link is done with once it's answered (or opened, or unreadable), so a reload
+// doesn't ask again
+function clearShareHash() {
+  if (isShareHash(window.location.hash))
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+// `try`/`finally` outside the component: the React Compiler skips a component that has one
+async function withCleanup<T>(task: () => Promise<T>, cleanUp: () => void) {
+  try {
+    return await task();
+  } finally {
+    cleanUp();
+  }
+}
+
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Search Failed');
+
+function existing(blob: Blob | null) {
+  if (!blob) throw new Error('No image');
+  return blob;
+}
+
+// The clipboard gets the link as a promise inside the click, since Safari refuses a write
+// made after an await
+async function writeLink(link: Promise<string>) {
+  if (typeof ClipboardItem === 'undefined') return navigator.clipboard.writeText(await link);
+  return navigator.clipboard.write([
+    new ClipboardItem({
+      'text/plain': link.then((text) => new Blob([text], { type: 'text/plain' })),
+    }),
+  ]);
+}
+
+function canShareImages() {
+  try {
+    return (
+      matchMedia('(pointer: coarse)').matches &&
+      !!navigator.canShare?.({ files: [new File([], 'board.png', { type: 'image/png' })] })
+    );
+  } catch {
+    return false;
+  }
 }
 
 function loadSaved() {
@@ -409,11 +384,6 @@ const BOARD_FIRST = ['board', 'side'] as const;
 // The main nav's tab ids, and its panels' (RadioBar's tabId and panelId)
 const TAB_PREFIX = 'sidebar-tab';
 
-// Card pools shown in Add Cards before a search: each previews its first POOL_PREVIEW_CARDS
-// cards in a row, or card-shaped placeholders while it has none. Clicking one adds all its
-// cards to the card tray, flying in from the preview (addPool); a pool with a `filter` (a
-// set code) instead lists that set in the search, its cards being the preview alone.
-type Pool = { name: string; cards: CardResult[]; filter?: string };
 // How long the search options must stay unchanged before they rerun the search
 const SEARCH_DELAY = 300;
 
@@ -421,133 +391,7 @@ const SEARCH_DELAY = 300;
 // they fly, where the browser doesn't say when the scroll is over
 const SCROLL_WAIT = 800;
 
-// The search results' thumbnail sizes (Small, Medium, Large: --tb-thumb-small, -width and
-// -large), saved per device; Medium is the size they always were
-type ResultSize = 'small' | 'medium' | 'large';
-const RESULT_SIZES = [
-  { value: 'small', label: 'Small' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'large', label: 'Large' },
-] as const satisfies readonly { value: ResultSize; label: string }[];
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
-
-// Placeholders shown while a search is under way: enough to fill the results at most
-// sidebar heights at each size
-const SKELETON_TILES: Record<ResultSize, number> = { small: 30, medium: 18, large: 12 };
-
-// Results drawn at a time (about 20 rows), and how far below the list's visible end the
-// next page starts drawing
-const RESULTS_PAGE = 120;
-const RESULTS_LOOKAHEAD = 400;
-
-// A pool's card, from its TCGdex image path (series/set id/number as TCGdex pads it)
-const poolCard = (set: string, number: string, name: string, path: string): CardResult => ({
-  set,
-  number,
-  name,
-  image: `https://assets.tcgdex.net/en/${path}/high.webp`,
-  thumb: `https://assets.tcgdex.net/en/${path}/low.webp`,
-});
-
-// One TCGdex has no image for, from CardCorpus (as extra-images.json has it), by picture id.
-// Switch it to poolCard once TCGdex has the image.
-const corpusCard = (set: string, number: string, name: string, id: string): CardResult => ({
-  set,
-  number,
-  name,
-  image: `https://img.cardcorpus.com/s1/960/${id}.avif`,
-  thumb: `https://img.cardcorpus.com/s1/240/${id}.avif`,
-});
-
-const FEATURED_POOLS: Pool[] = [
-  {
-    // The first six as previewed, then the rest in the order Alex listed them
-    name: 'Best Decks of All Time',
-    cards: [
-      corpusCard('SLG', '53', 'Zoroark-GX', 'c9680dc3e487e28ac4486b2858fdbeba'),
-      poolCard('SVI', '86', 'Gardevoir ex', 'sv/sv01/086'),
-      poolCard('CEC', '156', 'Arceus & Dialga & Palkia-GX', 'sm/sm12/156'),
-      poolCard('FST', '114', 'Mew VMAX', 'swsh/swsh8/114'),
-      poolCard('SIT', '139', 'Lugia VSTAR', 'swsh/swsh12/139'),
-      poolCard('TWM', '130', 'Dragapult ex', 'sv/sv06/130'),
-      poolCard('BRS', '123', 'Arceus VSTAR', 'swsh/swsh9/123'),
-      poolCard('GRI', '51', 'Garbodor', 'sm/sm2/51'),
-      poolCard('OBF', '125', 'Charizard ex', 'sv/sv03/125'),
-      poolCard('LOR', '79', 'Comfey', 'swsh/swsh11/079'),
-      poolCard('TEU', '33', 'Pikachu & Zekrom GX', 'sm/sm9/33'),
-      poolCard('BUS', '93', 'Gardevoir GX', 'sm/sm3/93'),
-      poolCard('STS', '26', 'Volcanion EX', 'xy/xy11/26'),
-      poolCard('BST', '88', 'Rapid Strike Urshifu VMAX', 'swsh/swsh5/88'),
-    ],
-  },
-  {
-    // Lists the whole set in the search instead of adding cards
-    name: 'Delta Reign',
-    filter: 'DLR',
-    cards: [
-      poolCard('DLR', '84', 'Mega Rayquaza ex', 'me/me06/084'),
-      poolCard('DLR', '88', 'Talonflame ex', 'me/me06/088'),
-      poolCard('DLR', '11', 'Mega Golisopod ex', 'me/me06/011'),
-      poolCard('DLR', '69', 'Mega Malamar ex', 'me/me06/069'),
-      poolCard('DLR', '47', 'Mega Golurk ex', 'me/me06/047'),
-      poolCard('DLR', '33', 'Raikou ex', 'me/me06/033'),
-    ],
-  },
-  {
-    // Every Mega Pokémon ex of the Mega Evolution era's sets (not promos), each in its
-    // first print, its lowest number in the first set it came out in: the six previewed,
-    // then the rest by release
-    name: 'Mega Evolution Cards',
-    cards: [
-      poolCard('MEG', '104', 'Mega Kangaskhan ex', 'me/me01/104'),
-      poolCard('PFL', '13', 'Mega Charizard X ex', 'me/me02/013'),
-      poolCard('MEG', '77', 'Mega Lucario ex', 'me/me01/077'),
-      poolCard('MEG', '86', 'Mega Absol ex', 'me/me01/086'),
-      poolCard('PBL', '65', 'Mega Excadrill ex', 'me/me05/065'),
-      poolCard('CRI', '22', 'Mega Greninja ex', 'me/me04/022'),
-      poolCard('MEG', '3', 'Mega Venusaur ex', 'me/me01/003'),
-      poolCard('MEG', '22', 'Mega Camerupt ex', 'me/me01/022'),
-      poolCard('MEG', '36', 'Mega Abomasnow ex', 'me/me01/036'),
-      poolCard('MEG', '50', 'Mega Manectric ex', 'me/me01/050'),
-      poolCard('MEG', '60', 'Mega Gardevoir ex', 'me/me01/060'),
-      poolCard('MEG', '94', 'Mega Mawile ex', 'me/me01/094'),
-      poolCard('MEG', '100', 'Mega Latias ex', 'me/me01/100'),
-      poolCard('PFL', '4', 'Mega Heracross ex', 'me/me02/004'),
-      poolCard('PFL', '41', 'Mega Diancie ex', 'me/me02/041'),
-      poolCard('PFL', '56', 'Mega Gengar ex', 'me/me02/056'),
-      poolCard('PFL', '61', 'Mega Sharpedo ex', 'me/me02/061'),
-      poolCard('PFL', '84', 'Mega Lopunny ex', 'me/me02/084'),
-      poolCard('ASC', '10', 'Mega Meganium ex', 'me/me02.5/010'),
-      poolCard('ASC', '22', 'Mega Charizard Y ex', 'me/me02.5/022'),
-      poolCard('ASC', '31', 'Mega Emboar ex', 'me/me02.5/031'),
-      poolCard('ASC', '43', 'Mega Feraligatr ex', 'me/me02.5/043'),
-      poolCard('ASC', '47', 'Mega Froslass ex', 'me/me02.5/047'),
-      poolCard('ASC', '61', 'Mega Eelektross ex', 'me/me02.5/061'),
-      poolCard('ASC', '116', 'Mega Hawlucha ex', 'me/me02.5/116'),
-      poolCard('ASC', '135', 'Mega Scrafty ex', 'me/me02.5/135'),
-      poolCard('ASC', '152', 'Mega Dragonite ex', 'me/me02.5/152'),
-      poolCard('ASC', '172', 'Mega Audino ex', 'me/me02.5/172'),
-      poolCard('POR', '21', 'Mega Starmie ex', 'me/me03/021'),
-      poolCard('POR', '31', 'Mega Clefable ex', 'me/me03/031'),
-      poolCard('POR', '47', 'Mega Zygarde ex', 'me/me03/047'),
-      poolCard('POR', '55', 'Mega Skarmory ex', 'me/me03/055'),
-      poolCard('CRI', '15', 'Mega Pyroar ex', 'me/me04/015'),
-      poolCard('CRI', '35', 'Mega Floette ex', 'me/me04/035'),
-      poolCard('CRI', '48', 'Mega Gallade ex', 'me/me04/048'),
-      poolCard('CRI', '65', 'Mega Dragalge ex', 'me/me04/065'),
-      poolCard('PBL', '8', 'Mega Delphox ex', 'me/me05/008'),
-      poolCard('PBL', '27', 'Mega Zeraora ex', 'me/me05/027'),
-      poolCard('PBL', '31', 'Mega Slowbro ex', 'me/me05/031'),
-      poolCard('PBL', '38', 'Mega Chandelure ex', 'me/me05/038'),
-      poolCard('PBL', '48', 'Mega Darkrai ex', 'me/me05/048'),
-      poolCard('DLR', '11', 'Mega Golisopod ex', 'me/me06/011'),
-      poolCard('DLR', '47', 'Mega Golurk ex', 'me/me06/047'),
-      poolCard('DLR', '69', 'Mega Malamar ex', 'me/me06/069'),
-      poolCard('DLR', '84', 'Mega Rayquaza ex', 'me/me06/084'),
-    ],
-  },
-];
-const POOL_PREVIEW_CARDS = 6;
 
 export default function Editor() {
   useInputModality();
@@ -616,17 +460,17 @@ export default function Editor() {
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
+  const toastShowing = toast?.n;
+  const toastTime =
+    toast && !toast.closing && !toast.stay
+      ? TOAST_DURATION + (toast.message.split('\n').length - 1) * TOAST_LINE_DURATION
+      : null;
+  // Restarts with each showing (`n`) and when it's let go
   React.useEffect(() => {
-    if (!toast || toast.closing || toast.stay || toastHeld || pageHidden) return;
-    const lines = toast.message.split('\n').length;
-    const timer = setTimeout(
-      () => setToast((t) => (t ? { ...t, closing: true } : t)),
-      TOAST_DURATION + (lines - 1) * TOAST_LINE_DURATION
-    );
+    if (toastTime === null || toastHeld || pageHidden) return;
+    const timer = setTimeout(() => setToast((t) => (t ? { ...t, closing: true } : t)), toastTime);
     return () => clearTimeout(timer);
-    // Restarts with each showing (`n`) and when it's let go, not on closing
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toast?.n, toastHeld, pageHidden]);
+  }, [toastShowing, toastTime, toastHeld, pageHidden]);
   React.useEffect(() => {
     if (!toast?.closing) return;
     const timer = setTimeout(() => setToast(null), FOLD_CLEARANCE);
@@ -637,9 +481,7 @@ export default function Editor() {
   // it is never known to have failed: it goes in the tray, as a placeholder if it can't load.
   const [failedPoolCards, setFailedPoolCards] = React.useState<Set<string>>(new Set());
   const poolPreview = (pool: Pool) =>
-    pool.cards
-      .filter((card) => !failedPoolCards.has(`${card.set} ${card.number}`))
-      .slice(0, POOL_PREVIEW_CARDS);
+    pool.cards.filter((card) => !failedPoolCards.has(resultKey(card))).slice(0, POOL_PREVIEW_CARDS);
   const [busy, setBusy] = React.useState(false);
   const [importText, setImportText] = React.useState('');
   const [importing, setImporting] = React.useState(false);
@@ -664,11 +506,8 @@ export default function Editor() {
   });
   const brokenKeys = unshown.of === results ? unshown.keys : null;
   const shownResults = brokenKeys
-    ? results.filter((card) => !brokenKeys.has(`${card.set} ${card.number}`))
+    ? results.filter((card) => !brokenKeys.has(resultKey(card)))
     : results;
-  // How many results are drawn: a page at first, and another each time the list is
-  // scrolled near its end, so listing many whole sets can't put thousands of cards on the
-  // page at once. Each set of results starts again at one page.
   // From b8 up, where the board has the room beside the sidebar
   // Known from the first render (the editor only renders in the browser), so the board's
   // first fit already uses the wide layout
@@ -691,30 +530,6 @@ export default function Editor() {
   // pointer doesn't change during a visit.)
   const [touch] = React.useState(() => matchMedia('(pointer: coarse)').matches);
   const oneScroll = !wide || touch;
-  const [resultsLimit, setResultsLimit] = React.useState({ of: results, count: RESULTS_PAGE });
-  const resultsCount = resultsLimit.of === results ? resultsLimit.count : RESULTS_PAGE;
-  const visibleResults = shownResults.slice(0, resultsCount);
-  const resultsRef = React.useRef<HTMLDivElement>(null);
-  const moreResultsRef = React.useRef<HTMLSpanElement>(null);
-  React.useEffect(() => {
-    const more = moreResultsRef.current;
-    if (!more) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting)
-          setResultsLimit({ of: results, count: resultsCount + RESULTS_PAGE });
-      },
-      // Starts drawing the next page a little before the end comes into view: the end of
-      // the results' own scroll beside the board, or of the sidebar's under b8, where the
-      // whole sidebar scrolls
-      {
-        root: oneScroll ? sideRef.current : resultsRef.current,
-        rootMargin: `0px 0px ${RESULTS_LOOKAHEAD}px`,
-      }
-    );
-    observer.observe(more);
-    return () => observer.disconnect();
-  }, [results, resultsCount, visibleResults.length, wide, oneScroll]);
   // What the last search was for; when nothing it found can be shown (none found, or every
   // thumbnail failed), that's said under the search
   const [searchedFor, setSearchedFor] = React.useState<{ query: string; sets: string[] } | null>(
@@ -729,26 +544,15 @@ export default function Editor() {
   const searchShown =
     !importing &&
     (shownResults.length > 0 || noResults !== null || searching || searchError !== null);
-  // The results are scrolled, so a shade shows they go on under the controls above
-  const [resultsScrolled, setResultsScrolled] = React.useState(false);
   const sortDirection = sortLabel(searchOptions);
   // How big the results' thumbnails are, remembered on this device
   const [resultSize, setResultSize] = React.useState<ResultSize>(() => {
-    try {
-      const saved = localStorage.getItem(RESULT_SIZE_KEY);
-      return RESULT_SIZES.find((s) => s.value === saved)?.value ?? 'medium';
-    } catch {
-      return 'medium';
-    }
+    const saved = readStored('localStorage', RESULT_SIZE_KEY);
+    return RESULT_SIZES.find((s) => s.value === saved)?.value ?? 'medium';
   });
   React.useEffect(() => {
-    try {
-      localStorage.setItem(RESULT_SIZE_KEY, resultSize);
-    } catch {}
+    writeStored('localStorage', RESULT_SIZE_KEY, resultSize);
   }, [resultSize]);
-  // Large thumbnails load the board's image (TCGdex's high.webp), which stays sharp at that
-  // size; the others the small one
-  const resultSrc = (card: CardResult) => (resultSize === 'large' ? card.image : card.thumb);
   // Where the next search result goes: one of the graphic's targets
   const [target, setTarget] = React.useState(0);
   // The active tool: moving cards, or one from the graphic's toolbar
@@ -794,26 +598,11 @@ export default function Editor() {
   const [resultMenu, setResultMenu] = React.useState<ResultMenu | null>(null);
   // A new set of results replaces the one the menu was opened on: it closes
   if (resultMenu && resultMenu.of !== results) setResultMenu(null);
-  const [shownResultMenu, setShownResultMenu] = React.useState(resultMenu);
-  if (resultMenu && resultMenu !== shownResultMenu) setShownResultMenu(resultMenu);
-  const resultMenuClosing = !resultMenu && shownResultMenu !== null;
-  React.useEffect(() => {
-    if (!resultMenuClosing) return;
-    const timer = setTimeout(() => setShownResultMenu(null), FOLD_CLEARANCE);
-    return () => clearTimeout(timer);
-  }, [resultMenuClosing]);
+  const { shown: shownResultMenu, closing: resultMenuClosing } = useLinger(resultMenu);
   const resultMenuRef = React.useRef<HTMLDivElement>(null);
   const resultAddToRef = React.useRef<HTMLButtonElement>(null);
   const [resultFlyout, setResultFlyout] = React.useState(false);
-  // The flyout stays on screen while it folds closed, as the menus do
-  const [shownFlyout, setShownFlyout] = React.useState(false);
-  if (resultFlyout && !shownFlyout) setShownFlyout(true);
-  const flyoutClosing = shownFlyout && !resultFlyout;
-  React.useEffect(() => {
-    if (!flyoutClosing) return;
-    const timer = setTimeout(() => setShownFlyout(false), FOLD_CLEARANCE);
-    return () => clearTimeout(timer);
-  }, [flyoutClosing]);
+  const { shown: shownFlyout, closing: flyoutClosing } = useLinger(resultFlyout || null);
   // Kept inside the window, EDGE in: the menu opens upward from the pointer when it won't
   // fit below, and the flyout opens on the side with room (placeFlyout, and moves up) when
   // it won't fit. Measured
@@ -886,9 +675,7 @@ export default function Editor() {
     };
   }, [resultMenu]);
   // The menu on screen: the open one, or the last one while it folds closed
-  const [shownMenu, setShownMenu] = React.useState(cardMenu);
-  if (cardMenu && cardMenu !== shownMenu) setShownMenu(cardMenu);
-  const menuClosing = !cardMenu && shownMenu !== null;
+  const { shown: shownMenu, closing: menuClosing, drop: dropMenu } = useLinger(cardMenu);
   // Clear Card Tray's flyout: on screen while it folds closed, as the search result menu's
   // is, but only in the menu it opened in (`menu`, the menu's key): a new menu starts
   // without it
@@ -990,13 +777,6 @@ export default function Editor() {
       if (menu?.contains(document.activeElement)) board?.focus({ preventScroll: true });
     };
   }, [openMenuKey]);
-  // Removed on a timer just after its 150ms fold (globals.css) rather than on
-  // animationend, which doesn't fire in a tab that isn't painting
-  React.useEffect(() => {
-    if (!menuClosing) return;
-    const timer = setTimeout(() => setShownMenu(null), FOLD_CLEARANCE);
-    return () => clearTimeout(timer);
-  }, [menuClosing]);
   // Card face being picked from search: the next result clicked replaces the card (or a
   // split card's top half), or becomes its bottom half, making it a split card
   const [picking, setPicking] = React.useState<{ id: string; part: 'top' | 'bottom' } | null>(null);
@@ -1036,23 +816,6 @@ export default function Editor() {
     const rings = outlineRings(box, scale);
     outlineRef.current?.getChildren().forEach((node, i) => node.setAttrs(rings[i]));
   };
-  // Search result pressed with a mouse or pen: where the press started, and whether it
-  // has moved far enough to be a drag. A drag shows the card under the pointer
-  // (dragGhost) and drops it on the board when released.
-  const resultPress = React.useRef<{
-    card: CardResult;
-    x: number;
-    y: number;
-    dragging: boolean;
-  } | null>(null);
-  const [dragGhost, setDragGhost] = React.useState<{
-    card: CardResult;
-    x: number;
-    y: number;
-  } | null>(null);
-  // Set from a drag's release until the click that follows it, so the drag doesn't also add the card
-  const justDragged = React.useRef(false);
-
   // Crossing b8 moves the sidebar column or the workspace in the page (see the layout), and
   // a moved element loses what the browser kept for it: open popups (closed here, as a
   // press outside them does), focus (put back) and scroll positions (read again)
@@ -1243,7 +1006,7 @@ export default function Editor() {
   const logoLeaving = logoMounted && !sidebarCollapsed;
   React.useEffect(() => {
     if (!logoLeaving) return;
-    const timer = setTimeout(() => setLogoMounted(false), durationOf('--duration-fade'));
+    const timer = setTimeout(() => setLogoMounted(false), readDuration('--duration-fade'));
     return () => clearTimeout(timer);
   }, [logoLeaving]);
   React.useEffect(() => {
@@ -1254,7 +1017,7 @@ export default function Editor() {
     const slide =
       matchMedia('(prefers-reduced-motion: reduce)').matches || keyed()
         ? 0
-        : durationOf('--duration-move');
+        : readDuration('--duration-move');
     const timer = setTimeout(() => logo.toggleAttribute('data-settled', true), slide);
     return () => {
       clearTimeout(timer);
@@ -1399,31 +1162,15 @@ export default function Editor() {
   // there Save & Share leads with Share Image and Share Board Link. Elsewhere it's Export Image,
   // Copy Image and Copy Board Link: desktops may have a share sheet, but a file is what's expected.
   // Checked once, since neither changes during a visit.
-  const [shareSheet] = React.useState(() => {
-    try {
-      return (
-        matchMedia('(pointer: coarse)').matches &&
-        !!navigator.canShare?.({ files: [new File([], 'board.png', { type: 'image/png' })] })
-      );
-    } catch {
-      return false;
-    }
-  });
+  const [shareSheet] = React.useState(canShareImages);
   // The empty tray's hint shows until a card has been in a tray, then not again for the
   // tab's session (sessionStorage, so a reload keeps it hidden)
-  const [trayHintSeen, setTrayHintSeen] = React.useState(() => {
-    try {
-      return sessionStorage.getItem(TRAY_HINT_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [trayHintSeen, setTrayHintSeen] = React.useState(
+    () => readStored('sessionStorage', TRAY_HINT_KEY) === '1'
+  );
   if (!trayHintSeen && graphic.tray.items.length > 0) setTrayHintSeen(true);
   React.useEffect(() => {
-    if (!trayHintSeen) return;
-    try {
-      sessionStorage.setItem(TRAY_HINT_KEY, '1');
-    } catch {}
+    if (trayHintSeen) writeStored('sessionStorage', TRAY_HINT_KEY, '1');
   }, [trayHintSeen]);
   const exportTray = trayShown && includeTray;
   // Under b8 the tray on screen is one row of full-size cards, scrolled sideways (trayPan,
@@ -1463,13 +1210,6 @@ export default function Editor() {
   const shownTrayHeight = trayDrawn
     ? trayHeight(trayCount, shownTrayWidth, oneRowTray) * trayOpen
     : 0;
-  // The image's size in its own pixels. An included card tray goes under the board at the
-  // board's width, its cards laid out again to fit, so the image is one rectangle.
-  const exported = exportSize(
-    graphic.shape,
-    BOARD_HEIGHT + (exportTray ? trayHeight(graphic.tray.items.length, width) : 0)
-  );
-
   // A dragged card shows at the board's card size over the board, and the tray's over
   // the card tray (as a new card there would be)
   const boardCardWidth = type.cardWidth?.(graphic) ?? CARD_WIDTH;
@@ -1537,15 +1277,7 @@ export default function Editor() {
     from?: { x: number; y: number; height: number };
     returnTo?: HTMLElement | null;
   } | null>(null);
-  const [shownView, setShownView] = React.useState(viewing);
-  if (viewing && viewing !== shownView) setShownView(viewing);
-  const viewClosing = !viewing && shownView !== null;
-  React.useEffect(() => {
-    if (!viewClosing) return;
-    // Just after the 150ms shrink (Editor.module.css), as the card menu's timer does
-    const timer = setTimeout(() => setShownView(null), FOLD_CLEARANCE);
-    return () => clearTimeout(timer);
-  }, [viewClosing]);
+  const { shown: shownView, closing: viewClosing } = useLinger(viewing);
   // Opening moves focus to the view, so it's announced; closing puts focus back on the
   // board, where the viewed card stays selected (the menu it was opened from has closed)
   const viewerRef = React.useRef<HTMLDivElement>(null);
@@ -1580,17 +1312,27 @@ export default function Editor() {
   const grownView = React.useRef<typeof shownView>(null);
   const viewedPlace = placements.find((p) => p.item.id === shownView?.id);
   const viewedFrom = shownView?.from;
+  // The card's place by value: placements can be new objects with the same place
+  const viewedX = viewedPlace?.x;
+  const viewedY = viewedPlace?.y;
+  const viewedWidth = viewedPlace?.width;
+  const viewedHeight = viewedPlace?.height;
   React.useLayoutEffect(() => {
     const cards = viewRef.current;
     const stage = stageRef.current;
     if (!cards || !stage) return;
     let origin = viewedFrom;
-    if (viewedPlace) {
+    if (
+      viewedX !== undefined &&
+      viewedY !== undefined &&
+      viewedWidth !== undefined &&
+      viewedHeight !== undefined
+    ) {
       const board = stage.container().getBoundingClientRect();
       origin = {
-        x: board.left + (boardLeft + viewedPlace.x + viewedPlace.width / 2) * scale,
-        y: board.top + (viewedPlace.y + viewedPlace.height / 2) * scale,
-        height: viewedPlace.height * scale,
+        x: board.left + (boardLeft + viewedX + viewedWidth / 2) * scale,
+        y: board.top + (viewedY + viewedHeight / 2) * scale,
+        height: viewedHeight * scale,
       };
     }
     if (!origin) return;
@@ -1608,15 +1350,15 @@ export default function Editor() {
       cards.style.transition = '';
       cards.style.transform = '';
     }
-    // The card's place by value: placements are new objects every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    viewedPlace?.x,
-    viewedPlace?.y,
-    viewedPlace?.width,
-    viewedPlace?.height,
+    viewedX,
+    viewedY,
+    viewedWidth,
+    viewedHeight,
     viewedFrom,
     viewClosing,
+    shownView,
+    boardLeft,
     scale,
   ]);
   // The graphic's targets, then the card tray while it shows
@@ -1637,7 +1379,7 @@ export default function Editor() {
   const targetIds = boardTargets.map((t) => t.id ?? '');
   const targetIdsKey = targetIds.join(' ');
   const lastTargetIds = React.useRef(targetIds);
-  React.useEffect(() => {
+  const followTarget = React.useEffectEvent(() => {
     const before = lastTargetIds.current;
     lastTargetIds.current = targetIds;
     if (target >= before.length) {
@@ -1646,9 +1388,8 @@ export default function Editor() {
     }
     const at = before[target] ? targetIds.indexOf(before[target]) : -1;
     setTarget(at >= 0 ? at : Math.min(target, targetIds.length - 1));
-    // Only when the targets themselves change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetIdsKey]);
+  });
+  React.useEffect(() => followTarget(), [targetIdsKey]);
 
   // Changes the board showing
   const setGraphic = React.useCallback(
@@ -1820,38 +1561,35 @@ export default function Editor() {
   // with it (the dialog), until it's answered
   const [sharedBoard, setSharedBoard] = React.useState<Graphic | null>(null);
   const sharedDialogRef = React.useRef<HTMLDialogElement>(null);
-  // The link's done with once it's answered (or opened, or unreadable): a reload doesn't
-  // ask again
-  const clearShareHash = () => {
-    if (isShareHash(window.location.hash))
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-  };
   // A share link opens on load, or when one is pasted into this tab (only its hash changes).
   // It opens at once when this device's board of its type has nothing on it; otherwise it
   // asks first.
+  const receiveShared = React.useEffectEvent((shared: Graphic | null) => {
+    if (!shared) {
+      clearShareHash();
+      showToast("Couldn't Open This Link");
+      return;
+    }
+    const mine = docRef.current.graphics[shared.kind];
+    if (!mine || (!typeOf(mine.kind).hasContents(mine) && !mine.tray.items.length)) {
+      clearShareHash();
+      openShared(shared);
+    } else {
+      // The dialog's modal, and View would keep its keys
+      setViewing(null);
+      setSharedBoard(shared);
+    }
+  });
   React.useEffect(() => {
     let current = true;
     // Each read's number: a slower earlier one (two links pasted quickly) is dropped
     let reads = 0;
     const check = async () => {
       if (!isShareHash(window.location.hash)) return;
-      const read = ++reads;
+      reads += 1;
+      const read = reads;
       const shared = await readShareHash(window.location.hash);
-      if (!current || read !== reads) return;
-      if (!shared) {
-        clearShareHash();
-        showToast("Couldn't Open This Link");
-        return;
-      }
-      const mine = docRef.current.graphics[shared.kind];
-      if (!mine || (!typeOf(mine.kind).hasContents(mine) && !mine.tray.items.length)) {
-        clearShareHash();
-        openShared(shared);
-      } else {
-        // The dialog's modal, and View would keep its keys
-        setViewing(null);
-        setSharedBoard(shared);
-      }
+      if (current && read === reads) receiveShared(shared);
     };
     check();
     window.addEventListener('hashchange', check);
@@ -1859,8 +1597,6 @@ export default function Editor() {
       current = false;
       window.removeEventListener('hashchange', check);
     };
-    // Once, on load; openShared and showToast only set state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   React.useEffect(() => {
     const dialog = sharedDialogRef.current;
@@ -1893,15 +1629,8 @@ export default function Editor() {
       return;
     }
     whileWorking('link', async () => {
-      const link = shareLink(graphic);
       try {
-        if (typeof ClipboardItem === 'undefined') await navigator.clipboard.writeText(await link);
-        else
-          await navigator.clipboard.write([
-            new ClipboardItem({
-              'text/plain': link.then((text) => new Blob([text], { type: 'text/plain' })),
-            }),
-          ]);
+        await writeLink(shareLink(graphic));
         return true;
       } catch {
         showToast("Couldn't Copy the Link");
@@ -1989,12 +1718,15 @@ export default function Editor() {
     if (workingRef.current) return;
     workingRef.current = true;
     setWorking(kind);
-    try {
-      if (await task()) showDone(kind);
-    } finally {
-      workingRef.current = false;
-      setWorking(null);
-    }
+    await withCleanup(
+      async () => {
+        if (await task()) showDone(kind);
+      },
+      () => {
+        workingRef.current = false;
+        setWorking(null);
+      }
+    );
   }
   const [done, setDone] = React.useState<{ kind: WorkKind; n: number } | null>(null);
   const doneTimer = React.useRef(0);
@@ -2020,24 +1752,20 @@ export default function Editor() {
   // than replacing it, restarting its timer and read out again
   const saveFailed = React.useRef(false);
   React.useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
-      saveFailed.current = false;
-    } catch {
-      if (!saveFailed.current)
-        setToast((t) =>
-          t && !t.closing
-            ? { ...t, message: `${t.message}\n${SAVE_FAILED}`, n: t.n + 1 }
-            : {
-                message: SAVE_FAILED,
-                id: (t?.id ?? 0) + 1,
-                n: (t?.n ?? 0) + 1,
-                closing: false,
-                stay: false,
-              }
-        );
-      saveFailed.current = true;
-    }
+    const failedBefore = saveFailed.current;
+    saveFailed.current = !writeStored('localStorage', STORAGE_KEY, JSON.stringify(doc));
+    if (saveFailed.current && !failedBefore)
+      setToast((t) =>
+        t && !t.closing
+          ? { ...t, message: `${t.message}\n${SAVE_FAILED}`, n: t.n + 1 }
+          : {
+              message: SAVE_FAILED,
+              id: (t?.id ?? 0) + 1,
+              n: (t?.n ?? 0) + 1,
+              closing: false,
+              stay: false,
+            }
+      );
   }, [doc]);
 
   // The one-row tray's height, which its fit reads; beside the sidebar the tray's height
@@ -2380,13 +2108,14 @@ export default function Editor() {
     showToast('Importing…', { stay: true });
     let resolved: Awaited<ReturnType<typeof resolveCard>>[];
     try {
-      resolved = await mapLimit(lines, 4, resolveCard);
+      resolved = await withCleanup(
+        () => mapLimit(lines, 4, resolveCard),
+        () => setBusy(false)
+      );
     } catch {
       // Offline, or a lookup failed outright: nothing was added
       showToast("Couldn't Import; Try Again");
       return;
-    } finally {
-      setBusy(false);
     }
     const found = new Map(lines.map((line, i) => [line, resolved[i]]));
     const errors: string[] = [];
@@ -2484,10 +2213,9 @@ export default function Editor() {
       if (count !== searchCount.current) return;
       setResults([]);
       setSearchedFor(null);
-      setSearchError(e instanceof Error ? e.message : 'Search Failed');
-    } finally {
-      if (count === searchCount.current) setSearching(false);
+      setSearchError(errorMessage(e));
     }
+    setSearching(false);
   }
 
   // New filters or a new sort order apply to the next search, and rerun the current one
@@ -2586,33 +2314,12 @@ export default function Editor() {
     cancelBoardPress();
     boardLongPressed.current = false;
     if (e.evt.pointerType === 'mouse' || tool !== DEFAULT_TOOL || !onBoardPart(e)) return;
-    const { pointerId, clientX, clientY } = e.evt;
     const at = e.target.getStage()?.getPointerPosition();
     if (!at || !onBoardAt(at.x, at.y)) return;
-    const move = (ev: PointerEvent) => {
-      if (
-        ev.pointerId === pointerId &&
-        Math.hypot(ev.clientX - clientX, ev.clientY - clientY) > TOUCH_SLOP
-      )
-        cancelBoardPress();
-    };
-    const end = (ev: PointerEvent) => {
-      if (ev.pointerId === pointerId) cancelBoardPress();
-    };
-    const timer = window.setTimeout(() => {
-      cancelBoardPress();
+    boardPress.current = holdPress(e.evt, () => {
       // (only when it opened: a press held on an empty board is still a tap)
       boardLongPressed.current = openBoardMenuRef.current(at.x, at.y);
-    }, LONG_PRESS);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    boardPress.current = () => {
-      clearTimeout(timer);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-    };
+    });
   }
   React.useEffect(() => () => cancelBoardPress(), []);
 
@@ -2871,7 +2578,7 @@ export default function Editor() {
   // not lost with the menu
   function moveFromMenu(id: string, index: number) {
     // (gone at once, as Hide and Clear's are: the card it was on is moving away)
-    setShownMenu(null);
+    dropMenu();
     setCardMenu(null);
     moveCardToTarget(id, index);
     boardBoxRef.current?.focus({ preventScroll: true });
@@ -3040,7 +2747,7 @@ export default function Editor() {
     const { id, dropped } = menu;
     if (id === BOARD_MENU) {
       // (gone at once, as Hide's is: what it was opened on may be changing)
-      setShownMenu(null);
+      dropMenu();
       boardBoxRef.current?.focus({ preventScroll: true });
       if (label === 'Clear tier' && menu.target !== undefined) clearTargetFromMenu(menu.target);
       else runBoardClear(label);
@@ -3052,7 +2759,7 @@ export default function Editor() {
     }
     if (label === 'Hide card tray') {
       showTray(false);
-      setShownMenu(null);
+      dropMenu();
       // Its menu is gone with it: focus goes to the board, as closing View's does
       boardBoxRef.current?.focus({ preventScroll: true });
       // Where it went, and how to get it back
@@ -3267,7 +2974,8 @@ export default function Editor() {
       { undo: added.length > 0 }
     );
     if (!added.length) return;
-    setPoolAdds((adds) => ({ ...adds, [poolAddsKey(pool)]: added.map((item) => item.id) }));
+    const addsKey = poolAddsKey(pool);
+    setPoolAdds((adds) => ({ ...adds, [addsKey]: added.map((item) => item.id) }));
     const thumbs = [...button.querySelectorAll('img')];
     setFlyingPools((f) => new Set(f).add(pool.name));
     flyIn(
@@ -3298,7 +3006,7 @@ export default function Editor() {
 
   // A pool's cards that load
   const loadablePoolCards = (pool: Pool) =>
-    pool.cards.filter((card) => !failedPoolCards.has(`${card.set} ${card.number}`));
+    pool.cards.filter((card) => !failedPoolCards.has(resultKey(card)));
   // The cards a pool added last, while every one of them is still in the showing tray (none
   // moved to the board or removed) and none is still flying in: clicking the pool again then
   // takes them back out (removePool)
@@ -3438,6 +3146,12 @@ export default function Editor() {
     });
   }
 
+  // Opens the "Add to" flyout, focusing its first choice when asked
+  function openResultFlyout(focus: boolean) {
+    flushSync(() => setResultFlyout(true));
+    if (focus) resultMenuRef.current?.querySelector<HTMLElement>('[data-flyout] button')?.focus();
+  }
+
   // The menu's keys: arrows move through its items (or the flyout's), right opens the
   // flyout and left goes back from it; Escape is handled with the outside press
   const onResultMenuKey = (e: React.KeyboardEvent) => {
@@ -3473,38 +3187,9 @@ export default function Editor() {
     setResultMenu({ card, tile, of: results, x, y });
   }
 
-  // A touch press held LONG_PRESS still opens the result's menu where the finger is; moving
-  // more than TOUCH_SLOP, lifting or the page scrolling cancels it
-  const longPress = React.useRef<{ x: number; y: number; timer: number } | null>(null);
-  // Set when a long press opened the menu, until the tap it ends with (and Android's own
-  // contextmenu for it) is ignored
-  const longPressOpened = React.useRef(false);
-  function startLongPress(card: CardResult, tile: HTMLElement, x: number, y: number) {
-    cancelLongPress();
-    longPressOpened.current = false;
-    const timer = window.setTimeout(() => {
-      longPress.current = null;
-      longPressOpened.current = true;
-      openResultMenu(card, tile, x, y);
-    }, LONG_PRESS);
-    longPress.current = { x, y, timer };
-  }
-  function cancelLongPress() {
-    if (longPress.current) clearTimeout(longPress.current.timer);
-    longPress.current = null;
-  }
-  // New results replace the tile a long press was on
-  React.useEffect(() => () => cancelLongPress(), [results]);
-
-  // Opens the "Add to" flyout, focusing its first choice when asked
-  function openResultFlyout(focus: boolean) {
-    flushSync(() => setResultFlyout(true));
-    if (focus) resultMenuRef.current?.querySelector<HTMLElement>('[data-flyout] button')?.focus();
-  }
-
   // A search result dropped on the board goes where the graphic puts it. Dropped on a
   // card, it opens the card menu to choose between making a split card and adding it.
-  const dropResult = React.useEffectEvent((card: CardResult, clientX: number, clientY: number) => {
+  function dropResult(card: CardResult, clientX: number, clientY: number) {
     const stage = stageRef.current;
     if (!stage) return;
     const box = stage.container().getBoundingClientRect();
@@ -3534,46 +3219,7 @@ export default function Editor() {
       return;
     }
     applyPlaced(dropAt(toItem(card), point));
-  });
-
-  // Dragging a search result: follows the pointer once it has moved a few pixels;
-  // Escape cancels
-  React.useEffect(() => {
-    const end = () => {
-      resultPress.current = null;
-      setDragGhost(null);
-    };
-    const onMove = (e: PointerEvent) => {
-      const press = resultPress.current;
-      if (!press) return;
-      if (!press.dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
-      press.dragging = true;
-      setDragGhost({ card: press.card, x: e.clientX, y: e.clientY });
-    };
-    const onUp = (e: PointerEvent) => {
-      const press = resultPress.current;
-      if (!press) return;
-      if (press.dragging) {
-        justDragged.current = true;
-        setTimeout(() => (justDragged.current = false));
-        dropResult(press.card, e.clientX, e.clientY);
-      }
-      end();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') end();
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', end);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', end);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, []);
+  }
 
   // Waits for card images, then draws the board at export size without editor marks
   async function renderBlob() {
@@ -3592,64 +3238,7 @@ export default function Editor() {
     await document.fonts.ready;
     // Let React draw the cards whose images just finished loading
     await new Promise((resolve) => setTimeout(resolve, 100));
-    // The editor's own layer, and any a graphic adds (e.g. the eraser's circle)
-    const editorOnly = stage.find('.editor');
-    editorOnly.forEach((node) => node.hide());
-    // Whatever's moved for the image is put back as it is now
-    const restore: (() => void)[] = [];
-    const set = (node: Konva.Node | undefined, attrs: Record<string, unknown>) => {
-      if (!node) return;
-      const before = Object.fromEntries(Object.keys(attrs).map((k) => [k, node.getAttr(k)]));
-      restore.push(() => node.setAttrs(before));
-      node.setAttrs(attrs);
-    };
-    let blob: Promise<Blob>;
-    try {
-      // The board starts at the image's corner, not centered over a wider card tray
-      set(stage, { x: 0, scaleX: 1, scaleY: 1 });
-      // An exported card tray sits flush and square under the board, at the board's width,
-      // its cards laid out again to fit it
-      if (exportTray) {
-        const tray = stage.findOne<Konva.Group>('.tray');
-        set(tray, { x: 0, y: BOARD_HEIGHT });
-        // Its cards unclipped and unscrolled (the one-row tray on phones), in its two rows
-        set(stage.findOne('.trayClip'), {
-          clipX: undefined,
-          clipY: undefined,
-          clipWidth: undefined,
-          clipHeight: undefined,
-        });
-        set(stage.findOne('.trayCards'), { x: 0 });
-        set(stage.findOne('.trayBox'), {
-          width,
-          height: trayHeight(graphic.tray.items.length, width),
-          cornerRadius: 0,
-        });
-        for (const place of layoutTray(graphic.tray, width)) {
-          const card = tray?.findOne(`#${place.item.id}`);
-          const cardScale = place.width / CARD_WIDTH;
-          set(card, { x: place.x, y: place.y, scaleX: cardScale, scaleY: cardScale });
-        }
-      }
-      // Drawn at design size times the shape's export scale, not from the on-screen scale,
-      // so the image is always its shape's size in whole pixels (2400 wide at 16:9, 1080 for
-      // the others). Konva sizes its canvas as the design size times the scale, cut to a
-      // whole number, so the design size asked for is half an image pixel over: a float just
-      // short of 1080 is still 1080. Konva draws it as toBlob is called, so the board is put
-      // back before the screen next draws.
-      const pixelRatio = exportScale(graphic.shape);
-      blob = stage.toBlob({
-        pixelRatio,
-        x: 0,
-        y: 0,
-        width: (exported.width + EXPORT_MARGIN) / pixelRatio,
-        height: (exported.height + EXPORT_MARGIN) / pixelRatio,
-      }) as Promise<Blob>;
-    } finally {
-      editorOnly.forEach((node) => node.show());
-      restore.reverse().forEach((put) => put());
-    }
-    return blob;
+    return drawExport(stage, graphic, exportTray);
   }
 
   const exportPng = () =>
@@ -3673,10 +3262,7 @@ export default function Editor() {
       try {
         await navigator.clipboard.write([
           new ClipboardItem({
-            'image/png': renderBlob().then((blob) => {
-              if (!blob) throw new Error('No image');
-              return blob;
-            }),
+            'image/png': renderBlob().then(existing),
           }),
         ]);
         return true;
@@ -3687,6 +3273,46 @@ export default function Editor() {
         return false;
       }
     });
+
+  // The same functions every render, so what they're given to only redraws when what it
+  // shows changes
+  const resultHandlers = useStableHandlers({
+    onPick: pickResult,
+    onMenu: openResultMenu,
+    onDrop: dropResult,
+    onBroken: (card: CardResult) =>
+      setUnshown((u) => ({
+        of: results,
+        keys: new Set([...(u.of === results ? u.keys : []), resultKey(card)]),
+      })),
+  });
+  const cardHandlers = useStableHandlers({
+    onSelect: selectCard,
+    onCardMenu: (id: string, x: number, y: number) => setCardMenu({ id, x, y }),
+    onFindCards: findCards,
+  });
+  const boardHandlers = useStableHandlers({
+    onChange: (next: Graphic) => setGraphic(() => next),
+    onCardDrop: boardCardDrop,
+    cardDragWidth,
+    onPickTarget: pickTargetOnBoard,
+    onEditSetting: (key: string) => {
+      setTab('customize');
+      setSidebarHidden(false);
+      setSettingsFocus((f) => ({ key, n: (f?.n ?? 0) + 1 }));
+    },
+  });
+  const trayHandlers = useStableHandlers({
+    onCardDrop: trayCardDrop,
+    onPick: () => pickTargetOnBoard(boardTargets.length, true),
+    // (closing a card menu, which would no longer point at its card)
+    onPan: (next: number) => {
+      setTrayPan(next);
+      setCardMenu(null);
+    },
+    onTrayMenu: (x: number, y: number) => setCardMenu({ id: TRAY_MENU, x, y }),
+  });
+  const settingsHandlers = useStableHandlers({ onNotify: showToast });
 
   // The Add to picker (a tier, the canvas or the card tray): in the row under the search,
   // and on phones also as a swatch button in the pinned search once the row holding the
@@ -4174,146 +3800,14 @@ export default function Editor() {
                           : ''}
                     </p>
                     {(showingResults || showingSkeleton) && (
-                      <div className={`${styles.resultsBox} beside:flex-1`} data-size={resultSize}>
-                        <div
-                          ref={resultsRef}
-                          // Scrolling on their own beside the board; under b8 the panel scrolls
-                          className={`${styles.results} beside:overflow-y-auto beside:overflow-x-hidden`}
-                          style={
-                            {
-                              '--card-ratio': `${CARD_WIDTH} / ${CARD_HEIGHT}`,
-                            } as React.CSSProperties
-                          }
-                          data-results
-                          onScroll={(e) => setResultsScrolled(e.currentTarget.scrollTop > 0)}
-                        >
-                          {showingSkeleton
-                            ? Array.from({ length: SKELETON_TILES[resultSize] }, (_, i) => (
-                                <span key={i} aria-hidden className={styles.resultThumb} />
-                              ))
-                            : visibleResults.map((card) => (
-                                <div
-                                  key={`${card.set}-${card.number}`}
-                                  role="button"
-                                  tabIndex={0}
-                                  title={`${card.set} ${card.number}`}
-                                  className={`${styles.resultTile} cursor-grab select-none flex flex-col items-center`}
-                                  // Mouse and pen only: on touch, a press-and-move scrolls the results
-                                  onPointerDown={(e) => {
-                                    // A new press of any kind starts afresh (no click is fired
-                                    // after a long press on some phones)
-                                    longPressOpened.current = false;
-                                    // On touch, a long press opens the result's menu (a press and
-                                    // move scrolls the results instead)
-                                    if (e.pointerType === 'touch') {
-                                      startLongPress(card, e.currentTarget, e.clientX, e.clientY);
-                                      return;
-                                    }
-                                    if (e.button !== 0) return;
-                                    e.preventDefault();
-                                    // The board draws the full-size image, not this thumbnail:
-                                    // start loading it now, so it's usually there when the card
-                                    // lands (a failure shows on the board, not here). Mouse and
-                                    // pen only: on touch a press is often the start of a scroll,
-                                    // and a tap's card loads as it lands
-                                    loadImage(card.image).catch(() => {});
-                                    resultPress.current = {
-                                      card,
-                                      x: e.clientX,
-                                      y: e.clientY,
-                                      dragging: false,
-                                    };
-                                  }}
-                                  onPointerMove={(e) => {
-                                    const press = longPress.current;
-                                    if (
-                                      press &&
-                                      Math.hypot(e.clientX - press.x, e.clientY - press.y) >
-                                        TOUCH_SLOP
-                                    ) {
-                                      cancelLongPress();
-                                    }
-                                  }}
-                                  onPointerUp={cancelLongPress}
-                                  onPointerCancel={cancelLongPress}
-                                  onClick={(e) => {
-                                    // The tap that ends a long press doesn't also add the card
-                                    if (longPressOpened.current) {
-                                      longPressOpened.current = false;
-                                      return;
-                                    }
-                                    if (!justDragged.current) pickResult(card, e.currentTarget);
-                                  }}
-                                  // Right-click (or the menu key) opens the result's own menu
-                                  onContextMenu={(e) => {
-                                    e.preventDefault();
-                                    // Android also fires this on a long press: that one's open
-                                    if (longPressOpened.current) return;
-                                    const tile = e.currentTarget;
-                                    const box = tile.getBoundingClientRect();
-                                    openResultMenu(
-                                      card,
-                                      tile,
-                                      // The menu key reports no pointer: open at the result
-                                      e.clientX || box.left + box.width / 2,
-                                      e.clientY || box.top + box.height / 2
-                                    );
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault();
-                                      pickResult(card, e.currentTarget);
-                                    }
-                                  }}
-                                >
-                                  {/* eslint-disable-next-line @next/next/no-img-element -- remote thumbnails, no optimization needed */}
-                                  <img
-                                    // A new size is a new image, shimmering until it loads
-                                    key={resultSize}
-                                    src={resultSrc(card)}
-                                    crossOrigin={CARD_IMAGE_CORS}
-                                    alt={`${card.name} (${card.set} ${card.number})`}
-                                    className={`${styles.resultThumb} object-contain`}
-                                    // Shimmers until it's loaded (Editor.module.css)
-                                    onLoad={(e) => {
-                                      e.currentTarget.dataset.loaded = '';
-                                    }}
-                                    loading="lazy"
-                                    draggable={false}
-                                    // The CDN occasionally fails a load; retry once through the image
-                                    // proxy (then a Large one's small image, both ways), and hide
-                                    // the result if that fails too
-                                    onError={(e) => {
-                                      const tries = [
-                                        ...new Set([resultSrc(card), card.thumb]),
-                                      ].flatMap((src) => [src, proxied(src)]);
-                                      const now = tries.findLastIndex((src) =>
-                                        e.currentTarget.src.endsWith(src)
-                                      );
-                                      if (now < tries.length - 1) {
-                                        e.currentTarget.src = tries[now + 1];
-                                        return;
-                                      }
-                                      const key = `${card.set} ${card.number}`;
-                                      setUnshown((u) => ({
-                                        of: results,
-                                        keys: new Set([...(u.of === results ? u.keys : []), key]),
-                                      }));
-                                    }}
-                                  />
-                                </div>
-                              ))}
-                          {/* Reaching it draws the next page */}
-                          {!showingSkeleton && visibleResults.length < shownResults.length && (
-                            <span ref={moreResultsRef} aria-hidden className="col-span-full" />
-                          )}
-                        </div>
-                        <span
-                          aria-hidden
-                          className={styles.resultsShade}
-                          data-shown={resultsScrolled}
-                        />
-                      </div>
+                      <SearchResults
+                        results={results}
+                        shown={shownResults}
+                        searching={showingSkeleton}
+                        size={resultSize}
+                        scroller={oneScroll ? sideRef : null}
+                        {...resultHandlers}
+                      />
                     )}
                   </div>
 
@@ -4393,7 +3887,7 @@ export default function Editor() {
                                       e.currentTarget.src = proxy;
                                     else
                                       setFailedPoolCards((failed) =>
-                                        new Set(failed).add(`${card.set} ${card.number}`)
+                                        new Set(failed).add(resultKey(card))
                                       );
                                   }}
                                 />
@@ -4528,7 +4022,7 @@ export default function Editor() {
                     graphic={graphic}
                     onChange={setGraphic}
                     focus={settingsFocus}
-                    onNotify={showToast}
+                    {...settingsHandlers}
                   />
                   {/* How the board itself looks: its sizes, colors and borders (a tier's color is
                   with its name, the tray's with the tray) */}
@@ -4538,7 +4032,7 @@ export default function Editor() {
                       graphic={graphic}
                       onChange={setGraphic}
                       focus={settingsFocus}
-                      onNotify={showToast}
+                      {...settingsHandlers}
                     />
                   </div>
                   <div ref={traySectionRef} className="flex flex-col">
@@ -4813,21 +4307,11 @@ export default function Editor() {
                       fontFamily={fontFamily}
                       interfaceFont={interfaceFont}
                       scale={scale}
-                      onChange={(next) => setGraphic(() => next)}
-                      onSelect={selectCard}
-                      onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
-                      onCardDrop={boardCardDrop}
-                      cardDragWidth={cardDragWidth}
                       arriving={arriving}
-                      onPickTarget={(i, emptySpace) => pickTargetOnBoard(i, emptySpace)}
                       selectedId={selectedId}
-                      onEditSetting={(key) => {
-                        setTab('customize');
-                        setSidebarHidden(false);
-                        setSettingsFocus((f) => ({ key, n: (f?.n ?? 0) + 1 }));
-                      }}
-                      onFindCards={findCards}
                       tool={tool}
+                      {...cardHandlers}
+                      {...boardHandlers}
                     />
                     {trayDrawn && (
                       <CardTray
@@ -4838,20 +4322,9 @@ export default function Editor() {
                         scale={scale}
                         border={graphic.border}
                         fontFamily={fontFamily}
-                        onSelect={selectCard}
-                        onCardMenu={(id, x, y) => setCardMenu({ id, x, y })}
-                        onCardDrop={trayCardDrop}
-                        onPick={() => pickTargetOnBoard(boardTargets.length, true)}
-                        onFindCards={findCards}
                         selectedId={selectedId}
                         oneRow={oneRowTray}
                         pan={trayPan}
-                        // (closing a card menu, which would no longer point at its card)
-                        onPan={(next) => {
-                          setTrayPan(next);
-                          setCardMenu(null);
-                        }}
-                        onTrayMenu={(x, y) => setCardMenu({ id: TRAY_MENU, x, y })}
                         boardCardWidth={boardCardWidth}
                         hintFont={interfaceFont}
                         showHint={!trayHintSeen}
@@ -4860,6 +4333,8 @@ export default function Editor() {
                         // it slides away
                         listening={trayShown && tool === DEFAULT_TOOL}
                         opacity={trayOpacity}
+                        {...cardHandlers}
+                        {...trayHandlers}
                       />
                     )}
                     {/* Editor-only layer: hidden while exporting */}
@@ -4991,7 +4466,7 @@ export default function Editor() {
                                       className="tierbinder-option whitespace-nowrap"
                                       onClick={() => {
                                         clearTray();
-                                        setShownMenu(null);
+                                        dropMenu();
                                         setCardMenu(null);
                                         // The menu is gone: focus goes to the board, not lost
                                         boardBoxRef.current?.focus({ preventScroll: true });
@@ -5192,17 +4667,6 @@ export default function Editor() {
               ))}
             </div>
           </div>
-        )}
-
-        {dragGhost && (
-          // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail, as in the results
-          <img
-            src={dragGhost.card.thumb}
-            crossOrigin={CARD_IMAGE_CORS}
-            alt=""
-            className={`${styles.thumb} fixed z-20 -translate-1/2 object-contain pointer-events-none opacity-80`}
-            style={{ left: dragGhost.x, top: dragGhost.y }}
-          />
         )}
       </div>
     </>
