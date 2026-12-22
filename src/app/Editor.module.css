@@ -1055,6 +1055,11 @@ img.poolCard:not([data-loaded]) {
 .side[data-one-scroll] {
   overflow: hidden auto;
 
+  /* The sidebar's own edge line runs beside the top bar here */
+  & > .top {
+    border-right: 0;
+  }
+
   & [role='tabpanel'] {
     flex: 1 0 auto;
     min-height: auto;
