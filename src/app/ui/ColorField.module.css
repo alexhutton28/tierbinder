@@ -1,8 +1,5 @@
 @reference "../globals.css";
 
-/* A named color's box (under its label, .tierbinder-prop): a dropdown's button (ui/Button's
-   default), holding the swatch 4px inside its left border and its hex code 8px after it,
-   spanning the room it's given */
 .field {
   position: relative;
   display: flex;
@@ -22,7 +19,6 @@
     background-color var(--duration-hover) ease-out;
 }
 
-/* Pressed, as every button is: a little smaller */
 .field:active {
   transform: scale(0.96);
 }
@@ -43,8 +39,7 @@
   }
 }
 
-/* The swatch in a named color's box (22px, --tb-chip, 4px inside the box's border all round), with the fields' line inside it so
-   a color close to the box's own still shows */
+/* The line inside keeps a color close to the box's own visible */
 .chip {
   flex: none;
   width: var(--tb-chip);
@@ -53,10 +48,7 @@
   box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border);
 }
 
-/* A lone color as a swatch, which opens the picker (a tier's, the pen's), as tall as a
-   toggle. A line inside it in the fields' line color, as an off toggle's, keeps it
-   visible when it's close to the sidebar's own color, lightening on hover and while its
-   picker is open, as a toggle's and a checkbox's do. */
+/* The line inside keeps a color close to the sidebar's own visible */
 .swatch {
   position: relative;
   flex: none;
@@ -73,9 +65,8 @@
   box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-field-border-hover);
 }
 
-/* On touch screens a lone swatch, and a named color's box, take taps 44px tall, reaching
-   above and below without moving anything (not sideways, where a tier's name field is
-   8px away) */
+/* 44px tall, reaching above and below without moving anything; not sideways, where a tier's
+   name field is 8px away */
 @media (pointer: coarse) {
   .field::after {
     position: absolute;
@@ -90,9 +81,7 @@
   }
 }
 
-/* 16px around the picker, its parts 8px apart, as the Sets popup has; placed by
-   .tierbinder-anchored, and scrolling if the window is too short for it. --view-shrunk:
-   how small a view shrinks to as it goes. */
+/* --view-shrunk: how small a view shrinks to as it goes */
 .popup {
   --view-shrunk: 0.92;
 
@@ -108,9 +97,7 @@
   outline: none;
 }
 
-/* As the swatch: a line inside in the fields' line color, so a color close to the
-   popup's shows; the color in use is ringed in the handles' color, with the handles'
-   dark edge inside it so the ring shows on white */
+/* The color in use has the handles' dark edge inside its ring, so the ring shows on white */
 .preset {
   aspect-ratio: 1;
   border-radius: var(--tb-radius);
@@ -130,9 +117,7 @@
     inset 0 0 0 calc(3 * var(--tb-line-width)) var(--tb-handle-edge);
 }
 
-/* The Swatches view: a column per hue, palest at the top, every hue in one row across
-   the picker's width, 2px apart (the count and places come from ColorField.tsx:
-   --columns, --column, --row) */
+/* --columns, --column and --row come from ColorField.tsx */
 .swatches {
   display: grid;
   grid-template-columns: repeat(var(--columns), 1fr);
@@ -145,14 +130,12 @@
   }
 }
 
-/* The views under the switch, stacked in one cell: the box takes the shown one's height
-   (set from ColorField.tsx), easing between them, while the shown one grows in from its
-   top and the other shrinks away, its height kept out of the box's */
+/* Stacked in one cell: the box takes the shown one's height (set from ColorField.tsx), the
+   other's kept out of it */
 .views {
-  /* The handles reach past the picker's edges (the hue handle is taller than its bar, and
-     both have a ring and a shadow), so the clip sits a gap out from the views on every
-     side, the margin taking the room back. Content-box, so the height set from
-     ColorField.tsx is the view's own. */
+  /* The handles reach past the picker's edges (a ring and a shadow), so the clip sits a gap
+     out from the views on every side, the margin taking the room back. Content-box, so the
+     height set from ColorField.tsx is the view's own. */
   --room: var(--spacing-3);
 
   display: grid;
@@ -193,9 +176,6 @@
   }
 }
 
-/* The color typed in: one field across the picker, its format (Hex, RGB, HSL) a text
-   button at its left edge, a hairline after it, then the hex code or three channels, each
-   after a hairline */
 .colorField {
   display: flex;
   width: var(--tb-picker-width);
@@ -205,14 +185,11 @@
   background: var(--tb-field);
   transition: border-color var(--duration-fade) ease-out;
 
-  /* Focused, its edge turns Storm 300, as every text field's does */
   &:has(input:focus-visible) {
     border-color: var(--tb-field-focus);
   }
 }
 
-/* The format menu fills the field's height, a full-height hairline after it (its
-   Dropdown's own boxes stretched to it) */
 .colorField > :first-child,
 .colorField > :first-child > div {
   display: flex;
@@ -223,7 +200,7 @@
   border-inline-end: var(--tb-line-width) solid var(--tb-control-border);
 }
 
-/* (inside the field, so it outranks the button's own look) */
+/* Inside the field, so it outranks the button's own look */
 .colorField .formatButton {
   flex: none;
   height: auto;
@@ -233,10 +210,10 @@
   font-size: var(--text-caption);
 }
 
-/* On touch screens it takes presses 44px tall, reaching above and below the field */
+/* 44px tall, reaching above and below the field */
 @media (pointer: coarse) {
-  /* (the field's height, not a text button's 44px, which would push its words down and
-     out of the field: the press area below gives the 44px instead) */
+  /* Not a text button's 44px, which would push its words down and out of the field: the
+     press area below gives the 44px instead */
   .colorField .formatButton {
     position: relative;
     min-height: 0;
@@ -256,7 +233,6 @@
   color: var(--tb-text);
 }
 
-/* RGB's or HSL's three fields share the color field's row */
 .channels {
   display: contents;
 }
@@ -266,8 +242,6 @@
   flex: 1;
   min-width: 0;
 
-  /* Between the three numbers, a shorter hairline, 8px in from the field's top and foot,
-     so they read as parts of one value */
   & + & {
     position: relative;
   }
@@ -282,8 +256,7 @@
   }
 }
 
-/* A field inside the color field: no box of its own; in the interface's font with
-   figures of one width, so the numbers line up and don't outweigh the rest */
+/* Figures of one width, so the numbers line up */
 .bare {
   font-variant-numeric: tabular-nums;
   flex: 1;
@@ -299,24 +272,19 @@
   }
 }
 
-/* (without the page's focus ring, which outranks .bare's outline: none: the field's edge
-   shows focus instead) */
+/* The page's focus ring outranks .bare's outline: none; the field's edge shows focus
+   instead */
 .colorField .bare:focus-visible {
   outline: none;
 }
 
-/* react-colorful's parts, in the design system's look: the square fills the picker's
-   width, the hue bar under it 8px away, both with the controls' corners. The handles stay
-   inside them: the part that reads the pointer is inset by half a handle, with a band
-   around it (::before) that still takes presses at the very edge. The square's handle is
-   a ring in --tb-picker-handle filled with the color; the hue bar's a hollow pill ring
-   showing the hue through it.
-   Both are ringed in the focus color only for the keyboard. Its own stylesheet, added
-   after ours, sets sizes these replace, so they're one class more specific. */
+/* react-colorful's own stylesheet, added after ours, sets sizes these replace, so they're
+   one class more specific. The handles stay inside: the part that reads the pointer is
+   inset by half a handle, with a band around it (::before) that still takes presses at the
+   very edge. */
 /* stylelint-disable selector-pseudo-class-no-unknown, selector-class-pattern -- :global
    reaches react-colorful's own class names */
 .picker:global(.react-colorful) {
-  /* The icon size */
   --handle: var(--tb-icon);
   --hue-handle: var(--tb-hue-handle);
 
@@ -328,8 +296,8 @@
   user-select: none;
 
   /* The gradients start and end half a handle in, where the handles stop, so the color
-     under a handle is the color it picks. Black and white here are the color model's
-     ends, not the palette's. */
+     under a handle is the color it picks. Black and white here are the color model's ends,
+     not the palette's. */
   & :global(.react-colorful__saturation) {
     --in: calc(var(--handle) / 2);
 
@@ -396,7 +364,7 @@
     }
   }
 
-  /* No growing on focus; the ring sits right against the handle */
+  /* react-colorful grows a focused handle */
   & :global(.react-colorful__interactive:focus .react-colorful__pointer) {
     transform: translate(-50%, -50%);
   }

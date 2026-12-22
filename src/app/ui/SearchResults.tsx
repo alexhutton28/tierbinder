@@ -8,9 +8,8 @@ import { CARD_IMAGE_CORS, loadImage, proxied, type CardResult } from '../cards';
 import styles from '../Editor.module.css';
 import { holdPress } from './pointer';
 
-// The search results: thumbnails that a click adds, a mouse drags to the board, and a
-// right-click or long press opens a menu for. Its own component, given handlers that keep
-// their identity, so typing in the search or moving a drag doesn't re-render every tile.
+// Its own component, given handlers that keep their identity, so typing in the search or
+// moving a drag doesn't re-render every tile
 
 export const RESULT_SIZES = [
   { value: 'small', label: 'Small' },
@@ -19,11 +18,11 @@ export const RESULT_SIZES = [
 ] as const;
 export type ResultSize = (typeof RESULT_SIZES)[number]['value'];
 
-// Enough placeholders to fill the results at most sidebar heights
+// Enough to fill the results at most sidebar heights
 const SKELETON_TILES: Record<ResultSize, number> = { small: 30, medium: 18, large: 12 };
 
-// Results drawn at a time (about 20 rows), so listing whole sets can't put thousands of
-// cards on the page at once, and how far below the visible end the next page starts drawing
+// Listing whole sets can't put thousands of cards on the page at once. RESULTS_PAGE is
+// about 20 rows.
 const RESULTS_PAGE = 120;
 const RESULTS_LOOKAHEAD = 400;
 
@@ -34,7 +33,6 @@ export const resultKey = (card: CardResult) => `${card.set} ${card.number}`;
 type TileHandlers = {
   onPick: (card: CardResult, tile: HTMLElement) => void;
   onMenu: (card: CardResult, tile: HTMLElement, x: number, y: number) => void;
-  // Its picture wouldn't load, even through the proxy
   onBroken: (card: CardResult) => void;
 };
 
@@ -49,7 +47,7 @@ export default function SearchResults({
   onBroken,
   onDrop,
 }: TileHandlers & {
-  // The search's results: a new array for each search, which starts again at one page
+  // A new array for each search, which starts again at one page
   results: CardResult[];
   // Those with a picture to show
   shown: CardResult[];
@@ -126,7 +124,6 @@ export default function SearchResults({
   );
 }
 
-// Dragging a result with a mouse or pen: a ghost follows the pointer, and Escape cancels
 function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: number) => void) {
   type Spot = { card: CardResult; x: number; y: number };
   const press = React.useRef<(Spot & { dragging: boolean }) | null>(null);
@@ -211,7 +208,7 @@ const ResultTile = React.memo(function ResultTile({
   onBroken,
   onDragStart,
 }: AllTileHandlers & { card: CardResult; size: ResultSize }) {
-  // Large thumbnails load the board's image, which stays sharp at that size
+  // The board's image stays sharp at that size
   const src = size === 'large' ? card.image : card.thumb;
   const cancelHold = React.useRef<(() => void) | null>(null);
   // Set when a long press opened the menu, until the tap it ends with (and Android's own
@@ -238,8 +235,8 @@ const ResultTile = React.memo(function ResultTile({
         }
         if (e.button !== 0) return;
         e.preventDefault();
-        // The board draws the full-size image: started now, it's usually there when the card
-        // lands. Not on touch, where a press is often the start of a scroll.
+        // The board draws the full-size image: started now, it's usually there when the
+        // card lands. Not on touch, where a press is often the start of a scroll.
         loadImage(card.image).catch(() => {});
         onDragStart(card, e.clientX, e.clientY);
       }}
@@ -252,7 +249,7 @@ const ResultTile = React.memo(function ResultTile({
         if (held.current) return;
         const tile = e.currentTarget;
         const box = tile.getBoundingClientRect();
-        // The menu key reports no pointer: it opens at the result
+        // The menu key reports no pointer
         onMenu(
           card,
           tile,

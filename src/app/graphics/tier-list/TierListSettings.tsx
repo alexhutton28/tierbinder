@@ -18,11 +18,6 @@ import {
   type TierList,
 } from './model';
 
-// The tier list's part of the Customize tab: the Tiers section (tier colors and names,
-// removing and adding tiers), and in the Style section its label width, background,
-// dividers and tier card borders. Double-clicking a tier label focuses its name
-// (`tier:<index>`).
-
 const plural = (count: number) => `${count} ${count === 1 ? 'Card' : 'Cards'}`;
 
 export default function TierListSettings({
@@ -35,8 +30,7 @@ export default function TierListSettings({
   const tierNameRefs = React.useRef<(HTMLTextAreaElement | null)[]>([]);
   const removeRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const addRef = React.useRef<HTMLButtonElement>(null);
-  // Where focus goes once the tiers change: a new tier's name, or from a removed tier's
-  // button to the one that took its place
+  // Where focus goes once the tiers change
   const focusNext = React.useRef<{ added: true } | { removed: number } | null>(null);
 
   React.useEffect(() => {
@@ -50,8 +44,7 @@ export default function TierListSettings({
     focusNext.current = null;
     if (!next) return;
     if ('added' in next) {
-      // Its name, selected, ready to type over (not on touch screens, where it would
-      // bring up the keyboard)
+      // Not on touch screens, where it would bring up the keyboard
       const name = tierNameRefs.current[count - 1];
       if (matchMedia('(pointer: coarse)').matches) return;
       name?.focus();
@@ -63,7 +56,6 @@ export default function TierListSettings({
     else removeRefs.current[Math.min(next.removed, count - 1)]?.focus();
   }, [count]);
 
-  // Its cards go to the card tray, as many as fit; the toast says so, and offers Undo
   const remove = (index: number) => {
     const removed = removeTier(list, index);
     if (!removed) return;
@@ -89,7 +81,6 @@ export default function TierListSettings({
     }));
 
   return (
-    // Sections as the editor lays them out: a heading over its controls
     <>
       <div className="flex flex-col gap-3">
         <h3 className="tierbinder-heading">Tiers</h3>
@@ -105,9 +96,7 @@ export default function TierListSettings({
                 onChange={(color) => updateTier(i, { color })}
               />
             </div>
-            {/* Shift+Enter starts a new line, the field growing a line at a time; Enter
-                alone does nothing. Lines don't wrap in it, so it shows them as the label
-                breaks them. */}
+            {/* Lines don't wrap in it, so it shows them as the label breaks them */}
             <textarea
               ref={(el) => {
                 tierNameRefs.current[i] = el;
@@ -133,7 +122,6 @@ export default function TierListSettings({
               variant="quiet"
               className={styles.remove}
               disabled={count <= MIN_TIERS}
-              // A tier with no name is "Tier 2", as its color is in the picker
               aria-label={`Remove tier ${i + 1}${tier.name.trim() ? `: ${tier.name.replace(/\s+/g, ' ').trim()}` : ''}`}
               title={count <= MIN_TIERS ? 'A tier list needs at least one tier' : 'Remove tier'}
               // A double click's second click would land on the tier that took its place
@@ -164,21 +152,15 @@ export default function TierListSettings({
   );
 }
 
-// How wide the tiers' labels are, by name: narrower gives a narrow board's cards more room
-// (also set by dragging the labels' edge on the board)
 const LABEL_WIDTH_OPTIONS = LABEL_WIDTHS.map((value, i) => ({
   value,
   short: LABEL_WIDTH_NAMES[i],
-  // The tooltip and what screen readers hear: what it is, and what it means
   label: `${LABEL_WIDTH_NAMES[i]}: ${value} pixels wide`,
 }));
 
-// How it looks, in the editor's Style section: its colors, its label width (the least
-// asked for, so after them) and tier card borders
 export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps<TierList>) {
   return (
     <>
-      {/* Its two colors side by side, as a pair (stacking in a narrow sidebar) */}
       <div className="tierbinder-pair">
         <ColorField
           name="Background"
@@ -186,7 +168,6 @@ export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps
           value={list.background}
           onChange={(background) => onChange((l) => ({ ...l, background }))}
         />
-        {/* The lines between tiers, and split cards' divider and edge */}
         <ColorField
           name="Tier Dividers"
           label="Tier dividers color"

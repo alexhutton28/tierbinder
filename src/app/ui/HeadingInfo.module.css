@@ -1,8 +1,6 @@
-/* Feather's info icon, as tall as the heading's font, centered on its capitals (the
-   heading is trimmed to them at the top, so the row lines up at the top and the icon
-   moves up by half what it's taller than them), in the labels' color, lighting up when
-   hovered, focused or open. It sits beside the heading, not in it, so it takes the
-   heading's size itself */
+/* The heading is trimmed to its capitals at the top, so the icon moves up by half what it's
+   taller than them. It sits beside the heading, not in it, so it takes the heading's size
+   itself. */
 .info {
   position: relative;
   font-size: var(--text-field);
@@ -26,7 +24,6 @@
   mask: url('/info.svg') center / contain no-repeat;
 }
 
-/* A touch target around the small icon on touch screens, without moving anything */
 @media (pointer: coarse) {
   .info::before {
     position: absolute;
@@ -35,9 +32,8 @@
   }
 }
 
-/* The explanation: a tooltip's look (.tierbinder-tooltip), but it takes presses, so its
-   text can be selected. Opening focuses it only so screen readers read it and Escape
-   reaches it; it isn't a control, so it takes no ring */
+/* Takes presses, unlike a tooltip, so its text can be selected. It isn't a control, so it
+   takes no ring when it's focused for screen readers. */
 .popup {
   pointer-events: auto;
 

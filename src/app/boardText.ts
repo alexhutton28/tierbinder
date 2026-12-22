@@ -1,8 +1,7 @@
 import { cardLabel, type CardItem } from './cards';
 import { typeOf, type Graphic } from './graphics';
 
-// Every place cards are in, in order, each with its cards: the graphic's own (each tier,
-// the canvas), then the card tray while it shows. For screen readers and the arrow keys.
+// In the order screen readers and the arrow keys go through them
 export function placesOf(graphic: Graphic) {
   const places: { name: string; items: CardItem[]; note?: string }[] = [
     ...typeOf(graphic.kind).describe(graphic),
@@ -11,8 +10,6 @@ export function placesOf(graphic: Graphic) {
   return places.map((p) => ({ ...p, name: p.name.replaceAll('\n', ' ') }));
 }
 
-// The board for screen readers, a line for each place: its name, then its cards in order,
-// or that it's empty
 export function describeBoard(graphic: Graphic) {
   return placesOf(graphic).map(({ name, items, note }) => {
     const cards = items.length
@@ -24,8 +21,7 @@ export function describeBoard(graphic: Graphic) {
   });
 }
 
-// A card as screen readers hear it once the arrow keys pick or move it: "Charizard ex
-// (OBF 125), S, 2 of 3"
+// "Charizard ex (OBF 125), S, 2 of 3"
 export function cardNews(graphic: Graphic, id: string) {
   for (const { name, items } of placesOf(graphic)) {
     const at = items.findIndex((i) => i.id === id);

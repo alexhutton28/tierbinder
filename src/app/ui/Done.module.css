@@ -3,8 +3,7 @@
   display: inline-grid;
 }
 
-/* The two crossfade over --duration-hover, in place. The hidden one turns invisible once
-   it has faded out, so screen readers skip it */
+/* The hidden one turns invisible once it has faded out, so screen readers skip it */
 .layer {
   display: inline-flex;
   grid-area: 1 / 1;
@@ -26,7 +25,6 @@
     visibility 0s;
 }
 
-/* Feather's check, an icon's size, drawing itself in from its short end */
 .check {
   flex: none;
   width: var(--tb-icon);
@@ -45,7 +43,6 @@
   }
 }
 
-/* An instant swap and a drawn check under reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .layer,
   .layer[data-shown] {

@@ -1,25 +1,20 @@
 import { IMAGE_HOSTS } from '../../imageHosts';
 import RETIRED from '../retired-images.json';
 
-// Serves card images from our own origin: the backup when loading one straight from its
-// host fails (loadImage in cards.ts), since an image from our origin never blocks canvas
-// export. Only the card image hosts (imageHosts.ts) are allowed, so this can't be used as
-// an open proxy.
+// An image from our own origin never blocks canvas export. Only the card image hosts
+// (imageHosts.ts) are allowed, so this can't be used as an open proxy.
 
-// Only raster images: an SVG served from our own origin could run script if opened
-// directly, and nothing TierBinder loads is one (the hosts send WebP, PNG, JPEG and AVIF)
+// Raster only: an SVG served from our own origin could run script if opened directly
 const ALLOWED_TYPES = new Set(['image/webp', 'image/png', 'image/jpeg', 'image/avif', 'image/gif']);
 
 const MAX_BYTES = 5_000_000;
 
-// Gives up on a host that doesn't answer, rather than holding the function open until
-// Vercel's own limit
+// Rather than holding the function open until Vercel's own limit
 const TIMEOUT_MS = 10_000;
 
 // CardCorpus's picture id for each full-size image pokemon-tcg-data filled in before
 // December 2026, by address. Boards and links saved then still name those addresses, and
-// their hosts may go (docs/notes/tcgdex.md), so the same card's picture on CardCorpus is
-// served instead. The browser asks here first for those hosts (`isProxyOnly`).
+// their hosts may go (docs/notes/tcgdex.md).
 const retired = new Map(Object.entries(RETIRED));
 
 export async function GET(req: Request) {
@@ -44,7 +39,7 @@ export async function GET(req: Request) {
       void res.body?.cancel();
       return Response.json({ error: 'Image Not Found' }, { status: 404 });
     }
-    // Refused before downloading when the host says how big it is, else after
+    // Not every host says how big it is, so it's checked again after downloading
     if (Number(res.headers.get('Content-Length')) > MAX_BYTES) {
       void res.body?.cancel();
       return Response.json({ error: 'Image Too Large' }, { status: 413 });
@@ -56,9 +51,7 @@ export async function GET(req: Request) {
     return new Response(body, {
       headers: {
         'Content-Type': type,
-        // Browsers keep to that type rather than guessing another from the bytes
         'X-Content-Type-Options': 'nosniff',
-        // Card images never change
         'Cache-Control': 'public, max-age=31536000, immutable',
       },
     });

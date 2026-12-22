@@ -1,12 +1,10 @@
 import type { CardResult } from './cards';
 
-// Card pools shown in Add Cards before a search: each previews its first POOL_PREVIEW_CARDS
-// cards in a row, or card-shaped placeholders while it has none. Clicking one adds all its
-// cards to the card tray, flying in from the preview (addPool); a pool with a `filter` (a
-// set code) instead lists that set in the search, its cards being the preview alone.
+// `cards` shows its first POOL_PREVIEW_CARDS. A pool with a `filter` (a set code) lists
+// that set in the search, its cards being the preview alone.
 export type Pool = { name: string; cards: CardResult[]; filter?: string };
 
-// A pool's card, from its TCGdex image path (series/set id/number as TCGdex pads it)
+// TCGdex's own path: series/set id/number, as TCGdex pads it
 const poolCard = (set: string, number: string, name: string, path: string): CardResult => ({
   set,
   number,
@@ -15,8 +13,8 @@ const poolCard = (set: string, number: string, name: string, path: string): Card
   thumb: `https://assets.tcgdex.net/en/${path}/low.webp`,
 });
 
-// One TCGdex has no image for, from CardCorpus (as extra-images.json has it), by picture id.
-// Switch it to poolCard once TCGdex has the image.
+// One TCGdex has no image for, by CardCorpus picture id. Switch it to poolCard once TCGdex
+// has the image.
 const corpusCard = (set: string, number: string, name: string, id: string): CardResult => ({
   set,
   number,
@@ -47,7 +45,6 @@ export const FEATURED_POOLS: Pool[] = [
     ],
   },
   {
-    // Lists the whole set in the search instead of adding cards
     name: 'Delta Reign',
     filter: 'DLR',
     cards: [

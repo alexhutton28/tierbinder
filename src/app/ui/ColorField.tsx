@@ -8,17 +8,7 @@ import Dropdown from './Dropdown';
 import Segmented from './Segmented';
 import { SWATCHES, SWATCH_COLUMNS, SWATCH_ROWS } from './swatches';
 
-// A color as a swatch that opens our own picker in a popup like a dropdown's, floating over
-// the board: a switch between two views, Swatches (a grid of recommended colors, ui/swatches.ts)
-// and Custom (react-colorful's saturation and brightness square over a hue bar, restyled in
-// ColorField.module.css, its handles kept inside them), the last one used remembered on the
-// device; then its hex field. With a `name`, it's a
-// setting (.tierbinder-prop): the name over a box like a dropdown's holding the swatch and
-// its hex code, which opens it (the Customize tab's colors); without, the swatch alone (a
-// tier's, beside its name field; the pen's).
-// Typing applies as soon as the text is a full hex color (#rgb or #rrggbb, # optional);
-// dragging in the picker applies as it goes, once per frame. Escape, a press outside or
-// focus leaving it (Tab past the last field) closes it.
+// #rgb or #rrggbb, # optional
 
 const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -35,8 +25,6 @@ const VIEWS = [
   { value: 'custom', label: 'Spectrum', icon: '/droplet.svg' },
 ] as const satisfies readonly { value: View; label: string; icon: string }[];
 
-// How the color is typed: a hex code, or its red, green and blue, or its hue, saturation
-// and lightness
 type Format = 'hex' | 'rgb' | 'hsl';
 const FORMATS = [
   { value: 'hex', label: 'Hex' },
@@ -44,8 +32,7 @@ const FORMATS = [
   { value: 'hsl', label: 'HSL' },
 ] as const satisfies readonly { value: Format; label: string }[];
 
-// A choice shared by every color field on the page (switching in one switches the others)
-// and saved on the device: the view, and the format
+// Shared by every color field on the page, and saved on the device
 function sharedChoice<T extends string>(key: string, choices: readonly T[], fallback: T) {
   let value: T | null = null;
   const listeners = new Set<() => void>();
@@ -81,8 +68,7 @@ const formatChoice = sharedChoice<Format>('tierbinder-color-format', ['hex', 'rg
 const useChoice = <T extends string>(choice: ReturnType<typeof sharedChoice<T>>) =>
   React.useSyncExternalStore(choice.subscribe, choice.get, () => choice.fallback);
 
-// Converting between a #rrggbb color and its channels: red, green and blue (0-255), or hue
-// (0-360), saturation and lightness (0-100), rounded to whole numbers
+// RGB is 0-255; hue 0-360, saturation and lightness 0-100, rounded to whole numbers
 function toRgb(hex: string) {
   return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 }
@@ -112,7 +98,6 @@ function fromHsl([h, sat, l]: number[]) {
   const f = (n: number) => l1 - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
   return fromRgb([f(0), f(8), f(4)].map((c) => c * 255));
 }
-// Each format's channels: their names (for screen readers and tooltips) and ranges
 const CHANNELS = {
   rgb: {
     names: ['Red', 'Green', 'Blue'],
@@ -145,17 +130,14 @@ export default function ColorField({
   const swatchRef = React.useRef<HTMLSpanElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
   const popup = usePopup(boxRef);
-  // Placed from the swatch, not a named one's box (which can be as wide as the sidebar,
-  // stretching the popup), so every picker opens the same size from its swatch
+  // Not a named one's box, which can be as wide as the sidebar, stretching the popup
   useAnchored(popup.shown, name ? swatchRef : buttonRef, popupRef);
   const current = normalize(value);
   const view = useChoice(viewChoice);
   const format = useChoice(formatChoice);
 
-  // Switching views grows or shrinks the picker: both views stay mounted, stacked, the
-  // box easing from one's height to the other's (over --duration-move, on --ease-slide) as
-  // the new one grows in from its top and the old one shrinks away (.view, data-active);
-  // at once under reduced motion. The box keeps the shown view's height, measured here.
+  // Both views stay mounted, stacked, the box easing from one's height to the other's,
+  // measured here
   const viewsRef = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const box = viewsRef.current;
@@ -165,7 +147,7 @@ export default function ColorField({
       box.style.height = `${shown.offsetHeight}px`;
     };
     fit();
-    // (and again if the shown view's own height changes while it's open)
+    // The shown view's own height can change while it's open
     const observer = new ResizeObserver(fit);
     observer.observe(shown);
     return () => observer.disconnect();
@@ -197,9 +179,8 @@ export default function ColorField({
     });
   };
 
-  // Opening focuses the view's own control: the swatch in use (or the first), or the square,
-  // whose arrow keys move the color; except on touch screens, where the popup itself takes
-  // focus (as the Sets popup does), so screen readers move into it and Escape closes it
+  // On touch screens the popup itself takes focus, so screen readers move into it and
+  // Escape closes it
   React.useEffect(() => {
     if (!popup.open) return;
     const start = popupRef.current?.querySelector<HTMLElement>(
@@ -214,7 +195,6 @@ export default function ColorField({
     <span
       ref={boxRef}
       className={name ? 'tierbinder-prop' : 'inline-flex'}
-      // Closes once focus moves on past it, as a dropdown does
       onBlur={(e) => {
         if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)))
           popup.setOpen(false);
@@ -230,7 +210,6 @@ export default function ColorField({
         type="button"
         className={name ? styles.field : styles.swatch}
         style={name ? undefined : { background: value }}
-        // A named one is read by its name, then its code; a lone swatch needs one
         aria-label={name ? undefined : label}
         aria-labelledby={name ? `${id}-name ${id}-button` : undefined}
         id={`${id}-button`}
@@ -266,7 +245,7 @@ export default function ColorField({
             // The page's Delete and Backspace (removing the selected card) don't reach the
             // board from here: the picker's handles aren't text fields
             if (e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
-            // Kept from the page's own Escape handling, which would also deselect the card
+            // The page's own Escape would also deselect the card
             if (e.key === 'Escape') {
               e.preventDefault();
               e.stopPropagation();
@@ -276,7 +255,6 @@ export default function ColorField({
           }}
           className={`tierbinder-menu dropdown tierbinder-popup tierbinder-anchored ${styles.popup} ${popup.closing ? 'closing pointer-events-none' : ''}`}
         >
-          {/* The switch between the views, as icons, at the left */}
           <div className="flex">
             <Segmented
               compact
@@ -288,7 +266,7 @@ export default function ColorField({
             />
           </div>
           <div ref={viewsRef} className={styles.views}>
-            {/* The view not in use is kept, unseen and out of reach (inert), to shrink away */}
+            {/* Kept, inert, to shrink away */}
             <div
               className={styles.view}
               data-active={view === 'swatches' || undefined}
@@ -311,8 +289,6 @@ export default function ColorField({
               />
             </div>
           </div>
-          {/* The color typed in, one field: its format (Hex, RGB, HSL) a menu at its left
-          edge, then the hex code or the three channels */}
           <div className={styles.colorField}>
             <Dropdown
               label="Color format"
@@ -335,10 +311,8 @@ export default function ColorField({
   );
 }
 
-// The Swatches view: a grid of recommended colors, a column per hue, palest at the top. A
-// radio group, as the WAI-ARIA pattern has it: one Tab stop (the color in use, else the
-// first), the arrows (as laid out), Home and End moving and picking, as do a click, Enter
-// and Space; picking keeps the popup open. The color in use is ringed.
+// A radio group, as the WAI-ARIA pattern has it: one Tab stop, the arrows, Home and End
+// moving and picking
 function Swatches({
   current,
   label,
@@ -403,7 +377,6 @@ function Swatches({
           style={
             {
               background: s.color,
-              // Its place: a column per hue, palest at the top
               '--column': s.column + 1,
               '--row': s.row + 1,
             } as React.CSSProperties
@@ -419,11 +392,8 @@ function Swatches({
   );
 }
 
-// The color's channels, three number fields side by side in the color field (red, green
-// and blue; or hue, saturation and lightness, as the format says; each its tooltip):
-// typing applies once all three are whole numbers in range; leaving one shows
-// the color in use. A color it sent itself doesn't reset the fields, so HSL's rounding
-// doesn't change the other two while one is typed.
+// A color it sent itself doesn't reset the fields, so HSL's rounding doesn't change the
+// other two while one is typed
 function ChannelInputs({
   format,
   value,
@@ -475,8 +445,6 @@ function ChannelInputs({
   );
 }
 
-// The picker's hex text field: typing applies once it's a full hex color; leaving it shows
-// the color in use
 function HexInput({ value, onChange }: { value: string; onChange: (color: string) => void }) {
   const [draft, setDraft] = React.useState(value);
   const [shown, setShown] = React.useState(value);

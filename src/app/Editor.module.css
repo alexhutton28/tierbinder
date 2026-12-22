@@ -10,18 +10,14 @@
   padding-inline: var(--spacing-4);
   background: var(--tb-top);
 
-  /* Beside the board, it's the head of the sidebar, in the sidebar's color, and the
-     sidebar's edge line runs up past it */
   @variant beside {
     background: var(--tb-bar);
     border-right: var(--tb-line-width) solid var(--tb-line);
   }
 }
 
-/* Under b8 with the sidebar folded, the board takes the whole page but the sidebar's bar
-   at its foot (.sideFolded): the top bar goes, and the workspace fills the rest, the board
-   centered in it, taking the status bar's inset where the top bar was (set in Editor.tsx,
-   which slides all of it: the top bar's margin, the sidebar's height and that inset) */
+/* Editor.tsx slides all of it: the top bar's margin, the sidebar's height and the status
+   bar's inset, which the workspace takes where the top bar was */
 .topFolded {
   display: none;
 }
@@ -36,9 +32,6 @@
   flex: none;
 }
 
-/* The board stays centered: across the page under b8, where a tall shape is narrower than
-   it (its height is capped so the sidebar keeps room), and in the workspace beside the
-   sidebar. Editor.tsx sizes it to fill the workspace. */
 .canvas {
   align-items: center;
 
@@ -47,9 +40,9 @@
   }
 }
 
-/* The header and the sidebar, as one column left of the board, at the width the user
-   dragged it to (ui/SidebarHandle.tsx) or the default. On narrow screens it dissolves, so
-   the header and the sidebar are laid out in the page on their own (see .side). */
+/* On narrow screens the column dissolves, so the header and the sidebar are laid out in the
+   page on their own (see .side). The width is the one dragged to (ui/SidebarHandle.tsx) or
+   the default. */
 .sideColumn {
   display: contents;
 
@@ -72,10 +65,8 @@
   }
 }
 
-/* Hidden with Ctrl+\ or Cmd+\ (Editor.tsx), from b8 up only: it slides off the window's
-   left edge (ease-slide: the spring without its overshoot, which would open a gap at the
-   window's edge) as the workspace grows into its place, and once it's gone it's
-   hidden, so nothing in it can be focused. Reduced motion: it goes at once. */
+/* ease-slide is the spring without its overshoot, which would open a gap at the window's
+   edge. Once it's gone it's hidden, so nothing in it can be focused. */
 .sideColumnHidden {
   @variant beside {
     margin-inline-start: calc(-1 * var(--side-width));
@@ -98,11 +89,8 @@
   }
 }
 
-/* While the sidebar is hidden: Bindey's binder where the top bar's logo was (the same
-   box: as tall as the top bar, 16px in), under the top bar as
-   it slides away with the whole logo. It fades in once the slide is over
-   (data-settled, Editor.tsx), and not at all when it would touch the board (data-size);
-   leaving, it fades out as the top bar comes back. */
+/* The same box as the top bar's logo, under the top bar as it slides away. Editor.tsx sets
+   data-settled once the slide is over, and data-size unless it would touch the board. */
 .floatingBrand {
   position: fixed;
   top: 0;
@@ -132,17 +120,13 @@
   opacity: 0;
 }
 
-/* A toast: every message (the card tray is full, bulk import, copying), at the
-   top of the window, centered, above everything; an import's results take a line each. It drops in on the spring over duration-drop and folds away
-   (fades up) over duration-fold, like the popups; reduced motion: it fades. */
 .toast {
   position: fixed;
   top: calc(var(--spacing-4) + env(safe-area-inset-top));
   left: 50%;
   z-index: 40;
 
-  /* Its words' width, not the half window left of `left: 50%`, up to the window less 16px
-     each side */
+  /* Its words' width, not the half window left of `left: 50%` */
   width: max-content;
   max-width: calc(100vw - 2 * var(--spacing-4));
   padding: var(--spacing-3) var(--spacing-4);
@@ -181,8 +165,7 @@
     transform var(--duration-fold) var(--ease-fold);
 }
 
-/* In the primary color, so it reads as the toast's one action, brightening on hover (over
-   Button's own text hover, hence the toast's class too) */
+/* With the toast's class too, to win over Button's own text hover */
 .toast .toastUndo {
   flex: none;
   color: var(--tb-primary);
@@ -204,38 +187,30 @@
     }
   }
 
-  /* Closes as popups do under reduced motion: a quicker fade */
   .toastClosing {
     transform: none;
     transition-duration: var(--duration-fold-fade);
   }
 }
 
-/* A search result's menu (right-click): at the pointer (or above it at the window's foot),
-   over the sidebar and the board, under a viewed card (which View opens as it folds away)
-   and toasts. */
+/* Over the sidebar and the board, under a viewed card and toasts */
 .resultMenu {
   position: fixed;
   z-index: 25;
   overflow: visible;
 }
 
-/* A menu row that opens a flyout (the search result menu's "Add to", the card menu's Clear
-   Card Tray): it holds a chevron and opens the flyout to its right (or its left near the
-   window's edge, data-side, stretching and folding from that side), lined up with the row
-   (the list's 4px inset above it), whose rows have the dropdown lists' 8px ends */
+/* A menu row that opens a flyout, to its right or its left (data-side), lined up with the
+   row by the list's 4px inset */
 .flyoutAnchor {
   position: relative;
 }
 
-/* The card menu: Clear Card Tray's flyout (a tray card's, or the tray's own menu) reaches
-   past its edge, as the search result menu's does */
+/* Clear Card Tray's flyout reaches past its edge */
 .cardMenu {
   overflow: visible;
 }
 
-/* On touch screens, rows are touch targets (44px tall), as the Sets popup's are: the
-   search result menu's, and the card menu's (a tray card's is how touch clears the tray) */
 @media (pointer: coarse) {
   .resultMenu [role='menuitem'],
   .cardMenu [role='menuitem'] {
@@ -243,7 +218,6 @@
   }
 }
 
-/* Its chevron 4px after the words, as Bulk Import's is */
 .flyoutItem {
   display: flex;
   gap: var(--spacing-2);
@@ -267,7 +241,6 @@
   }
 }
 
-/* Feather's chevron-right at the icon size, as the dropdowns' chevron, colored by the text */
 .menuChevron {
   flex: none;
   width: var(--tb-icon);
@@ -276,20 +249,17 @@
   mask: url('/chevron-right.svg') center / contain no-repeat;
 }
 
-/* With the sidebar hidden, the workspace's left padding clears the show button (its 8px
-   from the edge, the icon, and 8px more) */
+/* Clears the show button: its 8px from the edge, the icon, and 8px more */
 .canvasCollapsed {
   padding-left: calc(2 * var(--spacing-3) + var(--tb-icon));
 }
 
-/* The sidebar's foot: the credits (under Save & Share only) */
 .foot {
   display: flex;
   align-items: center;
 
-  /* Under b8 (and on touch screens beside the board, .side[data-one-scroll]), where the
-     whole sidebar scrolls, the credits' 44px touch target would hang past the sidebar's
-     foot and let it scroll by the overhang: cut to the foot there */
+  /* Where the whole sidebar scrolls, the credits' 44px touch target would hang past the
+     sidebar's foot and let it scroll by the overhang */
   overflow-y: clip;
 
   @variant beside {
@@ -302,7 +272,6 @@
   }
 }
 
-/* Feather's sidebar icon, quiet (muted) until hovered */
 .sidebarToggle {
   display: grid;
   flex: none;
@@ -317,8 +286,7 @@
   }
 }
 
-/* A touch target around the small icon on touch screens (tablets, from b8 up), as the
-   credits' info button has */
+/* 44px, for touch screens from b8 up (tablets) */
 @media (pointer: coarse) {
   .sidebarToggle::before {
     position: absolute;
@@ -327,7 +295,6 @@
   }
 }
 
-/* A Feather icon before a Save & Share button's words, drawn in the text color */
 .buttonIcon {
   flex: none;
   width: var(--tb-icon);
@@ -344,8 +311,6 @@
   --icon: url('/download.svg');
 }
 
-/* The shared-board dialog: a popup in the middle of the window over the dimmed page,
-   --tb-dialog-width wide (narrower on a phone, 16px from its edges), 16px inside it */
 .sharedDialog {
   width: min(var(--tb-dialog-width), 100% - 2 * var(--spacing-4));
   max-width: none;
@@ -355,8 +320,7 @@
   color: var(--tb-text);
 }
 
-/* It and the dimming fade in, as View's do; answering closes it at once (the board it
-   opens is the answer to see) */
+/* The dialog and the dimming fade in only: the board it opens is the answer to see */
 .sharedDialog[open],
 .sharedDialog[open]::backdrop {
   animation: view-fade var(--duration-fade) ease-out;
@@ -380,13 +344,11 @@
   mask: url('/sidebar.svg') center / contain no-repeat;
 }
 
-/* While the sidebar is hidden: at the window's bottom left, 8px in and on the line the
-   sidebar's foot had, fading in once the sidebar has slid away */
 .showSidebar {
   position: fixed;
 
-  /* Centered on the foot's line: its padding, less half the icon's overhang past the
-     line's capital height (at the credits' caption size) */
+  /* Centered on the credits' line: its padding, less half the icon's overhang past the
+     line's capital height */
   bottom: calc(var(--spacing-4) + (1cap - var(--tb-icon)) / 2);
   font-size: var(--text-caption);
   left: calc(var(--spacing-3) + env(safe-area-inset-left));
@@ -395,9 +357,8 @@
   animation: view-fade var(--duration-fade) ease-out var(--duration-move) both;
 }
 
-/* From the keyboard (Ctrl+\, or Enter on its buttons: data-input on <html>,
-   ui/modality.ts) it goes and comes back at once, as under reduced motion: a shortcut
-   that animates feels slow */
+/* From the keyboard (data-input on <html>, ui/modality.ts) it goes and comes back at once:
+   a shortcut that animates feels slow */
 :root[data-input='key'] {
   & .sideColumn,
   & .sideColumnHidden {
@@ -409,14 +370,13 @@
   }
 }
 
-/* Below the board on narrow screens (the column's header stays first); beside it, under
-   the header. The edge line is the sidebar's, so the header runs over it, as wide as the
-   sidebar with its line. */
+/* The edge line is the sidebar's, so the header runs over it, as wide as the sidebar with
+   its line */
 
-/* Under b8 it's sticky at the page's foot, which changes nothing on screen (the page doesn't
-   scroll) but has iOS Safari (26 up, which ignores theme-color) tint its bottom toolbar in
-   the sidebar's color: it takes it from a fixed or sticky element at the window's edge.
-   The strip under the status bar is .tierbinder-status's (globals.css) */
+/* Sticky at the page's foot changes nothing on screen (the page doesn't scroll) but has iOS
+   Safari (26 up, which ignores theme-color) tint its bottom toolbar in the sidebar's color:
+   it takes it from a fixed or sticky element at the window's edge. The strip under the
+   status bar is .tierbinder-status's (globals.css). */
 .side {
   position: sticky;
   bottom: 0;
@@ -424,11 +384,8 @@
   border-top: var(--tb-line-width) solid var(--tb-line);
   background: var(--tb-bar);
 
-  /* Under b8 it scrolls as one, its nav with it, so the nav moves out of the way as the
-     finger does (the tab panels grow to their content there; beside the board each
-     scrolls on its own under the nav). Only up and down: touch targets that reach past
-     an edge (the thumbnail slider's end icons) would otherwise let it slide sideways. It
-     doesn't stretch past its ends either, as the page doesn't (globals.css) */
+  /* Only up and down: touch targets that reach past an edge (the thumbnail slider's end
+     icons) would otherwise let it slide sideways */
   overflow: hidden auto;
   overscroll-behavior: none;
 
@@ -440,8 +397,6 @@
   }
 }
 
-/* The search field, with a search icon inside it that lights up with the field's focus
-   edge (globals.css) */
 .search {
   position: relative;
   display: flex;
@@ -464,24 +419,19 @@
   padding-block: var(--spacing-3);
   padding-left: calc(var(--spacing-3) + var(--icon-ink) + var(--spacing-3) - var(--tb-line-width));
 
-  /* 8px before the clear button's ink on the right */
+  /* 8px before the clear button's ink */
   padding-right: calc(
     var(--spacing-3) + var(--clear-ink) + var(--spacing-3) - var(--tb-line-width)
   );
 }
 
-/* The search field is taller than other controls: its padding sets its height (8px above
-   and below the text), and the Search button stretches to match */
+/* The search field is taller than other controls, and the button stretches to match */
 .searchRow > button {
   height: auto;
 }
 
-/* The pinned search's Add to swatch button (phones): it takes no room until the row holding
-   the Add to picker has gone under the pinned search, then grows to its width beside
-   Search, fading in, on ease-slide over duration-move, and shrinks back the same way as
-   that row comes back out; while
-   closed its gap in the row is given back. Clipped to its growing box (out past it by a
-   focus ring's reach, so the ring shows) rather than by overflow, which would cut it off */
+/* While closed its gap in the row is given back. Clipped to its growing box out past it by
+   a focus ring's reach, rather than by overflow, which would cut the ring off. */
 .pinnedTarget {
   display: grid;
   grid-template-columns: 0fr;
@@ -509,35 +459,31 @@
     transition: none;
   }
 
-  /* (its hairline with it) */
   .searchRow {
     transition: none;
   }
 }
 
-/* Where the whole sidebar scrolls (under b8, and on touch screens beside the board), the
-   search sticks to its top during a search (data-pinned: results, placeholders or none
-   found showing) as the rest goes under it, the nav included, on the sidebar's color with 8px above and below (given back as negative
-   margin, so the layout keeps its spacing), and a hairline once the row under it (Sets,
-   Add to) is wholly under it too (data-stuck). It sticks a line's width above the sidebar's
-   top (and is that much taller), so no sliver of what scrolls under it shows at a
-   fractional pixel */
+/* Where the whole sidebar scrolls, the search sticks to its top during a search
+   (data-pinned), with a hairline once the row under it is wholly under it too (data-stuck).
+   It sticks a line's width above the sidebar's top (and is that much taller), so no sliver
+   of what scrolls under it shows at a fractional pixel. */
 .searchRow {
   --overlap: var(--tb-line-width);
 
   top: calc(-1 * var(--overlap));
   margin-block: calc(-1 * (var(--spacing-3) + var(--overlap))) calc(-1 * var(--spacing-3));
 
-  /* (8px below, its hairline included, so it ends where the row under it starts) */
+  /* 8px below, its hairline included, so it ends where the row under it starts */
   padding-block: calc(var(--spacing-3) + var(--overlap))
     calc(var(--spacing-3) - var(--tb-line-width));
   border-bottom: var(--tb-line-width) solid transparent;
   background: var(--tb-bar);
 
-  /* (on the swatch button's slide, so the line comes and goes with it) */
+  /* The swatch button's slide, so the line comes and goes with it */
   transition: border-color var(--duration-move) var(--ease-slide);
 
-  /* Above what scrolls under it only while pinned, so it never covers the row under it */
+  /* Only while pinned, so it never covers the row under it */
   &[data-pinned] {
     position: sticky;
     z-index: 1;
@@ -565,10 +511,7 @@
   background: var(--tb-icon-lit);
 }
 
-/* A card shown large (View): over a dimmed window, as tall as --tb-view-height allows, or
-   narrower to fit the window with a split card's two side by side. It grows from the
-   card on the board (--from, set in Editor.tsx) on the spring, and shrinks back to it
-   as the card menu folds, while the dimming fades. */
+/* --from is the card on the board, set in Editor.tsx */
 .viewer {
   position: fixed;
   inset: 0;
@@ -589,9 +532,7 @@
   -webkit-touch-callout: none;
 }
 
-/* Focused from the keyboard (a Tab stop), and when View or the card menu closes. With a
-   card selected its outline shows where focus is; with none, the board takes the page's
-   focus ring. */
+/* With a card selected its outline shows where focus is */
 .boardBox[data-selected]:focus-visible {
   outline: none;
 }
@@ -607,9 +548,9 @@
   transition: opacity var(--duration-fold) var(--ease-fold);
 }
 
-/* Transitions, so closing it while it's still growing shrinks it back from where it is.
-   It starts at --from, put there by Editor.tsx once it's measured (which @starting-style
-   can't wait for). */
+/* Transitions, so closing it while it's still growing shrinks it back from where it is. It
+   starts at --from, put there by Editor.tsx once it's measured (which @starting-style can't
+   wait for). */
 .viewCards {
   display: flex;
   gap: var(--spacing-4);
@@ -621,7 +562,6 @@
   transition: transform var(--duration-fold) var(--ease-fold);
 }
 
-/* A plain fade in (the show-sidebar button, the floating logo, the shared board dialog) */
 @keyframes view-fade {
   from {
     opacity: 0;
@@ -661,13 +601,8 @@
   }
 }
 
-/* The sidebar's header: 8px around the nav (the panel adds 8px of its own above its first
-   heading, .tierbinder-panel).
-   Beside the board the tab panel scrolls under it, and a hairline below fades in once
-   it's scrolled from its top (data-scrolled), so what scrolls up disappears at the
-   line rather than beside the nav; under b8 it scrolls with the rest of the sidebar. Its
-   scroll-margin-bottom is the folded bar's padding below, as a length Editor.tsx can read
-   before it folds (.sideFolded) */
+/* Editor.tsx sets data-scrolled. scroll-margin-bottom is the folded bar's padding below, as
+   a length Editor.tsx can read before it folds (.sideFolded). */
 .sideHead {
   flex: none;
   padding: var(--spacing-3);
@@ -680,8 +615,8 @@
   }
 }
 
-/* Folded (under b8): only its head, a bar of the logo and the button that opens it,
-   above the home indicator; a press anywhere on it opens it */
+/* Only the sidebar's head: a bar of the logo and the button that opens it, above the home
+   indicator */
 .sideFolded {
   flex: none;
 
@@ -696,7 +631,6 @@
   }
 }
 
-/* The logo fades in once the sidebar is down */
 .foldedBrand {
   animation: folded-brand var(--duration-fade) ease-out;
 }
@@ -713,13 +647,10 @@
   }
 }
 
-/* Under b8, the button folding the sidebar down under a bigger board: Feather's
-   chevron-down (fold it down), turning to point up (open it) on the spring while folded */
 .foldButton {
   flex: none;
 }
 
-/* On touch screens it takes presses as a 44px target around it */
 @media (pointer: coarse) {
   .foldButton {
     position: relative;
@@ -750,8 +681,6 @@
   }
 }
 
-/* Search results: thumbnail tiles, as many per row as fit (the set and number are the
-   tooltip), filling the sidebar's height and scrolling */
 .results {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--result-width), 1fr));
@@ -759,11 +688,9 @@
   gap: var(--spacing-2);
 }
 
-/* The results and the shade over their top. Beside the board (b8 up) they scroll on their
-   own, never shorter than a thumbnail at its narrowest (most of a row, as tiles stretch to
-   fill their columns; Large counts as Medium, so a short sidebar isn't made to scroll for
-   a big one): past that, the panel scrolls instead. Under b8 the whole panel scrolls, so
-   the box has no minimum there */
+/* Never shorter than a thumbnail at its narrowest, past which the panel scrolls instead.
+   Large counts as Medium, so a short sidebar isn't made to scroll for a big one. Under b8
+   the whole panel scrolls, so the box has no minimum there. */
 .resultsBox {
   --result-width: var(--tb-thumb-width);
 
@@ -776,7 +703,6 @@
   }
 }
 
-/* The thumbnail size picked beside the sort button (Medium, the default, above) */
 .resultsBox[data-size='small'] {
   --result-width: var(--tb-thumb-small);
 }
@@ -790,7 +716,6 @@
   min-height: 0;
 }
 
-/* Fades in once the results are scrolled, as if they go under the controls above */
 .resultsShade {
   display: none;
   position: absolute;
@@ -807,16 +732,11 @@
   opacity: 1;
 }
 
-/* Only beside the board, where the results scroll on their own */
 @variant beside {
   .resultsShade {
     display: block;
   }
 }
-
-/* A featured card pool in Add Cards: a button, its name over a row of its cards, on the
-   field color, lighting up under the pointer.
-   Clicking it sends its cards flying to the card tray (Editor.tsx, ui/flights.ts). */
 
 /* A long press on its thumbnails doesn't open iOS's save-image sheet: it's a button, and
    the press is often a scroll's start (Android's menu is prevented in Editor.tsx) */
@@ -840,20 +760,16 @@
     background: var(--tb-control-hover);
   }
 
-  /* Its label brightens with it, so it reads as the button's, not a caption */
   .pool:hover .poolAction {
     color: var(--tb-text);
   }
 }
 
-/* Pressed: brighter, so the press shows before the cards fly (or at once, without motion) */
+/* Brighter, so the press shows before the cards fly */
 .pool:active {
   background: var(--tb-option-hover);
 }
 
-/* The pool's name, then at the row's end what clicking it does, muted: a Feather icon the
-   size of the text (plus, or minus or filter by its data-action) and "Add to Card Tray",
-   "Remove From Card Tray" or "Filter", wrapping under the name in a narrow sidebar */
 .poolName {
   display: flex;
   gap: var(--spacing-2);
@@ -879,8 +795,6 @@
   mask: url('/plus.svg') center / contain no-repeat;
 }
 
-/* The other actions' icons (Editor.tsx's POOL_ACTIONS): taking a pool's cards back out, and
-   a set's pool filtering the search, as the Sets button's icon does */
 .poolIcon[data-action='remove'] {
   mask-image: url('/minus.svg');
 }
@@ -895,8 +809,7 @@
   gap: var(--spacing-2);
 }
 
-/* A card, or a placeholder in its shape (Editor.tsx sets the column count and the ratio
-   from the card size) */
+/* Editor.tsx sets the column count and the ratio from the card size */
 .poolCard {
   width: 100%;
   aspect-ratio: var(--card-ratio);
@@ -910,11 +823,9 @@
   height: var(--tb-thumb-height);
 }
 
-/* Beside the board, where they scroll in their own box, the browser skips drawing results
-   scrolled out of view, keeping a thumbnail's size in their place (and each one's real size
-   once it has been drawn). Not under b8, where the whole panel scrolls: iOS Safari drew the
-   tiles coming in a moment late, so they flashed at the edge being scrolled toward (a page
-   is at most RESULTS_PAGE more tiles) */
+/* Skips drawing results scrolled out of view, keeping a thumbnail's size in their place.
+   Not under b8, where the whole panel scrolls: iOS Safari drew the tiles coming in a moment
+   late, so they flashed at the edge being scrolled toward. */
 .resultTile {
   @variant beside {
     content-visibility: auto;
@@ -923,22 +834,18 @@
   }
 }
 
-/* A long press opens the result's menu (Editor.tsx), not iOS's own image callout */
+/* A long press opens the result's menu, not iOS's own image callout */
 .resultTile,
 .resultTile img {
   -webkit-touch-callout: none;
 }
 
-/* A result fills its column (at least --result-width wide, stretching to share the
-   row), at the card's shape, so the cards sit 4px apart both ways */
 .resultThumb {
   width: 100%;
   aspect-ratio: var(--card-ratio);
 }
 
-/* A result or a featured pool's card still loading, or a placeholder while the search
-   runs: a dark card shape with a lighter band sweeping across it, left to right. A pool's
-   empty spots (spans) don't shimmer, since nothing is coming. */
+/* A pool's empty spots (spans) don't shimmer, since nothing is coming */
 .resultThumb:not([data-loaded]),
 img.poolCard:not([data-loaded]) {
   border-radius: var(--tb-radius);
@@ -971,8 +878,6 @@ img.poolCard:not([data-loaded]) {
   }
 }
 
-/* The sort button's arrow: down for the usual order, turning to point up when it's
-   reversed */
 .sortIcon {
   width: var(--tb-icon);
   height: var(--tb-icon);
@@ -991,7 +896,6 @@ img.poolCard:not([data-loaded]) {
   }
 }
 
-/* Bulk import's chevron, turning down while it's open */
 .disclosureChevron {
   flex: none;
   width: var(--tb-icon);
@@ -1005,9 +909,8 @@ img.poolCard:not([data-loaded]) {
   rotate: 90deg;
 }
 
-/* Bulk Import, and Card Tray's rows, slide open below their button (the row grows from
-   nothing to its height) as the dropdowns open, and fade in. The content is clipped while it moves, with room for
-   focus rings; it starts 8px below the button (pt-3 in Editor.tsx), inside the clip. */
+/* Clipped while it moves, with room for focus rings. The content starts 8px below the
+   button (pt-3 in Editor.tsx), inside the clip. */
 .reveal {
   --ring-room: calc(2 * var(--tb-focus-width));
 
@@ -1039,19 +942,16 @@ img.poolCard:not([data-loaded]) {
     transition: none;
   }
 
-  /* Fades only */
   .reveal {
     transition: opacity var(--duration-fade) ease-out;
   }
 }
 
-/* On touch screens beside the board (a phone turned sideways, a tablet: data-one-scroll),
-   the sidebar scrolls as one, the top bar in it and the main nav with it, as it does under
-   b8, so a short window doesn't lose its height to them. It still fills the column (the
-   resize handle stays outside it, in the column), and the tab panel showing fills what's
-   left, so the credits keep to the foot; the results don't scroll on their own (nor are
-   they skipped while off screen, which iOS drew late), and the credits' touch target
-   doesn't hang past the foot. */
+/* On touch screens beside the board the sidebar scrolls as one, as under b8, so a short
+   window doesn't lose its height to the top bar and nav. The resize handle stays outside
+   it, in the column; the tab panel showing fills what's left, so the credits keep to the
+   foot. The results don't scroll on their own, nor are they skipped while off screen, which
+   iOS drew late. */
 .side[data-one-scroll] {
   overflow: hidden auto;
 

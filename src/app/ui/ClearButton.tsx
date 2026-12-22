@@ -6,16 +6,7 @@ import { useAnchored, usePopup } from './anchored';
 import Button from './Button';
 import styles from './ClearButton.module.css';
 
-// A clear button that asks first, as the card menu's Clear Card Tray does: its words,
-// opening a menu under it whose choices each name a clear ("Clear Card
-// Tray", "Reset Board Styles") and do it; with no choices it's disabled. A second click
-// on the button, Escape, Tab or a press outside closes it. Opening focuses the first
-// choice, and the arrows, Home and End move through them. Once one's done, focus goes
-// back to the button, or to `onEmptied` when nothing's left to clear, unless the choice
-// moved it. It floats like a dropdown's list (useAnchored), so it's never squeezed by a
-// narrow sidebar. As `secondary`, it's a secondary button like Add Tier (Customize's Clear
-// Board, the last thing in the Board section, under Type and Shape), and `label` names it
-// for screen readers when its words alone don't say what it clears.
+// A button opening a menu of clears, so nothing is cleared by one press
 
 export type ClearChoice = { label: string; onSelect: () => void };
 
@@ -27,10 +18,9 @@ export default function ClearButton({
   children,
 }: {
   choices: ClearChoice[];
-  // Where focus goes when a choice leaves nothing to clear (the button is disabled)
+  // The button is disabled then, so focus would be lost
   onEmptied?: () => void;
   secondary?: boolean;
-  // Its name, when its words alone don't say what it clears
   label?: string;
   children: string;
 }) {
@@ -60,7 +50,6 @@ export default function ClearButton({
         className="flex items-center"
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
-          // As a menu button: the arrows open it, focusing its item
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
             setOpen(true);
@@ -77,7 +66,7 @@ export default function ClearButton({
           role="menu"
           aria-label={label ?? children}
           onKeyDown={(e) => {
-            // Kept from the page's own Escape handling, which would also deselect the card
+            // The page's own Escape would also deselect the card
             if (e.key === 'Escape') {
               e.preventDefault();
               e.stopPropagation();
@@ -120,9 +109,8 @@ export default function ClearButton({
                   setOpen(false);
                   choice.onSelect();
                 });
-                // Back to the button (or onEmptied, if it's now disabled), unless the choice
-                // sent focus somewhere else
-                // (the choice itself may be gone, its label changed, leaving focus nowhere)
+                // The choice may have sent focus somewhere else, or be gone, leaving focus
+                // nowhere
                 const at = document.activeElement;
                 if (at && at !== document.body && !menuRef.current?.contains(at)) return;
                 if (buttonRef.current?.disabled) onEmptied?.();

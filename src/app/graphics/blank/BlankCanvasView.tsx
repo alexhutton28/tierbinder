@@ -6,16 +6,12 @@ import { Circle, Layer, Line, Rect } from 'react-konva';
 import { newId } from '../../cards';
 import { PETREL_50, PETREL_950 } from '../../color';
 
-// The eraser's size ring, in design pixels: the dark edge's width, and the light line on it
+// Design pixels
 const ERASER_RING = { edge: 3, line: 1.5 };
 import CardNode from '../../canvas/CardNode';
 import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
 import { selectedLast, type CanvasProps } from '../types';
 import { moveCard, type BlankCanvas, type Stroke } from './model';
-
-// The blank canvas: a background and freely placed cards, with ink drawn over them. Cards
-// are dragged anywhere on the board with the move tool; the pen and eraser draw on the
-// ink layer, which sits above the cards.
 
 export default function BlankCanvasView({
   graphic: canvas,
@@ -31,15 +27,12 @@ export default function BlankCanvasView({
 }: CanvasProps<BlankCanvas>) {
   const drawing = tool === 'pen' || tool === 'eraser';
   const width = boardWidth(canvas.shape);
-  // The stroke being drawn, kept out of the document until the pointer is released
+  // Kept out of the document until the pointer is released
   const [stroke, setStroke] = React.useState<Stroke | null>(null);
   const inkRef = React.useRef<Konva.Layer>(null);
 
-  // Where the pointer is over the board, for the eraser's circle
   const [hover, setHover] = React.useState<{ x: number; y: number } | null>(null);
 
-  // While drawing: a crosshair for the pen, the eraser's circle (drawn below) in place of
-  // the pointer, and no touch scrolling or zooming on the board
   React.useEffect(() => {
     const container = inkRef.current?.getStage()?.container();
     if (!container || !drawing) return;
@@ -61,7 +54,7 @@ export default function BlankCanvasView({
     setStroke(null);
   });
 
-  // The stroke ends wherever the pointer is released, even off the board
+  // On the window, since the pointer can be released off the board
   React.useEffect(() => {
     if (!stroke) return;
     const end = () => commit();
@@ -158,8 +151,8 @@ export default function BlankCanvasView({
           />
         )}
       </Layer>
-      {/* Editor-only (named `editor`, hidden while exporting): the eraser's size, as a
-          light circle with a dark edge so it shows on any color */}
+      {/* Named `editor`: hidden while exporting. Light with a dark edge, so it shows on any
+      color. */}
       {tool === 'eraser' && hover && (
         <Layer name="editor" listening={false}>
           <Circle

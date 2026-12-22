@@ -5,8 +5,7 @@ import { figtree } from './fonts';
 import './globals.css';
 import Button from './ui/Button';
 
-// The last resort, when the root layout itself throws (error.tsx catches the editor's
-// errors inside it): the page's own html and body, with a way to reload
+// When the root layout itself throws; error.tsx catches the editor's errors inside it
 export default function GlobalError({ error }: { error: unknown }) {
   useEffect(() => {
     console.error(error);

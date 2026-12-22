@@ -22,9 +22,6 @@ import {
   type TierList,
 } from './model';
 
-// The tier list on the canvas: tier labels and rows, separators, the cards, and the
-// labels' edge, which a mouse or pen drags to change Label Width.
-
 export default function TierListCanvas({
   graphic: list,
   fontFamily,
@@ -45,8 +42,7 @@ export default function TierListCanvas({
   const rowHeight = tierHeight(list);
   const width = boardWidth(list.shape);
 
-  // Clicking a tier's row outside its cards picks that tier; clicks on a card are the
-  // card's own (they open its menu)
+  // Clicks on a card are the card's own
   const pickTier = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
     const stage = e.target.getStage();
     const pointer = stage?.getPointerPosition();
@@ -61,9 +57,7 @@ export default function TierListCanvas({
           if (e.evt.button === 0) pickTier(e);
         }}
         onTap={pickTier}
-        // Double-clicking a tier's empty space with the main button (its first click picked
-        // the tier) goes looking for cards to put there; a label's double click is its own
-        // (onEdit). Not a double tap: on touch screens it does nothing (findCards)
+        // The first click picked the tier. A label's double click is its own (onEdit).
         onDblClick={(e) => {
           if (e.evt.button === 0 && e.target.hasName('background')) onFindCards();
         }}
@@ -99,8 +93,6 @@ export default function TierListCanvas({
             y={y}
             width={width}
             fontFamily={fontFamily}
-            // Split cards always have a border and divider: the tier's color if tier
-            // borders are on, else the board's border color
             borderColor={
               list.tierCardBorders ? list.tiers[tierIndex].color : item.split ? list.border : null
             }
@@ -130,11 +122,8 @@ export default function TierListCanvas({
   );
 }
 
-// The labels' edge's sizes, in on-screen pixels (divided by the board's scale where
-// they're drawn). Its hit strip, line and hover delay are the sidebar's resize handle's
-// (--tb-handle-hit, --tb-handle-line, --tb-handle-hover-delay in globals.css, read once);
-// the strip never reaches past the gap before the cards (CARDS_PADDING), so it doesn't
-// cover them.
+// On-screen pixels, the sidebar's resize handle's. The strip never reaches past the gap
+// before the cards (CARDS_PADDING), so it doesn't cover them.
 function handleSizes() {
   const style = getComputedStyle(document.body);
   const size = (name: string) => parseFloat(style.getPropertyValue(name)) || 0;
@@ -144,17 +133,13 @@ function handleSizes() {
     delay: readDuration('--tb-handle-hover-delay'),
   };
 }
-// Its glow, chosen by eye (see Exceptions)
+// Chosen by eye (see Exceptions in the design system)
 const EDGE_GLOW = 8;
 const EDGE_GLOW_OPACITY = 0.6;
-// The ticks at the board's top and foot marking each width while it's dragged: 8px
-// (space-3) long, the line's width, the width in use lit and the others faint
+// On-screen pixels: the ticks marking the widths it snaps to while it's dragged
 const TICK_LENGTH = 8;
 const TICK_FAINT = 0.45;
-// The name beside it while it's dragged ("Medium"), as the sidebar handle's readout shows
-// its width: 12px (text-caption, its 16px line) in a popup box (1px line, radius-small
-// corners, the popup shadow) 4px by 8px inside, 8px past the handle's strip at the
-// pointer's height
+// On-screen pixels: text-caption in a popup box, past the handle's strip
 const NAME_SIZE = 12;
 const NAME_LINE_HEIGHT = 16;
 const NAME_PADDING = { x: 8, y: 4 };
@@ -163,15 +148,9 @@ const NAME_LINE = 1;
 const NAME_RADIUS = 4;
 const NAME_SHADOW = { y: 8, blur: 24, opacity: 0.45 };
 
-// Dragging the labels' edge with a mouse or pen snaps it to Narrow, Medium and Wide (the
-// same Label Width as in Customize), cards making room as it goes. It looks and acts like
-// the sidebar's resize handle: hovering it (after the handle's delay) lights it with the
-// col-resize cursor, and while it's dragged its name shows beside the pointer. Ticks at
-// the board's top and foot mark the widths it snaps to, fading in as a drag starts and
-// out as it ends. A pointer shortcut, in an editor-only layer, so exports leave it out,
-// and only where there's a mouse or pen (any-pointer: fine), so it never takes taps on
-// touch screens: they, keyboards and screen readers use Customize's Label Width. (On a
-// device with both, a tap on the strip lands on it and does nothing.)
+// In an editor-only layer, so exports leave it out, and only where there's a mouse or pen
+// (any-pointer: fine), so it never takes taps on touch screens: they, keyboards and screen
+// readers use Customize's Label Width
 function LabelEdge(props: {
   list: TierList;
   height: number;
@@ -198,20 +177,20 @@ function LabelEdgeLayer({
 }) {
   const [sizes] = React.useState(handleSizes);
   const [hovered, setHovered] = React.useState(false);
-  // The pointer's height on the board while dragging, where the name shows; null otherwise
+  // Null while it isn't dragged
   const [dragY, setDragY] = React.useState<number | null>(null);
   const dragging = dragY !== null;
   const hoverTimer = React.useRef<number | undefined>(undefined);
   const hitRef = React.useRef<Konva.Rect>(null);
   const ticksRef = React.useRef<Konva.Group>(null);
   const lineRef = React.useRef<Konva.Rect>(null);
-  // The list as it is now, so a drag never writes back one from before an undo or an
-  // import that landed meanwhile
+  // The list as it is now, so a drag never writes back one from before an undo or an import
+  // that landed meanwhile
   const listRef = React.useRef(list);
   React.useLayoutEffect(() => {
     listRef.current = list;
   });
-  // Ends a drag under way: on unmount too, so it never writes to another board
+  // Called on unmount too, so a drag never writes to another board
   const stopDrag = React.useRef<(() => void) | null>(null);
   React.useEffect(
     () => () => {
@@ -223,7 +202,6 @@ function LabelEdgeLayer({
   const px = (n: number) => n / (scale || 1);
   const half = Math.min(px(sizes.hit / 2), CARDS_PADDING);
   const lit = hovered || dragging;
-  // The line fades in and out as the sidebar handle's does, the ticks with the drag
   useFade(lineRef, lit, '--duration-hover');
   useFade(ticksRef, dragging, '--duration-fade');
   const x = list.labelWidth;
@@ -265,7 +243,7 @@ function LabelEdgeLayer({
     const end = (evt: PointerEvent) => {
       stop();
       setDragY(null);
-      // It stays lit, with the resize cursor, only while the pointer is still on the strip
+      // It stays lit only while the pointer is still on the strip
       const point = pointer(evt);
       const over =
         point !== null && Math.abs(point.x - width) <= half && point.y >= 0 && point.y <= height;
@@ -284,7 +262,6 @@ function LabelEdgeLayer({
     [name, font]
   );
   const nameHeight = NAME_LINE_HEIGHT + NAME_PADDING.y * 2 + NAME_LINE * 2;
-  // Centered on the pointer, kept on the board
   const nameY = Math.min(
     Math.max(dragY ?? 0, px(nameHeight / 2)),
     Math.max(px(nameHeight / 2), height - px(nameHeight / 2))
@@ -373,8 +350,7 @@ function LabelEdgeLayer({
   );
 }
 
-// Fades a node in or out over a duration token, from wherever it is (at once under reduced
-// motion; nothing when it's already there, so nothing runs as it mounts)
+// From wherever it is. Nothing runs when it's already there, so nothing does as it mounts.
 function useFade(ref: React.RefObject<Konva.Node | null>, shown: boolean, token: string) {
   React.useEffect(() => {
     const node = ref.current;
@@ -398,7 +374,7 @@ function useFade(ref: React.RefObject<Konva.Node | null>, shown: boolean, token:
   }, [ref, shown, token]);
 }
 
-// A line of text's width in on-screen pixels, at `size`px in `fontFamily`
+// On-screen pixels
 function textWidth(text: string, fontFamily: string, size: number) {
   measureContext ??= document.createElement('canvas').getContext('2d');
   if (!measureContext) return 0;
@@ -407,20 +383,17 @@ function textWidth(text: string, fontFamily: string, size: number) {
 }
 
 const LABEL_PADDING = 6;
-// Inter Black, shrinking from 30px for a name that doesn't fit, down to 12px
 const LABEL_FONT_SIZE = 30;
 const LABEL_MIN_FONT_SIZE = 12;
 const LABEL_FONT_WEIGHT = '900';
-// The outline, as a share of the font size
+// A share of the font size
 const LABEL_STROKE_SHARE = 1 / 6;
 
 let measureContext: CanvasRenderingContext2D | null = null;
 
-// Wraps a label at spaces to fit its box at the largest size that fits, from
-// LABEL_FONT_SIZE down. Words are never split (Konva's own word wrap splits words that
-// don't fit, e.g. "Commen" / "t"): a word too long for the box ("Charmander") makes the
-// whole label smaller, as do too many lines. At the smallest size, what still doesn't fit
-// overflows evenly on both sides.
+// Words are never split: Konva's own word wrap splits words that don't fit ("Commen" /
+// "t"), so a word too long for the box makes the whole label smaller. At the smallest size,
+// what still doesn't fit overflows evenly on both sides.
 function fitLabel(name: string, fontFamily: string, width: number, height: number) {
   measureContext ??= document.createElement('canvas').getContext('2d');
   if (!measureContext) return { text: name, size: LABEL_FONT_SIZE };
@@ -466,7 +439,6 @@ function TierLabel({
   name: string;
   color: string;
   y: number;
-  // The label's width (the list's Label Width) and its tier's height
   width: number;
   height: number;
   fontFamily: string;

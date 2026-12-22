@@ -1,9 +1,5 @@
 import type { CardPlacement } from '../graphics/types';
 
-// Moving the selection on the board with the arrow keys, for any graphic: from the cards
-// as they're drawn (`placements`, the board's and the card tray's) and the places they're
-// in (each tier, the canvas, the card tray: `place`, by id).
-
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
 export const ARROWS: Record<string, Direction> = {
@@ -15,12 +11,10 @@ export const ARROWS: Record<string, Direction> = {
 
 const center = (p: CardPlacement) => ({ x: p.x + p.width / 2, y: p.y + p.height / 2 });
 
-// The card the selection moves to from `fromId` (null: it stays). Left and right stay in
-// the card's place (along a tier's row, through the tray, across the canvas); up and down
-// go to any card above or below. Either way it's the nearest card that way by center,
-// a step across counting double, so a tier's next card wins over one in the next tier.
-// Cards with the same center (stacked on the blank canvas) go in drawing order, so each
-// can be reached.
+// Null: the selection stays. Left and right stay in the card's place (a tier's row, the
+// tray); up and down go to any card above or below. The nearest by center wins, a step
+// across counting double, so a tier's next card beats one in the next tier. Cards with the
+// same center (stacked on the blank canvas) go in drawing order, so each can be reached.
 export function nextCard(
   placements: CardPlacement[],
   place: (id: string) => number,
@@ -39,9 +33,7 @@ export function nextCard(
     const c = center(p);
     const along = (horizontal ? c.x - from.x : c.y - from.y) * sign;
     const across = Math.abs(horizontal ? c.y - from.y : c.x - from.x);
-    // (on the same line, drawing order decides which way it is)
     if (along < 0 || (along === 0 && (across > 0 || (at - fromAt) * sign < 0))) return;
-    // (a tie goes to the card nearest in drawing order)
     const score = along + 2 * across + Math.abs(at - fromAt) * 1e-6;
     if (!best || score < best.score) best = { id: p.item.id, score };
   });

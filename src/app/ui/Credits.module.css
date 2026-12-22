@@ -1,15 +1,12 @@
-/* One quiet line of caption text at the sidebar's foot, the credits and Legal, with no
-   dividing line. Trimmed to the capitals and the baseline, so its padding reaches the
-   letters and centers them top to bottom, rather than the line's empty room above and
-   below them (a block, since the trim doesn't apply to a flex container) */
+/* Trimmed to the capitals and the baseline, so its padding reaches the letters. A block,
+   since the trim doesn't apply to a flex container. */
 .credits {
-  /* 16px above and below, 8px at the sides, lined up with the panel above */
   padding: var(--spacing-4) var(--spacing-3);
   color: var(--tb-muted);
   text-align-last: justify;
   text-box: trim-both cap alphabetic;
 
-  /* The credits as one piece, so justifying moves Legal to the end, not their words apart */
+  /* One piece, so justifying moves Legal to the end, not the credits' words apart */
   & > span {
     display: inline-block;
     text-align-last: auto;
@@ -27,16 +24,13 @@
   }
 }
 
-/* The source's name and the info button 4px after it, centered on each other */
 .source {
   display: inline-flex;
   gap: var(--spacing-2);
   align-items: center;
 }
 
-/* Legal, at the line's end (the line justified, so it stays one block line, sharing its
-   baseline and trim): a text button in the links' color, brightening on hover or while its
-   notes are open */
+/* The line is justified, so it stays one block line, sharing its baseline and trim */
 .legal {
   position: relative;
   line-height: var(--tb-row-line);
@@ -52,8 +46,7 @@
   }
 }
 
-/* A 44px touch target on touch screens, reaching up, down and left but not right, past
-   the sidebar's edge */
+/* 44px, reaching up, down and left but not right, past the sidebar's edge */
 @media (pointer: coarse) {
   .legal::before {
     position: absolute;
@@ -63,7 +56,6 @@
   }
 }
 
-/* Feather's info icon, as tall as the text, in the link's color */
 .info {
   position: relative;
   display: flex;
@@ -84,8 +76,7 @@
   mask: url('/info.svg') center / contain no-repeat;
 }
 
-/* A touch target around the small icon on touch screens, reaching up, down and right but
-   not left, so it doesn't cover the link before it */
+/* Reaching up, down and right but not left, so it doesn't cover the link before it */
 @media (pointer: coarse) {
   .info::before {
     position: absolute;
@@ -95,9 +86,6 @@
   }
 }
 
-/* The full credits or the legal notes: caption text, as wide as the line it opens from
-   (useAnchored gives it the line's width), scrolling when a short window leaves the notes
-   less room than they need. Its links take .credits a, since the popup is inside it */
 .popup {
   display: flex;
   flex-direction: column;
@@ -112,8 +100,8 @@
   overflow-y: auto;
 }
 
-/* Opening focuses the popup itself, only so screen readers read it and Escape reaches it;
-   it isn't a control, so it takes no ring (its link still does) */
+/* It's focused only so screen readers read it and Escape reaches it; it isn't a control, so
+   it takes no ring */
 .credits .popup:focus-visible {
   outline: none;
 }

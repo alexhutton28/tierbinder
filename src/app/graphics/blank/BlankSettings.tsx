@@ -6,12 +6,8 @@ import Toggle from '../../ui/Toggle';
 import type { SettingsProps } from '../types';
 import { MAX_CARD_WIDTH, MIN_CARD_WIDTH, setCardShape, type BlankCanvas } from './model';
 
-// The blank canvas's part of the Customize tab: the Cards section (card size and top
-// halves), and its background and split cards' border in the Style section
-
 export default function BlankSettings({ graphic: canvas, onChange }: SettingsProps<BlankCanvas>) {
   return (
-    // Sections as the editor lays them out: a heading over its controls
     <>
       <div className="flex flex-col gap-3">
         <h3 className="tierbinder-heading">Cards</h3>
@@ -30,10 +26,8 @@ export default function BlankSettings({ graphic: canvas, onChange }: SettingsPro
   );
 }
 
-// Its colors, in the editor's Style section
 export function BlankBoardSettings({ graphic: canvas, onChange }: SettingsProps<BlankCanvas>) {
   return (
-    // Side by side, as a pair (stacking in a narrow sidebar)
     <div className="tierbinder-pair">
       <ColorField
         name="Background"
@@ -51,9 +45,7 @@ export function BlankBoardSettings({ graphic: canvas, onChange }: SettingsProps<
   );
 }
 
-// Card width in pixels. Typing applies as soon as the number is in range, so a size can be
-// typed digit by digit; leaving the field takes a number out of range to the nearest
-// limit, or shows the size in use for anything else.
+// Applies as soon as the number is in range, so a size can be typed digit by digit
 function CardSizeField({ value, onChange }: { value: number; onChange: (width: number) => void }) {
   const [draft, setDraft] = React.useState(String(value));
   const [shown, setShown] = React.useState(value);
@@ -64,7 +56,6 @@ function CardSizeField({ value, onChange }: { value: number; onChange: (width: n
   }
 
   return (
-    // A setting: its name over the field and its unit
     <label className="tierbinder-prop">
       <span className="tierbinder-prop-label">Card Size</span>
       <span className="flex gap-3 items-center text-(--tb-text)">

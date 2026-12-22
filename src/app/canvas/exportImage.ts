@@ -3,14 +3,12 @@ import type { Graphic } from '../graphics';
 import { BOARD_HEIGHT, CARD_WIDTH, boardWidth, exportScale, exportSize } from './size';
 import { layoutTray, trayHeight } from './tray';
 
-// Added to the image's size in pixels when asking Konva for it, which cuts the size to a
-// whole number: half a pixel, so a float just short of 1080 is still 1080
+// Konva cuts the size to a whole number: half a pixel more, so a float just short of 1080
+// is still 1080
 const EXPORT_MARGIN = 0.5;
 
-// The board's image at its shape's size, whatever the on-screen scale. An included card
-// tray goes under the board at the board's width, its cards laid out again to fit, so the
-// image is one rectangle. The nodes on screen are moved for it and put back: Konva draws as
-// toBlob is called, so that's done before the screen next draws.
+// The nodes on screen are moved for the image and put back. Konva draws as toBlob is
+// called, so that's done before the screen next draws.
 export function drawExport(stage: Konva.Stage, graphic: Graphic, includeTray: boolean) {
   const width = boardWidth(graphic.shape);
   const tallTray = includeTray ? trayHeight(graphic.tray.items.length, width) : 0;

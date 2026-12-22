@@ -1,22 +1,18 @@
-// Share links: the board showing, card tray included, carried in the link itself, so
-// nothing is stored anywhere. The board's JSON (without the ids, which the board gets
-// afresh when it loads) is compressed (deflate) and written as base64url after
-// `#board=`. It's in the fragment, which browsers never send to the server.
-// A link is about 600 characters for a small board and a few thousand for a full one.
+// The board is carried in the link itself, deflated and base64url'd after `#board=`:
+// browsers never send the fragment to the server, so nothing is stored anywhere. About 600
+// characters for a small board and a few thousand for a full one.
 
 import { parseGraphic } from './document';
 import { typeOf, type Graphic } from './graphics';
 
 const HASH_KEY = 'board';
-// A version, so a later format can still read today's links
+// So a later format can still read today's links
 const FORMAT = '1';
-// The most a link may unpack to (a full board is well under 100 KB), and the most cards
-// it may hold, board and card tray together: repeated cards pack small, so a short link
-// could otherwise hold a board too big to draw, which would then be saved
+// A full board is well under 100 KB. The cards are capped too: repeated cards pack small,
+// so a short link could otherwise hold a board too big to draw, which would then be saved.
 const MAX_BOARD_BYTES = 200_000;
 export const MAX_SHARED_CARDS = 400;
 
-// The cards a board holds, on it and in its card tray
 export const sharedCards = (graphic: Graphic) =>
   typeOf(graphic.kind).layout(graphic).length + graphic.tray.items.length;
 
@@ -56,9 +52,8 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   return out;
 }
 
-// The link to `graphic`, on this page
 export async function shareLink(graphic: Graphic) {
-  // Ids are left out (cards', tiers' and strokes'), and cards' `kind`: parsing gives them back
+  // Parsing gives ids and cards' `kind` back
   const json = JSON.stringify(graphic, (key, value) =>
     key === 'id' || (key === 'kind' && value === 'card') ? undefined : value
   );
@@ -69,14 +64,11 @@ export async function shareLink(graphic: Graphic) {
   return url.toString();
 }
 
-// Whether a location's hash is a share link (to clear it once it's been dealt with)
 export function isShareHash(hash: string) {
   return new URLSearchParams(hash.replace(/^#/, '')).has(HASH_KEY);
 }
 
-// The board a share link's hash holds, or null when it has none or it doesn't read (cut
-// short, edited, or from a later format): parsed as a saved board is, so only a valid board
-// of a known type comes through
+// Null when it has none or it doesn't read (cut short, edited, or from a later format)
 export async function readShareHash(hash: string): Promise<Graphic | null> {
   const value = new URLSearchParams(hash.replace(/^#/, '')).get(HASH_KEY);
   const [format, data] = value?.split('.') ?? [];
