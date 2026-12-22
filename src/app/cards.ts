@@ -68,6 +68,8 @@ export type CardResult = {
   name: string;
 };
 
+export const resultKey = (card: CardResult) => `${card.set} ${card.number}`;
+
 export function toFace(card: CardResult): CardFace {
   return { name: card.name, set: card.set, number: card.number, image: card.image };
 }

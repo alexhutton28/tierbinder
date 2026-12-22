@@ -51,6 +51,7 @@ export async function GET(req: Request) {
     return new Response(body, {
       headers: {
         'Content-Type': type,
+        // Browsers keep to that type rather than guessing another from the bytes
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'public, max-age=31536000, immutable',
       },

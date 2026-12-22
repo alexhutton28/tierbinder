@@ -68,7 +68,8 @@ export function isShareHash(hash: string) {
   return new URLSearchParams(hash.replace(/^#/, '')).has(HASH_KEY);
 }
 
-// Null when it has none or it doesn't read (cut short, edited, or from a later format)
+// Null when it has none or it doesn't read (cut short, edited, or from a later format).
+// Links are untrusted: parsed as strictly as a saved board.
 export async function readShareHash(hash: string): Promise<Graphic | null> {
   const value = new URLSearchParams(hash.replace(/^#/, '')).get(HASH_KEY);
   const [format, data] = value?.split('.') ?? [];

@@ -13,7 +13,7 @@ import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
 import { selectedLast, type CanvasProps } from '../types';
 import { moveCard, type BlankCanvas, type Stroke } from './model';
 
-export default function BlankCanvasView({
+export default React.memo(function BlankCanvasView({
   graphic: canvas,
   onChange,
   onSelect,
@@ -173,4 +173,4 @@ export default function BlankCanvasView({
       )}
     </>
   );
-}
+});

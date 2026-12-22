@@ -24,6 +24,7 @@ import {
   mapLimit,
   proxied,
   resolveCard,
+  resultKey,
   searchCards,
   toFace,
   toItem,
@@ -65,7 +66,7 @@ import {
   toolSettings,
   toolsOnly,
 } from './history';
-import { FEATURED_POOLS, POOL_PREVIEW_CARDS, type Pool } from './pools';
+import type { Pool } from './pools';
 import { useStableHandlers } from './canvas/stableHandlers';
 import { parseImport } from './importText';
 import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
@@ -75,7 +76,8 @@ import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
 import ClearButton, { type ClearChoice } from './ui/ClearButton';
 import { holdPress } from './ui/pointer';
-import SearchResults, { RESULT_SIZES, resultKey, type ResultSize } from './ui/SearchResults';
+import SearchResults, { RESULT_SIZES, type ResultSize } from './ui/SearchResults';
+import FeaturedPools, { poolAddsKey, usePoolsInTray } from './ui/FeaturedPools';
 import { followOpen, toTopThen } from './ui/reveal';
 import { useLinger } from './ui/useLinger';
 import { useReveal } from './ui/useReveal';
@@ -169,12 +171,6 @@ function mapEveryCard(g: Graphic, change: (item: CardItem) => CardItem | null): 
 function withTray(g: Graphic, tray: Tray | { error: string }): Placed<Graphic> {
   return 'error' in tray ? tray : ({ ...g, tray: { ...tray, enabled: true } } as Graphic);
 }
-
-const POOL_ACTIONS = {
-  filter: { label: 'Filter', aria: 'filter search to this set' },
-  add: { label: 'Add to Card Tray', aria: 'add to card tray' },
-  remove: { label: 'Remove From Card Tray', aria: 'remove from card tray' },
-} as const;
 
 const removedMessage = (n: number) => `Removed ${cardCount(n)} From the Card Tray`;
 
@@ -414,6 +410,7 @@ export default function Editor() {
     if (toastTime === null || toastHeld || pageHidden) return;
     const timer = setTimeout(() => setToast((t) => (t ? { ...t, closing: true } : t)), toastTime);
     return () => clearTimeout(timer);
+    // `toastShowing` isn't read: the same toast shown again starts its time over
   }, [toastShowing, toastTime, toastHeld, pageHidden]);
   React.useEffect(() => {
     if (!toast?.closing) return;
@@ -423,8 +420,6 @@ export default function Editor() {
   // Only the preview is loaded in the sidebar, so a card past it is never known to have
   // failed: it goes in the tray, as a placeholder if it can't load
   const [failedPoolCards, setFailedPoolCards] = React.useState<Set<string>>(new Set());
-  const poolPreview = (pool: Pool) =>
-    pool.cards.filter((card) => !failedPoolCards.has(resultKey(card))).slice(0, POOL_PREVIEW_CARDS);
   const [busy, setBusy] = React.useState(false);
   const [importText, setImportText] = React.useState('');
   const [importing, setImporting] = React.useState(false);
@@ -494,8 +489,6 @@ export default function Editor() {
   const [flyingPools, setFlyingPools] = React.useState<ReadonlySet<string>>(new Set());
   // The ids each pool added last, so clicking it again takes back exactly those
   const [poolAdds, setPoolAdds] = React.useState<Record<string, string[]>>({});
-  // Each board has its own tray
-  const poolAddsKey = (pool: Pool) => `${graphic.kind} ${pool.name}`;
   const [tab, setTab] = React.useState<Tab>('add');
   // In the board's on-screen pixels. `dropped` is a search result dropped on the card, and
   // where; `flyout`, while Clear Card Tray's is open, is how many cards it clears.
@@ -2686,7 +2679,7 @@ export default function Editor() {
     );
     if (!added.length) return;
     // Not inline: the React Compiler skips a component with a call as an object key
-    const addsKey = poolAddsKey(pool);
+    const addsKey = poolAddsKey(graphic.kind, pool);
     setPoolAdds((adds) => ({ ...adds, [addsKey]: added.map((item) => item.id) }));
     const thumbs = [...button.querySelectorAll('img')];
     setFlyingPools((f) => new Set(f).add(pool.name));
@@ -2704,27 +2697,20 @@ export default function Editor() {
     );
   }
 
-  // Once each; the browser caches them
-  const preloaded = React.useRef(new Set<string>());
-  function preloadPool(pool: Pool) {
-    if (pool.filter || preloaded.current.has(pool.name)) return;
-    preloaded.current.add(pool.name);
-    for (const card of pool.cards.slice(POOL_PREVIEW_CARDS)) {
-      const img = new window.Image();
-      img.crossOrigin = CARD_IMAGE_CORS;
-      img.src = card.thumb;
-    }
-  }
-
   const loadablePoolCards = (pool: Pool) =>
     pool.cards.filter((card) => !failedPoolCards.has(resultKey(card)));
-  // The cards a pool added last, while every one of them is still in the showing tray and
-  // none is flying in: clicking the pool again then takes them back out
-  function poolInTray(pool: Pool) {
-    const ids = poolAdds[poolAddsKey(pool)];
-    if (pool.filter || !ids?.length || !trayShown || flyingPools.has(pool.name)) return null;
-    const inTray = new Set(graphic.tray.items.map((i) => i.id));
-    return ids.every((id) => inTray.has(id)) ? ids : null;
+  const poolsInTray = usePoolsInTray(
+    poolAdds,
+    graphic.kind,
+    trayShown ? graphic.tray.items : null,
+    flyingPools
+  );
+
+  function pickPool(pool: Pool, button: HTMLElement) {
+    const ids = poolsInTray.get(pool.name);
+    if (pool.filter) filterToSet(pool.filter);
+    else if (ids) removePool(pool, ids, button);
+    else addPool(pool, button);
   }
 
   function removePool(pool: Pool, ids: string[], button: HTMLElement) {
@@ -2979,6 +2965,11 @@ export default function Editor() {
         of: results,
         keys: new Set([...(u.of === results ? u.keys : []), resultKey(card)]),
       })),
+  });
+  const poolHandlers = useStableHandlers({
+    onPick: pickPool,
+    onBroken: (card: CardResult) =>
+      setFailedPoolCards((failed) => new Set(failed).add(resultKey(card))),
   });
   const cardHandlers = useStableHandlers({
     onSelect: selectCard,
@@ -3461,99 +3452,11 @@ export default function Editor() {
                   </div>
 
                   {!searchShown && (
-                    <div className="flex flex-col gap-3">
-                      <h3 className="tierbinder-heading">Featured Card Pools</h3>
-                      {FEATURED_POOLS.map((pool) => {
-                        const inTray = poolInTray(pool);
-                        const action = pool.filter ? 'filter' : inTray ? 'remove' : 'add';
-                        return (
-                          <button
-                            key={pool.name}
-                            type="button"
-                            className={styles.pool}
-                            aria-label={`${pool.name}: ${POOL_ACTIONS[action].aria}`}
-                            // So they fly showing their own picture rather than an empty
-                            // one
-                            onPointerEnter={() => preloadPool(pool)}
-                            onFocus={() => preloadPool(pool)}
-                            onClick={(e) => {
-                              // A double click's second click would take straight back what
-                              // its first added (under reduced motion nothing flies to wait
-                              // for)
-                              if (e.detail > 1 && !pool.filter) return;
-                              if (pool.filter) filterToSet(pool.filter);
-                              else if (inTray) removePool(pool, inTray, e.currentTarget);
-                              else addPool(pool, e.currentTarget);
-                            }}
-                          >
-                            <span className={`${styles.poolName} text-caption`}>
-                              <span className="font-semibold">{pool.name}</span>
-                              <span className={styles.poolAction} aria-hidden>
-                                <span className={styles.poolIcon} data-action={action} />
-                                {POOL_ACTIONS[action].label}
-                              </span>
-                            </span>
-                            {/* A fixed number of columns, so every pool's cards are the same
-                            size */}
-                            <span
-                              className={styles.poolCards}
-                              style={
-                                {
-                                  '--pool-columns': POOL_PREVIEW_CARDS,
-                                  '--card-ratio': `${CARD_WIDTH} / ${CARD_HEIGHT}`,
-                                } as React.CSSProperties
-                              }
-                            >
-                              {poolPreview(pool).map((card) => (
-                                // eslint-disable-next-line @next/next/no-img-element -- remote thumbnails, as in the results
-                                <img
-                                  key={`${card.set}-${card.number}`}
-                                  src={card.thumb}
-                                  crossOrigin={CARD_IMAGE_CORS}
-                                  alt={`${card.name} (${card.set} ${card.number})`}
-                                  title={`${card.name} (${card.set} ${card.number})`}
-                                  className={styles.poolCard}
-                                  onLoad={(e) => {
-                                    e.currentTarget.dataset.loaded = '';
-                                  }}
-                                  loading="lazy"
-                                  draggable={false}
-                                  // A long press shows no image menu (Android's "Download
-                                  // image"): the pool is a button. A mouse's right-click
-                                  // keeps the browser's.
-                                  onContextMenu={(e) => {
-                                    const { pointerType } = e.nativeEvent as PointerEvent;
-                                    if (pointerType && pointerType !== 'mouse') e.preventDefault();
-                                  }}
-                                  // The CDN occasionally fails a load; retry once through
-                                  // the proxy, and if that fails too, a placeholder takes
-                                  // its place
-                                  onError={(e) => {
-                                    const proxy = proxied(card.thumb);
-                                    if (!e.currentTarget.src.endsWith(proxy))
-                                      e.currentTarget.src = proxy;
-                                    else
-                                      setFailedPoolCards((failed) =>
-                                        new Set(failed).add(resultKey(card))
-                                      );
-                                  }}
-                                />
-                              ))}
-                              {Array.from(
-                                { length: POOL_PREVIEW_CARDS - poolPreview(pool).length },
-                                (_, i) => (
-                                  <span
-                                    key={`empty-${i}`}
-                                    className={styles.poolCard}
-                                    aria-hidden
-                                  />
-                                )
-                              )}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <FeaturedPools
+                      failed={failedPoolCards}
+                      inTray={poolsInTray}
+                      {...poolHandlers}
+                    />
                   )}
 
                   {!searchShown && (

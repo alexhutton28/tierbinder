@@ -174,7 +174,7 @@ function EdgeShade({
   );
 }
 
-export default function CardTray({
+export default React.memo(function CardTray({
   tray,
   width,
   left,
@@ -475,4 +475,4 @@ export default function CardTray({
       </Group>
     </Layer>
   );
-}
+});

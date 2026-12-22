@@ -20,7 +20,7 @@ import {
 
 const plural = (count: number) => `${count} ${count === 1 ? 'Card' : 'Cards'}`;
 
-export default function TierListSettings({
+export default React.memo(function TierListSettings({
   graphic: list,
   onChange,
   focus,
@@ -150,7 +150,7 @@ export default function TierListSettings({
       </div>
     </>
   );
-}
+});
 
 const LABEL_WIDTH_OPTIONS = LABEL_WIDTHS.map((value, i) => ({
   value,
@@ -158,7 +158,10 @@ const LABEL_WIDTH_OPTIONS = LABEL_WIDTHS.map((value, i) => ({
   label: `${LABEL_WIDTH_NAMES[i]}: ${value} pixels wide`,
 }));
 
-export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps<TierList>) {
+export const TierListBoardSettings = React.memo(function TierListBoardSettings({
+  graphic: list,
+  onChange,
+}: SettingsProps<TierList>) {
   return (
     <>
       <div className="tierbinder-pair">
@@ -189,4 +192,4 @@ export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps
       </Toggle>
     </>
   );
-}
+});

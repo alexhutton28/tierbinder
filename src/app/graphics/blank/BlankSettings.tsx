@@ -6,7 +6,10 @@ import Toggle from '../../ui/Toggle';
 import type { SettingsProps } from '../types';
 import { MAX_CARD_WIDTH, MIN_CARD_WIDTH, setCardShape, type BlankCanvas } from './model';
 
-export default function BlankSettings({ graphic: canvas, onChange }: SettingsProps<BlankCanvas>) {
+export default React.memo(function BlankSettings({
+  graphic: canvas,
+  onChange,
+}: SettingsProps<BlankCanvas>) {
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -24,9 +27,12 @@ export default function BlankSettings({ graphic: canvas, onChange }: SettingsPro
       </div>
     </>
   );
-}
+});
 
-export function BlankBoardSettings({ graphic: canvas, onChange }: SettingsProps<BlankCanvas>) {
+export const BlankBoardSettings = React.memo(function BlankBoardSettings({
+  graphic: canvas,
+  onChange,
+}: SettingsProps<BlankCanvas>) {
   return (
     <div className="tierbinder-pair">
       <ColorField
@@ -43,7 +49,7 @@ export function BlankBoardSettings({ graphic: canvas, onChange }: SettingsProps<
       />
     </div>
   );
-}
+});
 
 // Applies as soon as the number is in range, so a size can be typed digit by digit
 function CardSizeField({ value, onChange }: { value: number; onChange: (width: number) => void }) {

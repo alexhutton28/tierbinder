@@ -22,7 +22,7 @@ import {
   type TierList,
 } from './model';
 
-export default function TierListCanvas({
+export default React.memo(function TierListCanvas({
   graphic: list,
   fontFamily,
   interfaceFont,
@@ -120,7 +120,7 @@ export default function TierListCanvas({
       />
     </>
   );
-}
+});
 
 // On-screen pixels, the sidebar's resize handle's. The strip never reaches past the gap
 // before the cards (CARDS_PADDING), so it doesn't cover them.

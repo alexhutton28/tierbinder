@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useStableHandlers } from '../canvas/stableHandlers';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
-import { CARD_IMAGE_CORS, loadImage, proxied, type CardResult } from '../cards';
+import { CARD_IMAGE_CORS, loadImage, proxied, resultKey, type CardResult } from '../cards';
 import styles from '../Editor.module.css';
 import { holdPress } from './pointer';
 
@@ -28,15 +28,13 @@ const RESULTS_LOOKAHEAD = 400;
 
 const DRAG_DISTANCE = 5;
 
-export const resultKey = (card: CardResult) => `${card.set} ${card.number}`;
-
 type TileHandlers = {
   onPick: (card: CardResult, tile: HTMLElement) => void;
   onMenu: (card: CardResult, tile: HTMLElement, x: number, y: number) => void;
   onBroken: (card: CardResult) => void;
 };
 
-export default function SearchResults({
+export default React.memo(function SearchResults({
   results,
   shown,
   searching,
@@ -129,7 +127,7 @@ export default function SearchResults({
         )}
     </div>
   );
-}
+});
 
 function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: number) => void) {
   type Spot = { card: CardResult; x: number; y: number };
@@ -198,7 +196,7 @@ function ResultTiles({
     .slice(0, count)
     .map((card) => (
       <ResultTile
-        key={`${card.set}-${card.number}`}
+        key={resultKey(card)}
         card={card}
         size={size}
         onPick={onPick}
@@ -222,7 +220,8 @@ const ResultTile = React.memo(function ResultTile({
   // The board's image stays sharp at that size
   const src = size === 'large' ? card.image : card.thumb;
   // Set when a long press opened the menu, until the tap it ends with (and Android's own
-  // contextmenu for it) is ignored
+  // contextmenu for it) is ignored. Some phones fire no click after a long press, so the
+  // next press clears it too.
   const held = React.useRef(false);
 
   return (

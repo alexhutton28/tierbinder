@@ -2,7 +2,7 @@
 export const TOUCH_SLOP = 8;
 
 // ms
-export const LONG_PRESS = 500;
+const LONG_PRESS = 500;
 
 // Returns what cancels it, safe to call again afterwards
 export function holdPress(

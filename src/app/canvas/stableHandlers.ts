@@ -3,7 +3,8 @@ import React from 'react';
 // Handlers that keep their identity across renders, each calling the latest render's.
 // react-konva unbinds and rebinds a node's listener whenever its handler is a new function:
 // on a board of many cards, re-rendered every frame while it rescales, that was most of
-// each frame's work. Memoized components (SearchResults) need it too.
+// each frame's work. The editor's memoized parts (the canvas, the card tray, the
+// settings, the results) need it too: one inline handler and they redraw every render.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Handlers = Record<string, (...args: any[]) => unknown>;
 
