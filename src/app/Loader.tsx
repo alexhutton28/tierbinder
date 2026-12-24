@@ -3,13 +3,14 @@
 import dynamic from 'next/dynamic';
 import { Frame, FrameLine } from './Frame';
 import styles from './Loader.module.css';
+import type { Pool } from './pools';
 
 // Browser only: Konva needs a real canvas, and the board loads from localStorage on its
 // first render
 const Editor = dynamic(() => import('./Editor'), { ssr: false, loading: Loading });
 
-export default function Loader() {
-  return <Editor />;
+export default function Loader({ newestPool }: { newestPool: Pool | null }) {
+  return <Editor newestPool={newestPool} />;
 }
 
 // `error`: offline, or a deploy replaced the chunk since the page loaded

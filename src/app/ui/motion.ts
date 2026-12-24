@@ -2,6 +2,8 @@
 // which doesn't fire in a tab that isn't painting.
 export const FOLD_CLEARANCE = 190;
 
+export const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
 // Null if the token isn't a cubic-bezier(); what uses it then finishes at once
 export function readEasing(name: string): ((t: number) => number) | null {
   const value = getComputedStyle(document.body).getPropertyValue(name);

@@ -36,6 +36,7 @@ import { isImageHost } from './imageHosts';
 import CardTray from './canvas/CardTray';
 import { drawExport } from './canvas/exportImage';
 import { ARROWS, nextCard, type Direction } from './canvas/keyboard';
+import { riseIn } from './canvas/rise';
 import {
   MAX_TRAY_CARDS,
   TRAY_GAP,
@@ -94,7 +95,7 @@ import styles from './Editor.module.css';
 import { FOLD_CLEARANCE, readDuration } from './ui/motion';
 import { keyed, useInputModality } from './ui/modality';
 import { useTooltips } from './ui/tooltip';
-import { launchFlights, onScreen, wholeOnScreen, type Flight } from './ui/flights';
+import { launchFlights, wholeOnScreen } from './ui/flights';
 import { titleCase, cardCount } from './text';
 import { Logo, LogoMark, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
@@ -346,7 +347,7 @@ const SCROLL_WAIT = 800;
 
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
 
-export default function Editor() {
+export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   useInputModality();
   useTooltips();
   const [doc, setDoc] = React.useState<TierBinderDoc>(loadSaved);
@@ -484,9 +485,6 @@ export default function Editor() {
   const [tool, setTool] = React.useState(DEFAULT_TOOL);
   const traySectionRef = React.useRef<HTMLDivElement>(null);
   const importRef = React.useRef<HTMLDivElement>(null);
-  // They don't offer to take their cards back out yet, so a double click doesn't send them
-  // straight back
-  const [flyingPools, setFlyingPools] = React.useState<ReadonlySet<string>>(new Set());
   // The ids each pool added last, so clicking it again takes back exactly those
   const [poolAdds, setPoolAdds] = React.useState<Record<string, string[]>>({});
   const [tab, setTab] = React.useState<Tab>('add');
@@ -1081,7 +1079,7 @@ export default function Editor() {
   const landingRef = React.useRef({ placements, scale, boardLeft });
   // The board's scale and the tray's spots aren't yet where they settle
   const trayRevealingRef = React.useRef(false);
-  // Before the browser's next frame, so the flights' first frame sees the cards just added
+  // Before the browser's next frame, so what brings cards in sees the ones just added
   React.useLayoutEffect(() => {
     landingRef.current = { placements, scale, boardLeft };
     trayRevealingRef.current = trayShown && trayOpen < 1;
@@ -2234,7 +2232,7 @@ export default function Editor() {
     return inTray && graphic.tray.items.length > 1 ? [...items, 'Clear card tray'] : items;
   };
 
-  // Kept up to date if cards come or go meanwhile (a pool's still flying in), and closed if
+  // Kept up to date if cards come or go meanwhile (an undo from the keyboard), and closed if
   // its row goes
   if (cardMenu?.flyout) {
     const n = graphic.tray.items.length;
@@ -2510,121 +2508,118 @@ export default function Editor() {
     if (label === 'Unsplit') updateCard(id, (i) => ({ ...i, split: undefined }));
   }
 
-  // A copy of each card leaves `thumb` for its spot, where the card is hidden until it
-  // lands (`arriving`). `own`: the thumbnail is the card's own; a pool's cards past its
-  // preview leave from the preview's thumbnails again in turn, showing `src`. A card whose
-  // spot is off screen appears there at once; a pool's cards instead scroll the tray into
-  // view first.
-  function flyIn(
-    cards: { id: string; thumb: HTMLImageElement | undefined; own: boolean; src: string }[],
-    { pool = false, onDone = () => {} } = {}
+  // Hides cards just added until `start` brings them in, once React has drawn them (the next
+  // task, not the next frame, which never comes in a hidden tab) and any tray they turned on
+  // has slid in, so where they land is measured where it settles. `start` gets a function
+  // that says which have landed, and one that has an export, or leaving the page, finish
+  // whatever it's doing.
+  function bringIn(
+    ids: string[],
+    start: (land: (landed: string[]) => void, untilDone: (stop: () => void) => () => void) => void
   ) {
-    if (!cards.length) {
-      onDone();
-      return;
-    }
-    const ids = cards.map((c) => c.id);
-    // Once React has drawn the cards: by the next task, not the next frame, which never
-    // comes in a hidden tab
+    setArriving((a) => new Set([...a, ...ids]));
+    const land = (landed: string[]) =>
+      setArriving((a) => new Set([...a].filter((id) => !landed.includes(id))));
+    const untilDone = (stop: () => void) => {
+      stopFlights.current.add(stop);
+      return () => {
+        stopFlights.current.delete(stop);
+      };
+    };
+    let timer = 0;
+    const settled = untilDone(() => {
+      settled();
+      clearTimeout(timer);
+      land(ids);
+    });
+    const begin = () => {
+      settled();
+      start(land, untilDone);
+    };
+    timer = window.setTimeout(() => {
+      if (trayRevealingRef.current) {
+        timer = window.setTimeout(begin, readDuration('--duration-move'));
+      } else begin();
+    });
+  }
+
+  // A copy of the card leaves its thumbnail for its spot, or if that's off screen, it
+  // appears there at once
+  function flyIn(id: string, thumb: HTMLImageElement, src: string) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    bringIn([id], (land, untilDone) => {
+      const box = thumb.getBoundingClientRect();
+      // Gone, or in a hidden panel (another tab was opened meanwhile): nowhere to fly from
+      if (!box.width) {
+        land([id]);
+        return;
+      }
+      const from = {
+        left: box.left,
+        top: box.top,
+        width: box.width,
+        height: box.height,
+        radius: parseFloat(getComputedStyle(thumb).borderTopLeftRadius) || 0,
+      };
+      // What its thumbnail loaded may be the proxy's copy, if the CDN failed it
+      const shown = (thumb.complete && thumb.currentSrc) || src;
+      const stop = launchFlights([{ id, src: shown, from }], landing, (landed) => {
+        land(landed);
+        finished();
+      });
+      const finished = untilDone(stop);
+    });
+  }
+
+  // A pool's cards fade in as they lift into the tray, which is scrolled into view first
+  function riseInPool(ids: string[]) {
     const trayHidden = () => {
       const spot = landing()(ids[ids.length - 1]);
       return spot !== null && !wholeOnScreen(spot);
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      // No flight, but a pool still shows where its cards went
-      if (pool) {
-        setTimeout(() => {
-          if (trayHidden()) boardBoxRef.current?.scrollIntoView({ block: 'end' });
-        });
-      }
-      onDone();
+      setTimeout(() => {
+        if (trayHidden()) boardBoxRef.current?.scrollIntoView({ block: 'end' });
+      });
       return;
     }
-    setArriving((a) => new Set([...a, ...ids]));
-    const flying = new Set(ids);
-    const land = (landed: string[]) => {
-      setArriving((a) => new Set([...a].filter((id) => !landed.includes(id))));
-      landed.forEach((id) => flying.delete(id));
-      if (!flying.size) onDone();
-    };
-    // Landing them before they leave (an export, or leaving the page) stops the wait
-    let cleanUp = () => {};
-    const waiting = () => {
-      stopFlights.current.delete(waiting);
-      cleanUp();
-      land(ids);
-    };
-    stopFlights.current.add(waiting);
-    // Once React has drawn the new cards (the next task) and any tray they turned on has
-    // slid in, so where they land is measured where it settles
-    const afterTrayReveal = (then: () => void) => {
-      const check = window.setTimeout(() => {
-        if (!trayRevealingRef.current) {
-          then();
-          return;
+    // The tray's one row on a phone shows too few cards for a ripple to read
+    const together = oneRowTray !== false;
+    bringIn(ids, (land, untilDone) => {
+      const rise = () => {
+        const stage = stageRef.current;
+        if (stage) {
+          const finished = untilDone(riseIn(stage, ids, { together, onDone: () => finished() }));
         }
-        const wait = window.setTimeout(then, readDuration('--duration-move'));
-        cleanUp = () => clearTimeout(wait);
-      });
-      cleanUp = () => clearTimeout(check);
-    };
-    const launch = () => {
-      if (!stopFlights.current.delete(waiting)) return;
-      cleanUp();
-      // What its thumbnail loaded may be the proxy's copy, if the CDN failed it
-      const flights: Flight[] = cards.flatMap(({ id, thumb, own, src }) => {
-        if (!thumb?.isConnected) return [];
-        const box = thumb.getBoundingClientRect();
-        // In a hidden panel (another tab was opened meanwhile): nowhere to fly from
-        if (!box.width) return [];
-        const from = {
-          left: box.left,
-          top: box.top,
-          width: box.width,
-          height: box.height,
-          radius: parseFloat(getComputedStyle(thumb).borderTopLeftRadius) || 0,
-        };
-        return [{ id, src: (own && thumb.complete && thumb.currentSrc) || src, from }];
-      });
-      // Cards whose thumbnail has gone (a search replaced the pools) just appear
-      const stay = ids.filter((id) => !flights.some((f) => f.id === id));
-      if (stay.length) land(stay);
-      if (!flights.length) return;
-      let flying = flights.length;
-      const stop = launchFlights(
-        flights,
-        landing,
-        (landed) => {
-          land(landed);
-          flying -= landed.length;
-          if (flying === 0) stopFlights.current.delete(stop);
-        },
-        { onScreenOnly: !pool }
-      );
-      stopFlights.current.add(stop);
-    };
-    if (!pool) {
-      afterTrayReveal(launch);
-      return;
-    }
-    // Beside the sidebar the workspace scrolls, so the tray can be off screen
-    afterTrayReveal(() => {
+        // Transparent by now, so none shows before it rises
+        land(ids);
+      };
       if (!trayHidden()) {
-        launch();
+        rise();
         return;
       }
+      // Beside the sidebar the workspace scrolls, so the tray can be off screen
       const workspace = workspaceRef.current;
-      workspace?.addEventListener('scrollend', launch);
+      const stopWaiting = () => {
+        waited();
+        clearTimeout(timer);
+        workspace?.removeEventListener('scrollend', scrolled);
+        window.removeEventListener('scrollend', scrolled);
+      };
+      const scrolled = () => {
+        stopWaiting();
+        rise();
+      };
+      const waited = untilDone(() => {
+        stopWaiting();
+        land(ids);
+      });
+      workspace?.addEventListener('scrollend', scrolled);
       // On phones only iOS's keyboard scrolls the window, the one way the tray is off
       // screen
-      window.addEventListener('scrollend', launch);
+      window.addEventListener('scrollend', scrolled);
       // Where scrollend isn't fired, or the scroll is cut short
-      const timer = window.setTimeout(launch, SCROLL_WAIT);
-      cleanUp = () => {
-        clearTimeout(timer);
-        workspace?.removeEventListener('scrollend', launch);
-        window.removeEventListener('scrollend', launch);
-      };
+      const timer = window.setTimeout(scrolled, SCROLL_WAIT);
       boardBoxRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
     });
   }
@@ -2637,13 +2632,12 @@ export default function Editor() {
         : type.addCard(graphic, item, index);
     applyPlaced(placed);
     if ('error' in placed || !tile) return;
-    const thumb = tile.querySelector('img') ?? undefined;
-    flyIn([{ id: item.id, thumb, own: true, src: card.thumb }]);
+    const thumb = tile.querySelector('img');
+    if (thumb) flyIn(item.id, thumb, card.thumb);
   }
 
-  // Leaves out any already on the board or in the tray. `button` is the pool, whose
-  // thumbnails they fly from.
-  function addPool(pool: Pool, button: HTMLElement) {
+  // Leaves out any already on the board or in the tray
+  function addPool(pool: Pool) {
     // Adding ends a split being made, as the result menu's choices do
     if (splitPicker) setPicking(null);
     const cards = loadablePoolCards(pool);
@@ -2657,8 +2651,8 @@ export default function Editor() {
         [item, ...(item.split ? [item.split] : [])].map(key)
       )
     );
-    const fresh = cards.flatMap((card, i) => (have.has(key(card)) ? [] : [{ card, i }]));
-    const items = fresh.map(({ card }) => toItem(card));
+    const fresh = cards.filter((card) => !have.has(key(card)));
+    const items = fresh.map(toItem);
     const placed = importTrayCards(graphic.tray, items);
     const added = items.slice(0, placed.tray.items.length - graphic.tray.items.length);
     // From this render's board, as applyPlaced is
@@ -2686,44 +2680,21 @@ export default function Editor() {
     // Not inline: the React Compiler skips a component with a call as an object key
     const addsKey = poolAddsKey(graphic.kind, pool);
     setPoolAdds((adds) => ({ ...adds, [addsKey]: added.map((item) => item.id) }));
-    const thumbs = [...button.querySelectorAll('img')];
-    setFlyingPools((f) => new Set(f).add(pool.name));
-    flyIn(
-      added.map((item, n) => ({
-        id: item.id,
-        thumb: thumbs[fresh[n].i % thumbs.length],
-        own: fresh[n].i < thumbs.length,
-        src: fresh[n].card.thumb,
-      })),
-      {
-        pool: true,
-        onDone: () => setFlyingPools((f) => new Set([...f].filter((name) => name !== pool.name))),
-      }
-    );
+    riseInPool(added.map((item) => item.id));
   }
 
   const loadablePoolCards = (pool: Pool) =>
     pool.cards.filter((card) => !failedPoolCards.has(resultKey(card)));
-  const poolsInTray = usePoolsInTray(
-    poolAdds,
-    graphic.kind,
-    trayShown ? graphic.tray.items : null,
-    flyingPools
-  );
+  const poolsInTray = usePoolsInTray(poolAdds, graphic.kind, trayShown ? graphic.tray.items : null);
 
-  function pickPool(pool: Pool, button: HTMLElement) {
+  function pickPool(pool: Pool) {
     const ids = poolsInTray.get(pool.name);
     if (pool.filter) filterToSet(pool.filter);
-    else if (ids) removePool(pool, ids, button);
-    else addPool(pool, button);
+    else if (ids) removePool(ids);
+    else addPool(pool);
   }
 
-  function removePool(pool: Pool, ids: string[], button: HTMLElement) {
-    const spot = landing();
-    const from = ids.map((id) => {
-      const box = spot(id);
-      return box && onScreen(box) ? box : null;
-    });
+  function removePool(ids: string[]) {
     const gone = new Set(ids);
     // Its entry in poolAdds stays: undoing the removal brings the cards back with the same
     // ids, so it reads Remove again
@@ -2734,54 +2705,6 @@ export default function Editor() {
     }));
     setSelectedId((selected) => (selected && gone.has(selected) ? null : selected));
     showToast(removedMessage(ids.length), { undo: true });
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // By its place in the pool's preview, since the pool may have added only some of its
-    // cards; past it, the preview's again in turn, as they flew in
-    const thumbs = [...button.querySelectorAll('img')];
-    const cards = loadablePoolCards(pool);
-    const placeOf = (id: string) => {
-      const item = graphic.tray.items.find((i) => i.id === id);
-      return cards.findIndex((c) => c.set === item?.set && c.number === item?.number);
-    };
-    const thumbOf = (id: string) => {
-      const at = placeOf(id);
-      return at < 0 ? thumbs.at(-1) : thumbs[at % thumbs.length];
-    };
-    const flights: Flight[] = ids.flatMap((id, i) => {
-      const thumb = thumbOf(id);
-      const box = from[i];
-      if (!thumb || !box) return [];
-      const at = placeOf(id);
-      const own = thumbs[at] && thumb.complete && thumb.currentSrc;
-      return [{ id, src: own || cards[at]?.thumb || thumb.src, from: box }];
-    });
-    if (!flights.length) return;
-    // Gone, if the pools closed meanwhile
-    const back = () => (id: string) => {
-      const thumb = thumbOf(id);
-      if (!thumb?.isConnected) return null;
-      const box = thumb.getBoundingClientRect();
-      if (!box.width) return null;
-      return {
-        left: box.left,
-        top: box.top,
-        width: box.width,
-        height: box.height,
-        radius: parseFloat(getComputedStyle(thumb).borderTopLeftRadius) || 0,
-      };
-    };
-    let flying = flights.length;
-    const stop = launchFlights(
-      flights,
-      back,
-      (landed) => {
-        flying -= landed.length;
-        if (flying === 0) stopFlights.current.delete(stop);
-      },
-      // They wait where they were in the tray, since the cards themselves are gone
-      { showWaiting: true }
-    );
-    stopFlights.current.add(stop);
   }
 
   // Flushed, so the field can take focus. Not on touch screens: a double tap there would
@@ -2913,7 +2836,7 @@ export default function Editor() {
     setSelectedId(null);
     // A card tray sliding in or out finishes first, so none of it is half drawn
     flushSync(trayReveal.finish);
-    // Cards still flying in from the sidebar land now, so they're in the image
+    // Cards still coming in from the sidebar land now, so they're in the image
     stopFlights.current.forEach((stop) => stop());
     await Promise.allSettled(
       [...boardPlacements, ...(exportTray ? trayPlacements : [])]
@@ -3458,6 +3381,7 @@ export default function Editor() {
 
                   {!searchShown && (
                     <FeaturedPools
+                      newest={newestPool}
                       failed={failedPoolCards}
                       inTray={poolsInTray}
                       {...poolHandlers}

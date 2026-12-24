@@ -765,7 +765,7 @@
   }
 }
 
-/* Brighter, so the press shows before the cards fly */
+/* Brighter, so the press shows before the cards come in */
 .pool:active {
   background: var(--tb-option-hover);
 }

@@ -48,7 +48,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - `tier-list.md` and `blank-canvas.md`: each graphic's own rules.
 - `card-tray.md`: the card tray under the board.
 - `editing.md`: selecting cards, the card menu, View, the Add Cards tab and search, the keyboard on the board, Clear, undo, the window and sidebar layout, and hiding the sidebar.
-- `flying-in.md`: cards flying from the sidebar to the board.
+- `flying-in.md`: how cards added from the sidebar come in: a search result flies, a pool rises into the card tray.
 - `tcgdex.md`: card data and images (TCGdex, CardCorpus, pokemon-tcg-data), licensing and search order.
 - `saving.md`: autosave, document versions and strict parsing.
 - `share-links.md`: Save & Share's buttons and board links.

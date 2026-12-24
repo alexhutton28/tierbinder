@@ -34,7 +34,7 @@ export type CanvasProps<G> = {
   onCardDrop: (id: string, x: number, y: number) => boolean;
   // The board's card width, or over the card tray, the tray's (CardNode's dragWidth)
   cardDragWidth: (center: Point) => number;
-  // Copies of these are flying in from the sidebar (CardNode's `hidden`)
+  // Added from the sidebar but not shown yet (CardNode's `hidden`)
   arriving: ReadonlySet<string>;
   // Also moves the selected card there, through `moveCardTo`. `emptySpace`: pressed on
   // nothing but the board, not a label, which only picks the target.
