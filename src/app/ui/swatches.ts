@@ -1,17 +1,12 @@
 import { TIER_COLORS } from '../graphics/tier-list/model';
 
-// The color picker's Swatches: recommended colors for the board, a column per hue, each
-// from palest to deepest: red, orange, yellow, green and blue, Storm, purple and pink,
-// then Petrel. The tiers' colors are the middle of their columns,
-// two shades either side of them mixed toward white and black; Storm and Petrel are the design
-// system's own shades. They're suggestions for the user's own colors
-// (see Exceptions in the design system), not interface colors.
+// Suggestions for the user's own colors (see Exceptions in the design system), not
+// interface colors. The tiers' colors are the middle of their columns; Storm and Petrel are
+// the design system's own shades.
 
 export type Swatch = { name: string; color: string };
 
-// How far each shade is mixed toward white (positive) or black (negative), palest first;
-// 0 is the hue itself
-// (the tiers' own colors in the middle, two lighter and two darker)
+// Toward white (positive) or black (negative), palest first; 0 is the hue itself
 const SHADE_MIX = [0.45, 0.2, 0, -0.25, -0.5];
 const SHADE_NAMES = ['Pale', 'Light', '', 'Dark', 'Deep'];
 
@@ -34,14 +29,12 @@ const shaded = (hue: string, base: string): Swatch[] =>
     color: mix(base, amount),
   }));
 
-// The design system's own shades, named as it names them ("Petrel 500")
 const fixed = (hue: string, shades: [number, string][]): Swatch[] =>
   shades.map(([shade, color]) => ({ name: `${hue} ${shade}`, color }));
 
-// The tiers' first seven colors' names (TIER_COLORS); its gray gives way to Petrel's
+// TIER_COLORS's first seven; its gray gives way to Petrel's
 const TIER_HUES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple', 'Pink'];
 
-// Columns, left to right
 const COLUMNS: Swatch[][] = [
   ...TIER_HUES.slice(0, 5).map((hue, i) => shaded(hue, TIER_COLORS[i])),
   fixed('Storm', [
@@ -64,7 +57,6 @@ const COLUMNS: Swatch[][] = [
 export const SWATCH_COLUMNS = COLUMNS.length;
 export const SWATCH_ROWS = SHADE_MIX.length;
 
-// Row by row (palest first), with each one's column and row
 export const SWATCHES = SHADE_MIX.flatMap((_, row) =>
   COLUMNS.map((c, column) => ({ ...c[row], column, row }))
 );

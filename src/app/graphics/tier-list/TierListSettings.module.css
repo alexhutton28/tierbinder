@@ -1,10 +1,6 @@
-/* A tier's name: one line as tall as the other fields, a line taller for each line break
-   (its rows, as --rows), never scrolling up and down or resized by hand. Its height is
-   set, not left to the browser's sizing of a textarea's rows (which differs: in Safari it
-   came out shorter than the swatch and remove button beside it, so they sat low), and its
-   line is --tb-row-line, so 1lh is exact everywhere and the text sits centered in the
-   first row. On the textarea, to win over the fields' own
-   textarea padding (globals.css). */
+/* --rows is its line breaks plus one. The height is set, not left to the browser's sizing
+   of a textarea's rows: in Safari it came out shorter than the swatch and remove button
+   beside it. On the textarea, to win over the fields' own textarea padding (globals.css). */
 textarea.name {
   --rows: 1;
 
@@ -15,14 +11,12 @@ textarea.name {
   resize: none;
 }
 
-/* The tier's swatch, centered on its name's first line */
 .swatch {
   display: flex;
   align-items: center;
   height: var(--tb-control-height);
 }
 
-/* Feather's x in a tier's remove button */
 .removeIcon {
   flex: none;
   width: var(--tb-icon);
@@ -31,18 +25,15 @@ textarea.name {
   mask: url('/x.svg') center / contain no-repeat;
 }
 
-/* A tier's remove button: as wide as its x, so the x is the row's gap after the name
-   (as the gap between the swatch and the name is before it) and ends the row at the
-   panel's edge, as the handle starts it; as tall as the row's field (element and class, to outweigh Button's
-   square icon button) */
+/* As wide as its x, so the x ends the row at the panel's edge, as the handle starts it.
+   Element and class, to outweigh Button's square icon button. */
 button.remove {
   width: var(--tb-icon);
   aspect-ratio: auto;
 }
 
-/* On touch screens the remove buttons take presses 44px tall, reaching across the gap
-   before them and the panel's padding after them (not over the name field), the rows
-   keeping their size and spacing */
+/* 44px tall, reaching across the gap before them and the panel's padding after them, but
+   not over the name field */
 @media (pointer: coarse) {
   .remove {
     position: relative;
@@ -56,15 +47,13 @@ button.remove {
   }
 }
 
-/* The tier rows, 8px apart, as the section's other parts are */
 .rows {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
 }
 
-/* While a tier is dragged by its handle, the rows it passes slide out of its way on the
-   spring (at once under reduced motion); the dragged row follows the pointer over them */
+/* The rows a dragged tier passes slide out of its way; it follows the pointer */
 .rows[data-dragging] .row {
   transition: transform var(--duration-move) var(--ease-spring);
 }
@@ -81,7 +70,6 @@ button.remove {
   }
 }
 
-/* Feather's menu (three lines) in a tier's handle */
 .handleIcon {
   flex: none;
   width: var(--tb-icon);
@@ -90,10 +78,9 @@ button.remove {
   mask: url('/menu.svg') center / contain no-repeat;
 }
 
-/* A tier's handle: as wide as its icon, starting the row at the panel's edge, 8px before
-   the swatch, as the remove button's x ends it; as tall as the row's field (element and
-   class, to outweigh Button's square icon button). A finger on it drags the tier rather
-   than scrolling the sidebar, and it stays lit while its tier is dragged. */
+/* As wide as its icon, starting the row at the panel's edge. A finger on it drags the tier
+   instead of scrolling the sidebar. Element and class, to outweigh Button's square icon
+   button. */
 button.handle {
   width: var(--tb-icon);
   aspect-ratio: auto;
@@ -111,9 +98,8 @@ button.handle:disabled {
   cursor: grabbing;
 }
 
-/* On touch screens the handles take presses 44px tall, reaching across the panel's
-   padding before them and the gap after them (not over the swatch), as the remove
-   buttons do */
+/* 44px tall, reaching across the panel's padding before them and the gap after them, but
+   not over the swatch */
 @media (pointer: coarse) {
   .handle {
     position: relative;

@@ -1,12 +1,9 @@
-// Scrolls what just opened into view in whatever scrolls it: the sidebar's tab panel beside
-// the board with a mouse, the whole sidebar under b8 and on touch screens. Only scrolls down, only as far as needed to show it with REVEAL_MARGIN under
-// it, and never past the top of `el`, so whatever opened it stays in sight when it's taller
-// than the panel.
+// Scrolls down only as far as needed, and never past the top of `el`, so whatever opened it
+// stays in sight when it's taller than the panel
 
 const REVEAL_MARGIN = 16;
-// The longest something takes to slide open: past --duration-drop (a disclosure) and
-// --duration-move (the card tray sliding in under a phone's board, moving the sidebar).
-// Followed that long unless the disclosure's own transitionend comes first
+// Past --duration-drop (a disclosure) and --duration-move (the card tray sliding in under a
+// phone's board, moving the sidebar)
 const OPEN_WAIT = 600;
 
 function scroller(el: HTMLElement) {
@@ -15,16 +12,14 @@ function scroller(el: HTMLElement) {
   return box;
 }
 
-// How far to scroll down to show `el` as it is now
 function hiddenBelow(el: HTMLElement, box: HTMLElement) {
   const { top, bottom } = el.getBoundingClientRect();
   const view = box.getBoundingClientRect();
   return Math.min(bottom + REVEAL_MARGIN - view.bottom, top - view.top);
 }
 
-// Something sliding open (Bulk Import, Card Tray's rows): the panel follows its foot down
-// each frame as it grows, from the moment it starts, since it can't scroll to where the
-// foot will be until the panel is that tall
+// Followed each frame as it grows, since the panel can't scroll to where the foot will be
+// until it's that tall
 export function followOpen(el: HTMLElement) {
   const box = scroller(el);
   if (!box) return;
@@ -38,7 +33,6 @@ export function followOpen(el: HTMLElement) {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     el.removeEventListener('transitionend', onEnd);
-    // Its final size, once more
     const hidden = hiddenBelow(el, box);
     if (hidden > 0) box.scrollTop += hidden;
   };
@@ -50,14 +44,11 @@ export function followOpen(el: HTMLElement) {
   frame = requestAnimationFrame(follow);
 }
 
-// The longest a smooth scroll back to the top is waited for, where neither the top nor
-// scrollend comes (a hidden tab)
+// Where neither the top nor scrollend comes (a hidden tab)
 const TOP_WAIT = 800;
 
-// Scrolls a box (the sidebar, where it scrolls as one) back to its top (smoothly, unless motion is
-// reduced), then runs `then`: what changes its contents (clearing the search) waits until
-// it's there, so the scroll isn't cut short by the contents shrinking under it. Done once the top is reached
-// (Safari has no scrollend), at scrollend, or after TOP_WAIT
+// `then` changes the box's contents, so it waits until the top is reached: the scroll would
+// be cut short by the contents shrinking under it. Safari has no scrollend.
 export function toTopThen(box: HTMLElement, then: () => void) {
   if (box.scrollTop <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     box.scrollTop = 0;

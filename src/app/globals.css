@@ -4,10 +4,9 @@
    hand. */
 @import '../../design/theme.css';
 
-/* The main layout change: the sidebar beside the board (`beside:`, `@variant beside`). From
-   b8 up, and on a short but wide enough window, landscape from b6 (a phone turned sideways),
-   where stacking the board over the sidebar would leave the board a strip. Editor.tsx's
-   wideQuery is the same query. */
+/* The sidebar beside the board: from b8 up, and landscape from b6 (a phone turned
+   sideways), where stacking the board over the sidebar would leave the board a strip.
+   Editor.tsx's wideQuery is the same query. */
 @custom-variant beside {
   /* stylelint-disable-next-line media-query-no-invalid -- Tailwind fills in --theme() */
   @media (width >= --theme(--breakpoint-b8)) {
@@ -20,8 +19,8 @@
   }
 }
 
-/* The type scale, from design/hutton-design-system.md. Written here because the token
-   generator has no type scale yet. */
+/* From design/hutton-design-system.md. Written here because the token generator has no type
+   scale yet. */
 @theme static {
   --text-field: 1rem;
   --text-body: 0.875rem;
@@ -36,22 +35,19 @@ body {
   overflow: hidden;
 }
 
-/* Text sits on the font's own line height, not Tailwind's 1.5, so a line takes about the
-   room its letters do and gaps measure what they look like. Sizes that need a set line
-   (text-caption) keep it. Past the page's edges (a rubber-band scroll, should one get
-   through) it's the top bar's color above and the sidebar's below, as at the page's own top
-   and foot on a phone. */
+/* The font's own line height, not Tailwind's 1.5, so gaps measure what they look like. The
+   background shows past the page's edges in a rubber-band scroll. */
 html {
   background: linear-gradient(var(--color-petrel-950) 50%, var(--color-petrel-900) 50%)
     var(--color-petrel-900);
   line-height: normal;
 
-  /* No gray flash on a tap in iOS Safari: every control has its own pressed state */
+  /* iOS Safari's gray flash on a tap: every control has its own pressed state */
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Buttons, links and images are things to press, not text to select: no selection
-   highlight from a double-click, drag or select-all, and images can't be dragged off */
+/* No selection highlight from a double-click, drag or select-all, and images can't be
+   dragged off */
 button,
 a,
 img,
@@ -61,15 +57,13 @@ canvas,
   -webkit-user-drag: none;
 }
 
-/* Selected text in Storm 600, the chosen segment's color, rather than the browser's blue */
 ::selection {
   background: var(--color-storm-600);
   color: var(--color-petrel-50);
 }
 
-/* TierBinder's interface: the look is in design/hutton-design-system.md. Set on the body
-   so the page background can use it too. The board keeps its own colors (see Exceptions
-   there). */
+/* On the body so the page background can use it too. The board keeps its own colors (see
+   Exceptions in design/hutton-design-system.md). */
 body {
   --tb-page: var(--color-petrel-950);
   --tb-top: var(--color-petrel-950);
@@ -77,19 +71,12 @@ body {
   --tb-line: var(--color-petrel-800);
   --tb-text: var(--color-petrel-100);
   --tb-heading: var(--color-petrel-50);
-
-  /* Section headings: Storm marks the panel's structure and state (the chosen segment, links) */
   --tb-section-heading: var(--color-storm-100);
   --tb-muted: var(--color-petrel-400);
 
-  /* What a setting is called (its row's label): a step lighter than muted help text, so it
-     reads before the sentences that explain things */
+  /* A setting's name (its row's label) */
   --tb-label: var(--color-petrel-300);
-
-  /* A row's label under the pointer: a step brighter, not all the way to the text color */
   --tb-label-hover: var(--color-petrel-200);
-
-  /* Links (the credits' TCGdex, Legal and the info button), and on hover */
   --tb-link: var(--color-storm-200);
   --tb-link-hover: var(--color-storm-100);
   --tb-control-hover: var(--color-petrel-800);
@@ -97,19 +84,13 @@ body {
   --tb-control-border: var(--color-petrel-700);
   --tb-field: var(--color-petrel-950);
 
-  /* Fields' edges (and toggles', checkboxes' and the segmented box's, in the fields'
-     colors): Petrel 500, the first step past WCAG's 3:1 for a control's outline on the
-     sidebar and in a field. Buttons and popups keep Petrel 700, since their words name them. */
+  /* Petrel 500 is the first step past WCAG's 3:1 for a control's outline on the sidebar and
+     in a field. Buttons and popups keep Petrel 700, since their words name them. */
   --tb-field-border: var(--color-petrel-500);
-
-  /* An unticked checkbox or a swatch under the pointer */
   --tb-field-border-hover: var(--color-petrel-400);
-
-  /* A focused text field's edge: brighter than its resting edge, in the lit search icon's color */
   --tb-field-focus: var(--color-storm-300);
 
-  /* The color picker's handles: a light ring, with a faint dark edge (Petrel 950 at
-     35%, enough to show on white without darkening the ring) and the popup's shadow */
+  /* The dark edge is Petrel 950 at 35%, enough to show on white without darkening the ring */
   --tb-picker-handle: var(--color-petrel-50);
   --tb-handle-edge: color-mix(in srgb, var(--color-petrel-950) 35%, transparent);
   --tb-handle-shadow: 0 0 0 var(--tb-line-width) var(--tb-handle-edge), var(--tb-popup-shadow);
@@ -122,13 +103,10 @@ body {
   --tb-option-hover: var(--color-petrel-700);
   --tb-segment-on: var(--color-storm-600);
   --tb-segment-on-text: var(--color-petrel-50);
-
-  /* A shape's ratio tag (ui/RatioPill.tsx): quiet, a step off the sidebar */
   --tb-pill: var(--color-petrel-800);
   --tb-pill-text: var(--color-petrel-300);
 
-  /* A settings toggle's knob while it's off (ui/Toggle.tsx), in the fields' line color,
-     past 3:1 on the field; on, it's --tb-segment-on */
+  /* Past 3:1 on the field; on, the knob is --tb-segment-on */
   --tb-toggle-off: var(--color-petrel-500);
   --tb-popup-shadow: 0 8px 24px color-mix(in srgb, var(--color-petrel-950) 45%, transparent);
   --tb-focus: var(--color-storm-200);
@@ -147,96 +125,75 @@ body {
   --tb-line-width: 1px;
   --tb-focus-width: 2px;
 
-  /* The top bar: under b8, the logo's row (--tb-logo-height, which layout.tsx sets from
-     Logo.tsx) with 9px above and below it (8px plus the line's width, no line drawn), as
-     the sidebar's nav has under its line, so the logo is as far above the board as the nav
-     is below it. Beside the board, see below. */
+  /* Under b8: the logo's row (--tb-logo-height, which layout.tsx sets from Logo.tsx) with
+     8px plus a line's width above and below it, as the sidebar's nav has under its line */
   --tb-top-height: calc(var(--tb-logo-height) + 2 * (var(--spacing-3) + var(--tb-line-width)));
 
-  /* How much more room the logo has above it than below it in the top bar (none under b8) */
+  /* How much more room the logo has above it than below it */
   --tb-top-offset: 0px;
 
   /* How far .tierbinder-status reaches under the status bar's inset: WebKit only reads a
      fixed element's background color for iOS Safari's bars when it's over 10px tall */
   --tb-status-sampler: 11px;
   --tb-control-height: 32px;
-
-  /* A small control inside a popup, sitting by a caption (the color picker's view switch) */
   --tb-control-height-small: 24px;
   --tb-icon: 16px;
 
-  /* A named color's swatch, in its box (ui/ColorField): the box's height less its line and
-     4px on each side, so it sits 4px inside the border all round (22px) */
+  /* The box's height less its line and 4px on each side */
   --tb-chip: calc(var(--tb-control-height) - 2 * (var(--tb-line-width) + var(--spacing-2)));
 
-  /* A line of a row whose control or touch target is centered on its words' first line
-     (toggles, checkboxes, text buttons): the font's size with 2px above and below, close
-     to the font's own line. Set, so 1lh is exact: with the font's own (normal) line,
-     Safari's 1lh comes out taller than the line the words take, and the controls sat low.
-     Its em is the element's own where it's used. */
+  /* The font's size with 2px above and below. Set, so 1lh is exact: with the font's own
+     (normal) line, Safari's 1lh comes out taller than the line the words take, and controls
+     centered on it sat low. Its em is the element's own where it's used. */
   --tb-row-line: calc(1em + 2 * var(--spacing-1));
   --tb-scrollbar: 8px;
-
-  /* How tall a viewed card (View, in the card menu) can be */
   --tb-view-height: 80dvh;
-
-  /* One sweep of a loading placeholder's shimmer */
   --tb-shimmer: 1.5s;
 
-  /* The smallest comfortable thing to tap (Apple's guideline) */
+  /* Apple's guideline */
   --tb-touch-target: 44px;
 
-  /* A dialog's width (the shared-board dialog): chosen by eye, room for its question on
-     two lines and its buttons in a row */
+  /* Chosen by eye */
   --tb-dialog-width: 352px;
 
-  /* The space between a sidebar tab's sections (the tab panels' gap). Off the spacing
-     scale on purpose, picked by eye between its 16px and 32px: it's for this one job, so
-     reach for a step of the scale elsewhere rather than reusing it */
+  /* Off the spacing scale on purpose, picked by eye between its 16px and 32px: it's for
+     this one job, so reach for a step of the scale elsewhere rather than reusing it */
   --tb-section-gap: 24px;
-
-  /* A color's swatch: as tall as a toggle (the small control's height) */
   --tb-swatch: var(--tb-control-height-small);
 
-  /* A slider that snaps to a few sizes (ui/StepSlider.tsx): its track's width, chosen by
-     eye (see Exceptions), the track's line, widening from a line's width at the small end
-     to 4px at the large end, and its knob, 2px inside an icon's height */
+  /* The width is chosen by eye (see Exceptions); the track widens from a line's width at
+     the small end to 4px at the large end */
   --tb-slider-width: 64px;
   --tb-slider-track-start: var(--tb-line-width);
   --tb-slider-track-end: var(--spacing-2);
   --tb-slider-knob: calc(var(--tb-icon) - 2 * var(--spacing-1));
 
-  /* The color picker: its width (react-colorful's own default size, chosen by eye; see
-     Exceptions), its hue bar's height and the width of that bar's handle */
+  /* react-colorful's own default size, chosen by eye (see Exceptions) */
   --tb-picker-width: 200px;
   --tb-hue-height: 12px;
   --tb-hue-handle: 8px;
   --tb-hue-handle-height: 16px;
   --tb-number-field: 64px;
 
-  /* The default sidebar width until the main nav is measured: Editor.tsx then sets it on
-     the sidebar column to fit the nav with every label, the hide button and 8px each side */
+  /* Until the main nav is measured: Editor.tsx then sets it to fit the nav */
   --tb-sidebar-default: 400px;
 
   /* Chosen by eye (see Exceptions) */
   --tb-sidebar-min: 250px;
 
-  /* A tooltip's widest, so a long one (every ticked set) wraps into a few lines */
+  /* So a long one (every ticked set) wraps into a few lines */
   --tb-tooltip-max: 40ch;
 
-  /* The workspace never gets narrower than this, which caps the sidebar: the main area
-     keeps its space, as in most editors with resizable panels */
+  /* Caps the sidebar: the workspace never gets narrower than this */
   --tb-workspace-min: var(--breakpoint-b5);
 
-  /* The sidebar's resize handle: how far either side of the line grabs it, and how long
-     the pointer rests on it before it lights up, so passing over doesn't flash it */
+  /* How far either side of the line grabs the handle, and how long the pointer rests on it
+     before it lights up, so passing over doesn't flash it */
   --tb-handle-hit: 8px;
   --tb-handle-line: 2px;
   --tb-handle-hover-delay: 150ms;
 
-  /* Image sizes, chosen by eye (see Exceptions): search results' thumbnails at their
-     smallest width, Medium (--tb-thumb-width, the default) and Small and Large, their
-     height in the cards' shape */
+  /* Chosen by eye (see Exceptions) */
   --tb-thumb-width: 80px;
   --tb-thumb-small: 60px;
   --tb-thumb-large: 120px;
@@ -245,16 +202,12 @@ body {
   --tb-thumb-ratio: calc(111 / 80);
   --tb-thumb-height: calc(var(--tb-thumb-width) * var(--tb-thumb-ratio));
 
-  /* Under b8, the strips the page leaves under iOS's status bar (Dynamic Island) and over its
-     home indicator and toolbar are the top bar's color and the sidebar's, so the page runs
-     on into them: the top stays the header's color while the sidebar is folded and the top
-     bar has gone, and the foot is the sidebar's (the main's bottom padding). Beside the
-     board, the page's own color. Under the gradient, a background color for iOS Safari to
-     tint its bars with (26 up ignores theme-color and reads the body's background-color,
-     where a gradient alone left them white): the sidebar's, which is also what shows
-     around the keyboard and its toolbar. The top takes the top bar's color from
-     .tierbinder-status (a fixed element at the window's edge wins over the body), and the
-     bottom from the sticky sidebar */
+  /* The strips under iOS's status bar and over its home indicator are the top bar's color
+     and the sidebar's. iOS Safari (26 up) ignores theme-color and tints its bars from the
+     body's background-color, where a gradient alone left them white, so there's one under
+     the gradient. The top takes the top bar's color from .tierbinder-status instead (a
+     fixed element at the window's edge wins over the body), and the bottom from the sticky
+     sidebar. */
   background: linear-gradient(
       var(--tb-top) env(safe-area-inset-top),
       var(--tb-page) env(safe-area-inset-top),
@@ -273,18 +226,13 @@ body {
   }
 }
 
-/* Under b8, the strip under iOS's status bar (the Dynamic Island) in the top bar's color,
-   fixed at the window's top so it stays there when iOS scrolls the window for the keyboard
-   or the sidebar is folded, and so iOS Safari (26 up) tints its top bar from it rather than
-   from the body's color, the sidebar's. Safari 26 keeps the page out from under its status
-   bar (the inset is 0) and fills that strip with the color of a fixed element at the
-   page's top edge, one it reads only when it's over 10px tall and, being found by where it
-   is, frontmost there: so the strip is the inset (its top border, painted) and
-   --tb-status-sampler under it (its background, clipped to its text, of which it has none,
-   so it paints nothing but is still the color Safari reads), over the top bar. Being fixed,
-   the painted part covers the page's content, but only in the status bar's strip, which
-   the page keeps clear: the top bar there is the same color, and the folded workspace pads
-   it. Layered things (View's dimming, toasts, popups) stay over it. */
+/* Under b8, the strip under iOS's status bar. Fixed, so it stays there when iOS scrolls the
+   window for the keyboard. Safari 26 keeps the page out from under its status bar (the
+   inset is 0) and fills that strip with the color of a fixed element at the page's top
+   edge, one it reads only when it's over 10px tall and frontmost there: so the strip is the
+   inset (its top border, painted) and --tb-status-sampler under it (its background, clipped
+   to its text, of which it has none, so it paints nothing but is still the color Safari
+   reads). */
 .tierbinder-status {
   position: fixed;
   inset: 0 0 auto;
@@ -309,9 +257,7 @@ body {
   color-scheme: dark;
 }
 
-/* Scrollbars, the page's own included: a thin, fully rounded thumb in the controls' border color, on no track.
-   Browsers with scrollbar-color (Chrome, Firefox) use it; Safari draws the WebKit
-   scrollbar, 8px wide with the thumb inset 2px, lighter on hover. */
+/* Chrome and Firefox have scrollbar-color; Safari draws the WebKit scrollbar */
 body * {
   scrollbar-width: thin;
   scrollbar-color: var(--tb-scroll-thumb) transparent;
@@ -339,43 +285,34 @@ body * {
   }
 }
 
-/* The sidebar's tab panels: 8px at the sides to line up with the main nav (.sideHead in
-   Editor.module.css), and another 8px above, so a tab's first heading sits 16px under the
-   nav (the nav's own 8px alone felt cramped). Beside the board that 8px scrolls away with
-   the panel, under the nav */
+/* The sides line up with the main nav (.sideHead in Editor.module.css) */
 .tierbinder-panel {
-  /* 16px below, so the last row doesn't sit on the panel's bottom edge
-     when scrolled to the end */
   padding: var(--spacing-3) var(--spacing-3) var(--spacing-4);
 
   /* The containing block for what's absolutely placed inside (screen reader text, say), so
      it scrolls and clips with the panel instead of hanging past it and scrolling the page */
   position: relative;
 
-  /* None under Save & Share, where the sidebar's foot (the credits) follows with its own
-     room above it */
+  /* The sidebar's foot (the credits) follows with its own room above it */
   &:has(+ footer:not([hidden])) {
     padding-bottom: 0;
   }
 
   @variant beside {
-    /* Beside the board the panel scrolls on its own, and an overlay scrollbar (a Mac's)
-       is drawn over the panel's edge, taking no room: the room for it here keeps the
-       controls 8px clear of it rather than flush against it */
+    /* An overlay scrollbar (a Mac's) is drawn over the panel's edge, taking no room: the
+       room for it here keeps the controls 8px clear of it */
     padding-inline-end: calc(var(--spacing-3) + var(--tb-scrollbar));
   }
 }
 
-/* A subheader inside a section or a popup, naming what's under it: small and muted */
 .tierbinder-caption {
   color: var(--tb-muted);
   font-size: var(--text-caption);
   font-weight: 600;
 }
 
-/* Trimmed to the capitals at the top, so the space above a heading (under the main nav,
-   or past the section before) reaches its letters rather than the font's empty ascender
-   room */
+/* Trimmed to the capitals at the top, so the space above a heading reaches its letters
+   rather than the font's empty ascender room */
 .tierbinder-heading {
   color: var(--tb-section-heading);
   font-size: var(--text-field);
@@ -383,9 +320,6 @@ body * {
   text-box: trim-start cap alphabetic;
 }
 
-/* A setting: its label (.tierbinder-prop-label) over its control or value, 4px apart,
-   the control spanning the room it's given, so the name sits right on what it names
-   rather than across the panel from it */
 .tierbinder-prop {
   display: flex;
   flex-direction: column;
@@ -393,20 +327,15 @@ body * {
   min-width: 0;
 }
 
-/* What a setting is called: the body size in the labels' Petrel 300, a step under the
-   section's 16px heading, at 500 so it reads as a name over the control's own words */
 .tierbinder-prop-label {
   color: var(--tb-label);
   font-size: var(--text-body);
   font-weight: 500;
 }
 
-/* Two short settings that go together side by side (Type and Shape, a board's two
-   colors), half each, their controls lined up along the bottom. Each keeps room for its
-   whole value (fit-content), so when the panel is too narrow for both the second wraps
-   under the first rather than either being cut short; sized by what's in them, not a
-   chosen breakpoint. A short setting on its own (Save & Share's Shape, Tray Color) is a pair
-   of one: an empty second half keeps it half wide, as it would be beside another. */
+/* Each half keeps room for its whole value (fit-content), so when the panel is too narrow
+   for both the second wraps under the first rather than either being cut short. A setting
+   on its own is a pair of one: an empty second half keeps it half wide. */
 .tierbinder-pair {
   display: flex;
   flex-wrap: wrap;
@@ -441,9 +370,8 @@ body * {
   }
 }
 
-/* A search field's clear button: Feather's x-circle at the field's end, 8px in, with the
-   field's height and that padding as its target; it lights up on hover. The field (in a
-   position: relative box) leaves room for it with its right padding. */
+/* In a position: relative box with the field, which leaves room for it with its right
+   padding */
 .tierbinder-clear {
   position: absolute;
   inset-block: 0;
@@ -467,8 +395,7 @@ body * {
   color: var(--tb-text);
 }
 
-/* On touch screens it takes presses as a 44px target centered on the icon, reaching a
-   little past the field, as the sidebar toggle's does */
+/* A 44px target centered on the icon, reaching a little past the field */
 @media (pointer: coarse) {
   .tierbinder-clear::before {
     position: absolute;
@@ -498,10 +425,8 @@ textarea.tierbinder-field {
   box-shadow: var(--tb-popup-shadow);
 }
 
-/* A popup floating in the top layer (a popover) under its button, placed by useAnchored
-   (ui/anchored.ts) from --anchor-top, --anchor-left and the widths: at least as wide as
-   the button, and kept 8px inside the window, sliding left when it would hang off the
-   right. Resets the popover's own placement. */
+/* Placed by useAnchored (ui/anchored.ts) from --anchor-top, --anchor-left and the widths,
+   and kept 8px inside the window. Resets the popover's own placement. */
 .tierbinder-anchored {
   --edge: var(--spacing-3);
 
@@ -520,7 +445,7 @@ textarea.tierbinder-field {
   color: var(--tb-text);
 }
 
-/* Above its button (useAnchored found more room there), growing up from it */
+/* useAnchored found more room above the button */
 .tierbinder-anchored.tierbinder-menu[data-side='above'] {
   top: auto;
   bottom: calc(var(--anchor-bottom, 0px) + var(--spacing-2));
@@ -528,7 +453,6 @@ textarea.tierbinder-field {
   transform-origin: center bottom;
 }
 
-/* A dropdown's list scrolls when the window is too short for it */
 .tierbinder-anchored.tierbinder-list {
   overflow-y: auto;
 }
@@ -551,29 +475,25 @@ textarea.tierbinder-field {
   }
 }
 
-/* Pressed, on every device: the touch version of the hover, as a pool's is */
+/* On every device: the touch version of the hover */
 .tierbinder-option:active {
   background: var(--tb-option-hover);
 }
 
-/* A popup listing options (the card menu, dropdowns): the options are rounded rows inset
-   4px from its edge, so its own corners are that much rounder */
+/* Rounder than its options by their 4px inset */
 .tierbinder-list {
   gap: var(--spacing-1);
   padding: var(--spacing-2);
   border-radius: calc(var(--tb-radius) + var(--spacing-2));
 }
 
-/* Dropdown lists keep the controls' corners */
 .tierbinder-list.dropdown {
   border-radius: var(--tb-radius);
 }
 
-/* Each row on one line: a menu opened near the window's edge moves inward to fit rather than
-   squeezing its rows onto two. A row wider than the room there (a long tier name) ends in an
-   ellipsis instead of reaching past it; rows laid out in flex (a swatch, a chevron, a ratio
-   pill) put their words in a .truncate span, since text-overflow doesn't reach into flex
-   items */
+/* A menu near the window's edge moves inward to fit rather than squeezing its rows onto two
+   lines. Rows laid out in flex put their words in a .truncate span, since text-overflow
+   doesn't reach into flex items. */
 .tierbinder-list .tierbinder-option {
   overflow: hidden;
   border-radius: var(--tb-radius);
@@ -582,7 +502,6 @@ textarea.tierbinder-field {
   white-space: nowrap;
 }
 
-/* Dropdown rows have 8px at each end, close to their swatch or name */
 .tierbinder-list.dropdown .tierbinder-option {
   padding-inline: var(--spacing-3);
 }
@@ -592,23 +511,16 @@ textarea.tierbinder-field {
   outline-offset: var(--tb-focus-width);
 }
 
-/* Text fields are focused on every click, so they get a quieter sign than the ring: a
-   Storm 300 edge, brighter than the resting edge and a step under the ring. The
-   search field's icon lights up with it (.searchIcon in Editor.module.css). */
+/* Text fields are focused on every click, so they get a quieter sign than the ring */
 .tierbinder-page .tierbinder-field:focus-visible {
   outline: none;
   border-color: var(--tb-field-focus);
 }
 
-/* Card menu and dropdowns (ui/Dropdown.tsx): stretches out from its edge on a spring that
-   goes 1.5% past (chosen from a demo of four openings and three bounce amounts, then eased
-   down from 3% after seeing it live), fading in over the first 120ms, over duration-menu,
-   or duration-dropdown for dropdowns, which people open all the time. Closing folds it
-   back to its edge on ease-fold (an ease-out: fast at once, so it feels instant), fading
-   with it. --ease-spring is a damped spring (damping ratio 0.801) sampled into linear(),
-   which settles by the end; it and the durations are in design/hutton-design-system.md.
-   Transitions, not keyframes, so a menu closed while still opening folds back from where
-   it is instead of jumping open first; @starting-style is where it opens from. Opened or
+/* --ease-spring is a damped spring (damping ratio 0.801) sampled into linear(), which
+   settles by the end; it and the durations are in design/hutton-design-system.md.
+   Transitions, not keyframes, so a menu closed while still opening folds back from where it
+   is instead of jumping open first; @starting-style is where it opens from. Opened or
    closed from the keyboard (data-input on <html>, ui/modality.ts), it shows and goes at
    once: motion would only make the shortcut feel slow. */
 .tierbinder-menu {
@@ -626,7 +538,6 @@ textarea.tierbinder-field {
   }
 }
 
-/* Dropdowns open below their button, so they stretch and fold from the top edge */
 .tierbinder-menu.dropdown {
   --menu-folded: scaleY(0.2);
   --menu-open: var(--duration-dropdown);
@@ -646,7 +557,7 @@ textarea.tierbinder-field {
   transition: none;
 }
 
-/* (visibility, so it's gone at once rather than waiting out its timer) */
+/* visibility, so it's gone at once rather than waiting out its timer */
 :root[data-input='key'] .tierbinder-menu.closing {
   visibility: hidden;
 }
@@ -670,10 +581,8 @@ textarea.tierbinder-field {
   }
 }
 
-/* Tooltips (ui/tooltip.ts): a small popup under (or above) what's pointed at, in the
-   popups' colors, caption-sized. The first fades in growing from 97% toward its element
-   over duration-fade; the next ones, shown while one is up or just was, show at once
-   (data-instant). Never from nothing: scale(0) reads as spawning, not appearing. */
+/* Shown while another is up or just was, a tooltip shows at once (data-instant). Never from
+   nothing: scale(0) reads as spawning, not appearing. */
 .tierbinder-tooltip {
   position: fixed;
   inset: auto;

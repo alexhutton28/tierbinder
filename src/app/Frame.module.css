@@ -1,9 +1,6 @@
 @reference "./globals.css";
 
-/* The editor's frame (Frame.tsx): while its code loads, and on the error and 404 pages,
-   laid out as the editor is: under
-   b8 the top bar, the board, then the sidebar; from b8 up the top bar over the sidebar at
-   its default width, and the workspace beside them */
+/* Laid out as the editor is (Editor.module.css), at the sidebar's default width */
 .page {
   display: grid;
   grid-template:
@@ -35,8 +32,6 @@
   padding-inline: var(--spacing-4);
   background: var(--tb-top);
 
-  /* Beside the board, it's the head of the sidebar, in the sidebar's color, and the
-     sidebar's edge line runs up past it */
   @variant beside {
     background: var(--tb-bar);
     border-right: var(--tb-line-width) solid var(--tb-line);
@@ -64,14 +59,11 @@
   }
 }
 
-/* A message's line: what went wrong, if the editor's code couldn't load, or the line
-   under an error page's heading */
 .line {
   color: var(--tb-muted);
   text-align: center;
 }
 
-/* A message in the workspace (FrameMessage): the error page and the 404 */
 .message {
   display: flex;
   flex-direction: column;
@@ -81,8 +73,6 @@
   text-align: center;
 }
 
-/* Below b7, touch-sized and splitting the message's width equally, as the shared-board
-   dialog's are (one action spans it) */
 .actions {
   display: grid;
   grid-auto-columns: 1fr;

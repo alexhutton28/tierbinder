@@ -1,5 +1,5 @@
-/* A card flying to the board or the card tray (flights.ts), taking no presses, over everything: the
-   toast (40) included, deliberately: on phones they cross the top of the page, where it shows */
+/* Over everything, the toast (40) included, deliberately: on phones cards cross the top of
+   the page, where it shows */
 .flight {
   position: fixed;
   z-index: 50;

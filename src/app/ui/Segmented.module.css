@@ -1,5 +1,4 @@
-/* The segments, joined in one box as tall as a control, in the field's color with no line
-   (transparent, keeping its width, so the sizes below stay as they are) */
+/* The line is transparent, keeping its width, so the sizes below stay as they are */
 .group {
   position: relative;
   display: flex;
@@ -13,9 +12,7 @@
   background: var(--tb-field);
 }
 
-/* Each choice, at least square, its words centered (flex, so they stay centered when a
-   narrow row squeezes them into the padding) in the body size, as the other controls'
-   words and the label over them are; muted until hovered or chosen */
+/* Flex, so the words stay centered when a narrow row squeezes them into the padding */
 .option {
   position: relative;
   display: flex;
@@ -33,8 +30,6 @@
     color var(--duration-hover) ease-out;
 }
 
-/* An option's icon in place of its words: 16px, in the text color, its padding the same
-   on each side so the option stays square */
 .icon {
   flex: none;
   width: var(--tb-icon);
@@ -47,15 +42,13 @@
   padding-inline: 0;
 }
 
-/* Worded segments share the box's width, which spans the setting; in a narrow sidebar
-   they give up their side padding (their words staying centered in it) rather than
-   running past the panel's edge */
+/* In a narrow sidebar they give up their side padding rather than running past the panel's
+   edge */
 .option:not(:has(.icon)) {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-/* Small: no box, as tall as a small control, the chosen segment's fill the only shape */
 .small {
   height: var(--tb-control-height-small);
   padding: 0;
@@ -66,7 +59,6 @@
   }
 }
 
-/* (still 44px wide on touch screens, as every segment is) */
 @media (pointer: coarse) {
   .small .option {
     min-width: var(--tb-touch-target);
@@ -78,8 +70,7 @@
   outline-offset: var(--tb-line-width);
 }
 
-/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap; the chosen
-   one keeps its words' color */
+/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap */
 .option:hover {
   background: var(--tb-control-hover);
   color: var(--tb-text);
@@ -90,9 +81,7 @@
   color: var(--tb-segment-on-text);
 }
 
-/* The chosen one's fill: the block, springing to a new choice as the main nav's does
-   (left and width set in Segmented.tsx), inside the box's padding; the segments are
-   drawn over it, the chosen one clear. Until it's measured, the chosen segment fills
+/* left and width are set in Segmented.tsx. Until it's measured, the chosen segment fills
    itself. */
 .block {
   position: absolute;
@@ -122,8 +111,7 @@
   }
 }
 
-/* On touch screens each is 44px wide and takes presses 44px tall, reaching above and
-   below without moving anything */
+/* 44px wide, and takes presses 44px tall, reaching above and below without moving anything */
 @media (pointer: coarse) {
   .option,
   .option:not(:has(.icon)) {

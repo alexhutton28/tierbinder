@@ -1,19 +1,13 @@
 import React from 'react';
 import { FOLD_CLEARANCE } from './motion';
 
-// Shows a popup (an element with `popover`, styled .tierbinder-anchored in globals.css) in
-// the top layer under its button, so it floats over the board instead of being clipped
-// by, or widening, the sidebar. It opens above the button instead when it doesn't fit
-// below and there's more room above (a button low on a phone's screen; data-side).
-// Gives the CSS the button's edges and width and the popup's own width (--anchor-*),
-// following them while the page or sidebar scrolls or the window resizes; the CSS keeps
-// it inside the window.
+// In the top layer, so a popup floats over the board instead of being clipped by, or
+// widening, the sidebar. The CSS keeps it inside the window.
 export function useAnchored(
   shown: boolean,
   buttonRef: React.RefObject<HTMLElement | null>,
   popupRef: React.RefObject<HTMLElement | null>,
-  // Changes when what the popup shows does while it stays open (the foot's credits and
-  // legal notes, one popup of two heights), so it's placed again
+  // Changes when what the popup shows does while it stays open, so it's placed again
   content?: unknown
 ) {
   React.useLayoutEffect(() => {
@@ -42,10 +36,8 @@ export function useAnchored(
   }, [shown, buttonRef, popupRef, content]);
 }
 
-// A popup's open state, shared by the dropdowns, the Sets popup and the color picker:
-// `shown` stays true while it folds closed (`closing`), removed on a timer just after the
-// fold, as the card menu is; and any press outside `boxRef` (its button and itself) closes
-// it.
+// `shown` stays true while it folds closed (`closing`). `boxRef` holds its button and
+// itself.
 export function usePopup(boxRef: React.RefObject<HTMLElement | null>) {
   const [open, setOpen] = React.useState(false);
   const [shown, setShown] = React.useState(false);

@@ -2,9 +2,6 @@ import type { ReactNode } from 'react';
 import styles from './Frame.module.css';
 import { Logo } from './ui/Logo';
 
-// The editor's frame (the top bar with the logo, the sidebar and the workspace), with
-// something in the workspace: the loading board (Loader.tsx), or a message (error.tsx,
-// not-found.tsx)
 export function Frame({ children }: { children: ReactNode }) {
   return (
     <div className={`tierbinder-page ${styles.page}`}>
@@ -17,9 +14,7 @@ export function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-// A message in the frame's workspace: a heading, a line under it, and its buttons or
-// link. An alert (errors) has screen readers read the heading and line at once, not the
-// buttons; the 404 has none.
+// `alert`: screen readers read the heading and line at once, but not the buttons
 export function FrameMessage({
   title,
   children,
@@ -42,7 +37,6 @@ export function FrameMessage({
   );
 }
 
-// A failure on its own, in the message's muted style (the editor's code not loading)
 export function FrameLine({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className={styles.line}>

@@ -4,13 +4,8 @@ import React from 'react';
 import styles from './StepSlider.module.css';
 import { TOUCH_SLOP } from './pointer';
 
-// A slider that snaps to a few sizes (the search results' thumbnail size), with an icon at
-// each end showing the smallest and the largest, as Apple's guidelines draw a slider that
-// resizes something. What it changes updates as it's dragged, which shows each size better
-// than a name would. A native range input underneath: Tab reaches it, the arrows, Home and
-// End step it, and screen readers hear the chosen option's `label` ("Medium"). The end
-// icons are a pointer shortcut to the smallest and largest sizes (not Tab stops, hidden
-// from screen readers: the arrows already get there).
+// A native range input underneath. The end icons are a pointer shortcut: not Tab stops, and
+// hidden from screen readers, since the arrows already get there.
 
 export default function StepSlider<T extends string>({
   label,
@@ -20,12 +15,11 @@ export default function StepSlider<T extends string>({
   startIcon,
   endIcon,
 }: {
-  // Names the slider for screen readers, and starts its tooltip ("Thumbnail size: Medium")
   label: string;
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
-  // 16px SVGs in public/, drawn in the text color: the smallest size and the largest
+  // 16px SVGs in public/, drawn in the text color
   startIcon: string;
   endIcon: string;
 }) {
@@ -33,14 +27,11 @@ export default function StepSlider<T extends string>({
     0,
     options.findIndex((o) => o.value === value)
   );
-  // On touch screens a finger anywhere on the track picks the size under it: iOS only drags
-  // a range input by its knob, which is hard to land on, and ignores taps on the track. A
-  // tap picks as the finger lifts, and a drag picks as it goes once it has moved
-  // TOUCH_SLOP sideways, so a swipe that scrolls the sidebar (the browser cancels the
-  // pointer) changes nothing. Positions map as the native input's do, the knob's center
-  // traveling between half a knob in from each end (--knob, StepSlider.module.css), so the
-  // two never disagree while both are dragging it. The last size picked is kept in a ref,
-  // since a drag's moves can run before the change re-renders.
+  // iOS only drags a range input by its knob, which is hard to land on, and ignores taps on
+  // the track, so a finger anywhere on the track picks the size under it. Positions map as
+  // the native input's do, the knob's center traveling between half a knob in from each
+  // end, so the two never disagree while both are dragging it. A ref keeps the last size
+  // picked, since a drag's moves can run before the change re-renders.
   const press = React.useRef<{ x: number; dragging: boolean; picked: number } | null>(null);
   const pick = (e: React.PointerEvent<HTMLInputElement>) => {
     const input = e.currentTarget;

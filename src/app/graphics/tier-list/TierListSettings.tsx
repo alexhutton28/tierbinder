@@ -20,46 +20,47 @@ import {
   type TierList,
 } from './model';
 
-// The tier list's part of the Customize tab: the Tiers section (tier colors and names,
-// moving tiers by their handles, removing and adding tiers), and in the Style section its label width, background,
-// dividers and tier card borders. Double-clicking a tier label focuses its name
-// (`tier:<index>`).
-
 const plural = (count: number) => `${count} ${count === 1 ? 'Card' : 'Cards'}`;
 
-// A tier's name on one line, for what screen readers hear and tooltips
 const oneLine = (name: string) => name.replace(/\s+/g, ' ').trim();
 
-// A tier being dragged by its handle: where it started, how far the pointer has moved
-// it, and where it would land, from the rows' places measured as the drag began
+const orderOf = (list: TierList) => list.tiers.map((t) => t.id).join(' ');
+
+// The rows are measured as a drag starts; any change to the tiers' order (an undo, a tier
+// added) ends it
 type Drag = {
   index: number;
   id: string;
-  // The tiers' ids in order as it began: any change (an undo, a tier added or removed)
-  // ends it, since the rows it measured have moved
   order: string;
   pointerId: number;
   startY: number;
   dy: number;
   target: number;
-  // Each row's top and height on the page, and the room a row takes (its height and the
-  // gap after it), which the rows it passes slide by
   tops: number[];
   heights: number[];
+  // A row's height and the gap after it: how far the rows it passes slide
   shift: number;
 };
 
-// Where a dragged tier lands: the row whose middle the dragged row's middle has passed,
-// going down or up
-const orderOf = (list: TierList) => list.tiers.map((t) => t.id).join(' ');
-
+// It lands past every row whose middle its own middle has passed
 function dropIndex(drag: Pick<Drag, 'index' | 'tops' | 'heights'>, dy: number) {
   const { index, tops, heights } = drag;
   const middle = tops[index] + heights[index] / 2 + dy;
   return tops.filter((top, i) => i !== index && top + heights[i] / 2 < middle).length;
 }
 
-export default function TierListSettings({
+function glide(row: HTMLElement, from: number, duration: number, easing: string) {
+  try {
+    row.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], {
+      duration,
+      easing,
+    });
+  } catch {
+    // An easing the browser can't read: it's already in place
+  }
+}
+
+export default React.memo(function TierListSettings({
   graphic: list,
   onChange,
   focus,
@@ -74,23 +75,15 @@ export default function TierListSettings({
   const rowRefs = React.useRef<(HTMLDivElement | null)[]>([]);
   const handleRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const [dragState, setDragState] = React.useState<Drag | null>(null);
-  // The drag as the pointer handlers last set it, so a second end (letting go, then the
-  // capture being lost) or a stale drag never acts twice
+  // So letting go, then losing the pointer capture, ends a drag only once
   const dragRef = React.useRef<Drag | null>(null);
-  const setDrag = (next: Drag | null) => {
-    dragRef.current = next;
-    setDragState(next);
-  };
-  // Where each row was drawn as a drag ended (by tier id), so they glide from there into
-  // their places: the dropped row from under the pointer, the others from mid-slide
+  // Each row's top by tier id as a drag ended, for their glide into place
   const dropped = React.useRef<Map<string, number> | null>(null);
-  // A tier moved from the keyboard: its new place, whose handle takes focus
+  // A tier moved with the arrow keys, whose handle keeps focus
   const movedTo = React.useRef<number | null>(null);
-  // What screen readers hear once a tier moves ("Solid, place 1 of 4"), counted so the
-  // same words twice are still read out
+  // Counted, so the same words twice are still read out
   const [moveNews, setMoveNews] = React.useState<{ n: number; text: string } | null>(null);
-  // Where focus goes once the tiers change: a new tier's name, or from a removed tier's
-  // button to the one that took its place
+  // Where focus goes once the tiers change
   const focusNext = React.useRef<{ added: true } | { removed: number } | null>(null);
 
   React.useEffect(() => {
@@ -104,8 +97,7 @@ export default function TierListSettings({
     focusNext.current = null;
     if (!next) return;
     if ('added' in next) {
-      // Its name, selected, ready to type over (not on touch screens, where it would
-      // bring up the keyboard)
+      // Not on touch screens, where it would bring up the keyboard
       const name = tierNameRefs.current[count - 1];
       if (matchMedia('(pointer: coarse)').matches) return;
       name?.focus();
@@ -117,7 +109,6 @@ export default function TierListSettings({
     else removeRefs.current[Math.min(next.removed, count - 1)]?.focus();
   }, [count]);
 
-  // Its cards go to the card tray, as many as fit; the toast says so, and offers Undo
   const remove = (index: number) => {
     const removed = removeTier(list, index);
     if (!removed) return;
@@ -136,11 +127,12 @@ export default function TierListSettings({
     );
   };
 
-  // A drag ends when the tiers change under it (an undo, or a tier added or removed from
-  // the board), since the rows it measured have moved
+  const setDrag = (next: Drag | null) => {
+    dragRef.current = next;
+    setDragState(next);
+  };
   const drag = dragState && dragState.order === orderOf(list) ? dragState : null;
 
-  // Moves a tier and says where it went
   const move = (from: number, to: number) => {
     const tier = list.tiers[from];
     if (!tier || from === to || to < 0 || to >= count) return;
@@ -149,7 +141,6 @@ export default function TierListSettings({
     setMoveNews((old) => ({ n: (old?.n ?? 0) + 1, text: `${name}, place ${to + 1} of ${count}` }));
   };
 
-  // Where every row is drawn now, for the glide after a drag ends
   const recordRows = () => {
     dropped.current = new Map(
       list.tiers.flatMap((t, i) => {
@@ -159,25 +150,23 @@ export default function TierListSettings({
     );
   };
 
-  // Escape lets go of a dragged tier where it started
+  // Escape puts a dragged tier back
+  const onEscape = React.useEffectEvent((e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !dragRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    recordRows();
+    setDrag(null);
+  });
   const dragging = !!drag;
   React.useEffect(() => {
     if (!dragging) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !dragRef.current) return;
-      e.preventDefault();
-      e.stopPropagation();
-      recordRows();
-      setDrag(null);
-    };
+    const onKey = (e: KeyboardEvent) => onEscape(e);
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-    // Only as a drag starts and ends; the handler reads the drag from its ref
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragging]);
 
-  // After a drop, the tier glides from where it was let go into its place (at once under
-  // reduced motion); after a move from the keyboard, its handle keeps focus
+  // Rows glide from where they were drawn as a drag ended into their places
   React.useLayoutEffect(() => {
     const keyed = movedTo.current;
     if (keyed !== null && list.tiers[keyed]) {
@@ -195,33 +184,21 @@ export default function TierListSettings({
       const top = drop.get(t.id);
       if (!row || top === undefined) return;
       const from = top - row.getBoundingClientRect().top;
-      if (Math.abs(from) < 1) return;
-      try {
-        row.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], {
-          duration,
-          easing,
-        });
-      } catch {
-        // An easing the browser can't read: it's already in place
-      }
+      if (Math.abs(from) >= 1) glide(row, from, duration, easing);
     });
   });
 
-  // Pressing a handle picks its tier up (the main mouse button, a finger or a pen), the
-  // rows measured as they are now
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, index: number) => {
     if (e.button !== 0 || count <= 1 || dragRef.current) return;
-    // Not the browser's own press (it would select text, or scroll on touch), but the
-    // handle still takes focus, so the arrow keys work after a click
+    // No text selection or scrolling, but the handle still takes focus for the arrow keys
     e.preventDefault();
     e.currentTarget.focus({ preventScroll: true });
     const rows = list.tiers.map((_, i) => rowRefs.current[i]);
     if (!rows.every((row): row is HTMLDivElement => !!row)) return;
-    // A glide still under way would hold the rows away from where they're measured
+    // A glide under way would throw off the measuring
     rows.forEach((row) => row.getAnimations().forEach((a) => a.cancel()));
     e.currentTarget.setPointerCapture(e.pointerId);
     const rects = rows.map((row) => row.getBoundingClientRect());
-    const tops = rects.map((r) => r.top);
     const heights = rects.map((r) => r.height);
     const gap = rowsRef.current ? parseFloat(getComputedStyle(rowsRef.current).rowGap) || 0 : 0;
     setDrag({
@@ -232,18 +209,16 @@ export default function TierListSettings({
       startY: e.clientY,
       dy: 0,
       target: index,
-      tops,
+      tops: rects.map((r) => r.top),
       heights,
       shift: heights[index] + gap,
     });
   };
 
-  // It follows the pointer up and down, kept within the list
   const moveDrag = (e: React.PointerEvent) => {
     const current = dragRef.current;
     if (!current || e.pointerId !== current.pointerId) return;
     if (!drag) {
-      // The tiers changed under it
       setDrag(null);
       return;
     }
@@ -255,8 +230,6 @@ export default function TierListSettings({
     setDrag({ ...drag, dy, target: dropIndex(drag, dy) });
   };
 
-  // Letting go puts it where it would land; a cancelled press or a lost capture puts it
-  // back. It ends once, whichever comes first.
   const endDrag = (e: React.PointerEvent, cancelled = false) => {
     const current = dragRef.current;
     if (!current || e.pointerId !== current.pointerId) return;
@@ -265,8 +238,7 @@ export default function TierListSettings({
     if (drag && !cancelled) move(drag.index, drag.target);
   };
 
-  // How far a row is drawn from its place while a tier is dragged: the dragged one under
-  // the pointer, the ones it has passed a row's room toward where it came from
+  // The dragged row under the pointer, and the rows it has passed a row's room back
   const offset = (i: number) => {
     if (!drag) return 0;
     if (i === drag.index) return drag.dy;
@@ -282,7 +254,6 @@ export default function TierListSettings({
     }));
 
   return (
-    // Sections as the editor lays them out: a heading over its controls
     <>
       <div className="flex flex-col gap-3">
         <h3 className="tierbinder-heading">Tiers</h3>
@@ -292,7 +263,8 @@ export default function TierListSettings({
         <span id={moveHintId} className="sr-only">
           Drag, or press the up and down arrow keys, to move it
         </span>
-        {/* Kept on the page, so screen readers hear what's added to it */}
+        {/* Kept on the page: screen readers read what's added to a live region, not one
+            that arrives with its words */}
         <span aria-live="polite" className="sr-only">
           {moveNews && <span key={moveNews.n}>{moveNews.text}</span>}
         </span>
@@ -307,8 +279,6 @@ export default function TierListSettings({
               data-dragged={drag?.index === i ? '' : undefined}
               style={drag ? { transform: `translateY(${offset(i)}px)` } : undefined}
             >
-              {/* Its handle: dragged up or down, or moved a place at a time with the arrow
-                keys, keeping focus */}
               <Button
                 ref={(el) => {
                   handleRefs.current[i] = el;
@@ -342,9 +312,7 @@ export default function TierListSettings({
                   onChange={(color) => updateTier(i, { color })}
                 />
               </div>
-              {/* Shift+Enter starts a new line, the field growing a line at a time; Enter
-                alone does nothing. Lines don't wrap in it, so it shows them as the label
-                breaks them. */}
+              {/* Lines don't wrap in it, so it shows them as the label breaks them */}
               <textarea
                 ref={(el) => {
                   tierNameRefs.current[i] = el;
@@ -370,7 +338,6 @@ export default function TierListSettings({
                 variant="quiet"
                 className={styles.remove}
                 disabled={count <= MIN_TIERS}
-                // A tier with no name is "Tier 2", as its color is in the picker
                 aria-label={`Remove tier ${i + 1}${tier.name.trim() ? `: ${tier.name.replace(/\s+/g, ' ').trim()}` : ''}`}
                 title={count <= MIN_TIERS ? 'A tier list needs at least one tier' : 'Remove tier'}
                 // A double click's second click would land on the tier that took its place
@@ -400,23 +367,20 @@ export default function TierListSettings({
       </div>
     </>
   );
-}
+});
 
-// How wide the tiers' labels are, by name: narrower gives a narrow board's cards more room
-// (also set by dragging the labels' edge on the board)
 const LABEL_WIDTH_OPTIONS = LABEL_WIDTHS.map((value, i) => ({
   value,
   short: LABEL_WIDTH_NAMES[i],
-  // The tooltip and what screen readers hear: what it is, and what it means
   label: `${LABEL_WIDTH_NAMES[i]}: ${value} pixels wide`,
 }));
 
-// How it looks, in the editor's Style section: its colors, its label width (the least
-// asked for, so after them) and tier card borders
-export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps<TierList>) {
+export const TierListBoardSettings = React.memo(function TierListBoardSettings({
+  graphic: list,
+  onChange,
+}: SettingsProps<TierList>) {
   return (
     <>
-      {/* Its two colors side by side, as a pair (stacking in a narrow sidebar) */}
       <div className="tierbinder-pair">
         <ColorField
           name="Background"
@@ -424,7 +388,6 @@ export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps
           value={list.background}
           onChange={(background) => onChange((l) => ({ ...l, background }))}
         />
-        {/* The lines between tiers, and split cards' divider and edge */}
         <ColorField
           name="Tier Dividers"
           label="Tier dividers color"
@@ -446,4 +409,4 @@ export function TierListBoardSettings({ graphic: list, onChange }: SettingsProps
       </Toggle>
     </>
   );
-}
+});

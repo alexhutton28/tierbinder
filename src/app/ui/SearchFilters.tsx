@@ -10,21 +10,12 @@ import Checkbox from './Checkbox';
 import styles from './SearchFilters.module.css';
 import { PETREL_950, darkReadsBetter } from '../color';
 
-// The card search's Sets button (a filter) and its popup: which sets to search, from a list of
-// every set (newest first) narrowed by a search of their names and codes. None ticked
-// means every set. Each change applies at once. The popup opens and closes like a
-// dropdown (.tierbinder-menu.dropdown in globals.css); Escape or a press outside closes it.
-// It floats over the board, in the top layer (useAnchored).
-// Ticked sets' checkboxes take `colors` in the order they were ticked (the board's tier
-// colors: the first ticked in the first tier's, the second in the second's), starting
-// over once they run out.
+// None ticked means every set. Ticked sets' checkboxes take `colors` in the order they were
+// ticked, starting over once they run out.
 
-// The check on a tick of this color: white on the default tier colors (by choice, though
-// it's faint on yellow), and on any other color whichever of white and the page's
-// darkest color (petrel 950, as in check-dark.svg) contrasts more
+// White on the default tier colors by choice, though it's faint on yellow
 const DEFAULT_COLORS = new Set(DEFAULT_TIERS.map(([, color]) => color));
-// Petrel 950, which check-dark.svg also draws in (an SVG used as a background can't read
-// CSS variables, and the contrast is worked out here)
+// check-dark.svg also draws in it: an SVG used as a background can't read CSS variables
 const DARK = PETREL_950;
 
 function checkOn(color: string): 'light' | 'dark' {
@@ -44,7 +35,6 @@ export default function SearchFilters({
   const [query, setQuery] = React.useState('');
   const id = React.useId();
   const boxRef = React.useRef<HTMLDivElement>(null);
-  // Stays on screen while it folds closed; a press outside closes it
   const { open, setOpen, shown, closing } = usePopup(boxRef);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
@@ -52,7 +42,6 @@ export default function SearchFilters({
 
   useAnchored(shown, buttonRef, popupRef);
 
-  // Opening scrolls the list to the first ticked set in it, at the top
   const listRef = React.useRef<HTMLFieldSetElement>(null);
   React.useLayoutEffect(() => {
     const list = listRef.current;
@@ -62,9 +51,8 @@ export default function SearchFilters({
     list.scrollTop = first instanceof HTMLElement ? first.offsetTop - list.offsetTop : 0;
   }, [open]);
 
-  // Opening focuses the set search, except on touch screens, where that would bring up the
-  // keyboard over the list (tapping the field does): there the popup itself takes focus,
-  // so screen readers move into it and Escape closes it
+  // On touch screens, focusing the field would bring up the keyboard over the list: the
+  // popup itself takes focus, so screen readers move into it and Escape closes it
   React.useEffect(() => {
     if (!open) return;
     if (matchMedia('(pointer: fine)').matches) searchRef.current?.focus();
@@ -72,7 +60,7 @@ export default function SearchFilters({
   }, [open]);
 
   const count = activeFilters(options);
-  // The ticked sets' names, or the code of one too new to be listed yet
+  // The code of one too new to be listed yet
   const names = options.sets.map((code) => CARD_SETS.find((s) => s.code === code)?.name ?? code);
   const full = count >= MAX_SETS;
   const term = query.trim().toLowerCase();
@@ -88,23 +76,18 @@ export default function SearchFilters({
     });
 
   return (
-    // Sets and its clear button, one box (`split`): the clear half slides out of it while
-    // sets are ticked (data-filtered)
     <div ref={boxRef} className={`${styles.split} relative`} data-filtered={count > 0 || undefined}>
       <Button
         ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls={`${id}-popup`}
-        // Every ticked set in full, for a name cut short or the ones behind "+2"
+        // For a name cut short, or the ones behind "+2"
         title={count ? names.join(', ') : undefined}
         className={`${styles.splitMain} flex gap-2 items-center min-w-0`}
         onClick={() => setOpen((o) => !o)}
       >
         <span aria-hidden className={styles.icon} />
-        {/* The ticked set's name, or the first one's and how many more ("Delta Reign +2"),
-            in full when it fits, else cut short with an ellipsis */}
-        {/* Screen readers hear what it filters and every ticked set, around the words shown */}
         {count > 0 && <span className="sr-only">Sets: </span>}
         {count ? (
           <>
@@ -116,9 +99,7 @@ export default function SearchFilters({
         )}
         {count > 1 && <span className="sr-only"> ({names.join(', ')})</span>}
       </Button>
-      {/* Out while sets are ticked: one press unticks them all (a set's featured pool ticks
-          one, maybe by accident), closing the popup if it's open, focus going back to Sets.
-          Tucked away (and inert) with none. */}
+      {/* Tucked away (and inert) with none ticked */}
       <Button
         type="button"
         variant="icon"
@@ -144,7 +125,7 @@ export default function SearchFilters({
           tabIndex={-1}
           aria-label="Filter by set"
           onKeyDown={(e) => {
-            // Kept from the page's own Escape handling, which would also deselect the card
+            // The page's own Escape would also deselect the card
             if (e.key === 'Escape') {
               e.preventDefault();
               e.stopPropagation();
@@ -166,7 +147,6 @@ export default function SearchFilters({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            {/* Empties the search, as the card search's does, while it has text */}
             {query && (
               <button
                 type="button"

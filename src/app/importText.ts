@@ -16,7 +16,6 @@ import type { CardItem } from './cards';
 export type ImportCard = { name: string; set?: string; number?: string };
 export type ImportLine = ImportCard & { line: number; split?: ImportCard };
 export type ImportGroup = { name?: string; cards: ImportLine[] };
-// A group once its cards are looked up (the ones found)
 export type ResolvedGroup = { name?: string; items: CardItem[] };
 
 const WITH_SET = /^(.+?)\s+([A-Z][A-Z0-9-]{1,7})\s+([A-Za-z0-9-]{1,8})$/;
@@ -26,7 +25,7 @@ function parseCard(text: string): ImportCard {
   return match ? { name: match[1], set: match[2], number: match[3] } : { name: text.trim() };
 }
 
-// The cards for the card tray (before the first `#`), and the groups for the board
+// `tray` is the cards before the first `#`
 export type ParsedImport = { tray: ImportLine[]; groups: ImportGroup[] };
 
 export function parseImport(text: string): ParsedImport {

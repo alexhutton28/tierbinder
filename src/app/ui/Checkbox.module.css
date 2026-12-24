@@ -1,7 +1,6 @@
 @reference "../globals.css";
 
-/* The box and its words, 8px apart. The box sits on the first line when the words wrap:
-   rows align to the top, and the box is pushed down to the middle of a line. */
+/* Rows align to the top, and the box is pushed down to the middle of the first line */
 .row {
   display: flex;
   gap: var(--spacing-3);
@@ -10,16 +9,14 @@
   cursor: pointer;
 }
 
-/* At the limit of ticked sets, say: the whole row dims, not just the box */
 .row[data-disabled] {
   opacity: 0.5;
   cursor: default;
 }
 
-/* On touch screens each row is a full touch target, 44px tall, but gives the extra
-   height back as negative margin, so it sits as close to what's around it as on other
-   screens (8px in the settings). Where it overlaps a later neighbor, the neighbor is
-   drawn on top and keeps its taps. The Sets popup's rows take the full height instead. */
+/* 44px tall, with the extra height given back as negative margin. Where a row overlaps a
+   later neighbor, the neighbor is drawn on top and keeps its taps. The Sets popup's rows
+   take the full height instead. */
 @media (pointer: coarse) {
   .row {
     align-items: center;
@@ -28,11 +25,9 @@
   }
 }
 
-/* A box in the fields' colors, filled when ticked with --tick (the primary color unless
-   Checkbox.tsx sets one) under Feather's check: check.svg (white) or check-dark.svg
-   (Petrel 950), as data-check says. An SVG used as a background can't read CSS
-   variables, so the two colors are two files. Ticking is immediate: a fading fill would
-   show its check before the fill behind it. */
+/* An SVG used as a background can't read CSS variables, so the check's two colors are two
+   files. Ticking is immediate: a fading fill would show its check before the fill behind
+   it. */
 .box {
   flex: none;
   width: var(--tb-icon);

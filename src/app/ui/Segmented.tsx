@@ -3,16 +3,9 @@
 import React from 'react';
 import styles from './Segmented.module.css';
 
-// A segmented control, for a setting with a few named choices (a tier list's Label Width:
-// Narrow, Medium and Wide): a setting (.tierbinder-prop), its label over the segments,
-// joined in one box in the fields' colors spanning the room it's given, the chosen one lit.
 // Native radio buttons underneath, so Tab reaches the group once, the arrows move the
-// choice, and screen readers hear each choice's full `label` ("Large: 170 pixels wide")
-// rather than its `short` one. `compact`: the segments alone, without the row, `label`
-// naming the group for screen readers only (the color picker's views, with `small`). The
-// chosen one's fill is one block under the segments that springs to a new choice, as the
-// main nav's block does (RadioBar): measured from the chosen segment, so it sizes to its
-// words; until it's measured, the chosen segment fills itself.
+// choice, and screen readers hear each choice's full `label` rather than its `short` one.
+// `compact`: the segments alone, `label` naming the group for screen readers only.
 
 type Block = { left: number; width: number; animate: boolean };
 
@@ -26,13 +19,11 @@ export default function Segmented<T extends string | number>({
 }: {
   label: string;
   value: T;
-  // `icon`: a 16px SVG in public/, drawn in the text color, in place of the words (the
-  // color picker's views), its label the tooltip and what screen readers hear
+  // `icon`: a 16px SVG in public/, in place of the words, its label the tooltip and what
+  // screen readers hear
   options: readonly { value: T; label: string; short?: string; icon?: string }[];
   onChange: (value: T) => void;
   compact?: boolean;
-  // Smaller and quieter, with no box around the segments: a compact switch beside a
-  // caption (the color picker's views)
   small?: boolean;
 }) {
   const id = React.useId();

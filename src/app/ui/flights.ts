@@ -1,12 +1,7 @@
-// Cards flying across the page: a copy of a card's picture that leaves one place (a search
-// result's or featured pool's thumbnail) and lands on another (its spot on the board or in
-// the card tray), along a slight arc, easing in and out (--ease-flight) over
-// --duration-flight, each a little after the last. Plain DOM over the page, outside React,
-// since it's redrawn every frame; the landing spot is asked for every frame too, so it
-// follows the board as it rescales or the page scrolls.
+// Plain DOM over the page, outside React, since it's redrawn every frame. The landing spot
+// is asked for every frame too, so it follows the board as it rescales or the page scrolls.
 
-// Reduced motion is the caller's to check (Editor.tsx's flyIn and removePool skip flights
-// under it): these always fly.
+// Reduced motion is the caller's to check (Editor.tsx's flyIn and removePool)
 
 import { CARD_IMAGE_CORS } from '../cards';
 import styles from './flights.module.css';
@@ -20,40 +15,33 @@ export type Flight = {
   from: Box;
 };
 
-// Each card leaves this long (ms) after the one before it
+// ms
 export const FLIGHT_STAGGER = 40;
 // How long past the last landing (ms) the cards are put down anyway, if frames have stopped
 const LANDING_GRACE = 200;
-// How far the path bows from a straight line at its middle, as a share of the distance
-// flown: toward where the card lands (down to a spot lower than its thumbnail, up to a
-// higher one), so it drops in from the side the tray is on
+// How far the path bows at its middle, as a share of the distance flown: toward where the
+// card lands, so it drops in from the side the tray is on
 const FLIGHT_ARC = 0.15;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-// Whether all of a box shows in the window
 export const wholeOnScreen = (box: Box) =>
   box.top >= 0 &&
   box.top + box.height <= innerHeight &&
   box.left >= 0 &&
   box.left + box.width <= innerWidth;
 
-// Whether any of a box shows in the window
 export const onScreen = (box: Box) =>
   box.top < innerHeight &&
   box.top + box.height > 0 &&
   box.left < innerWidth &&
   box.left + box.width > 0;
 
-// Flies each card from its `from` box to where it lands, calling `onLand` with the cards
-// that arrived (or whose landing spot went away: the board cleared mid-flight), once a frame.
-// With `onScreenOnly`, a card whose landing spot is off screen when it would leave (beside
-// the sidebar, the workspace scrolled away from it) lands there at once instead. A copy
-// shows only once it leaves, so ones waiting their turn don't pile up where they start,
-// unless `showWaiting` (cards flying back out of the tray, which wait where they were).
-// `measure` is called once a frame, before anything moves, and gives each card's landing
-// spot, so the page's layout is read once a frame however many cards fly. Returns a function
-// that lands them all at once.
+// `onLand` also gets cards whose landing spot went away (the board cleared mid-flight).
+// `onScreenOnly`: a card whose landing spot is off screen when it would leave lands there
+// at once. `showWaiting`: copies show before they leave, not only once they do. `measure`
+// is called once a frame, so the page's layout is read once however many cards fly. Returns
+// a function that lands them all at once.
 export function launchFlights(
   flights: Flight[],
   measure: () => (id: string) => Box | null,
@@ -106,14 +94,12 @@ export function launchFlights(
         else remove(flight.img);
         continue;
       }
-      // Waiting its turn: unseen (or, with showWaiting, where it starts)
       if (t <= 0) continue;
       flight.img.style.visibility = '';
       const p = ease ? ease(t) : 1;
       const { from } = flight;
-      // The arc: off the straight line between the boxes' centers, at right angles to it,
-      // most at the middle; (-dy, dx) is that right angle, at the distance's length, turned
-      // to the landing's side (down, unless the spot is higher than the thumbnail)
+      // (-dy, dx) is at right angles to the line between the boxes' centers, at the
+      // distance's length, turned to the landing's side
       const dx = to.left + to.width / 2 - (from.left + from.width / 2);
       const dy = to.top + to.height / 2 - (from.top + from.height / 2);
       const toward = dx * (dy < 0 ? -1 : 1) < 0 ? -1 : 1;
@@ -131,8 +117,7 @@ export function launchFlights(
     if (live.some((f) => !f.landed)) frame = requestAnimationFrame(step);
     else clearTimeout(timer);
   };
-  // Lands every card still flying: at once when asked (`now`: before an export), else
-  // handing over to the drawn card as a landing does
+  // `now`: at once (before an export), not handing over to the drawn card
   const land = (now: boolean) => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
@@ -144,11 +129,10 @@ export function launchFlights(
     }
     if (landed.length) onLand(landed.map((f) => f.id));
   };
-  // Each copy starts at its thumbnail, then they leave one by one
   for (const flight of live) place(flight.img, flight.from);
   frame = requestAnimationFrame(step);
-  // Frames stop in a tab that isn't painting (hidden): the cards land anyway once their
-  // time is up, rather than staying hidden
+  // Frames stop in a tab that isn't painting: the cards land anyway once their time is up,
+  // rather than staying hidden
   timer = window.setTimeout(
     () => land(false),
     duration + live.length * FLIGHT_STAGGER + LANDING_GRACE

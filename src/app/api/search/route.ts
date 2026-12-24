@@ -1,10 +1,6 @@
 import { fromParams, MAX_SETS } from '../../searchOptions';
 import { searchCards } from '../cardSource';
 
-// Card search by name, optionally only some sets and oldest first (searchOptions.ts):
-// /api/search?q=dragapult+ex&sets=TWM,PRE&reverse=1. With sets and no name, every card
-// in those sets.
-
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const query = params.get('q')?.trim() ?? '';

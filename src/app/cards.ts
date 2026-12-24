@@ -1,29 +1,23 @@
-// Cards, shared by every graphic: the card types saved in documents, and the client side
-// of card sourcing (lookups and search through our API routes, and image loading straight
-// from the card hosts, with our image proxy as the backup).
-
 import type { ImportCard, ImportLine } from './importText';
 import { isImageHost, isProxyOnly } from './imageHosts';
 import { DEFAULT_SEARCH, toParams, type SearchOptions } from './searchOptions';
 import { PREVIEW_CODES } from './sets';
 
-// One printed card
 export type CardFace = {
   name: string;
   set?: string;
   number?: string;
-  // Full-size image on its source host (loadImage)
+  // On its source host (loadImage)
   image: string;
 };
 
 export type CardItem = CardFace & {
   id: string;
   kind: 'card';
-  // A split card: the top halves of this card (top) and `split` (bottom)
+  // The bottom card of a split card, this one being the top
   split?: CardFace;
 };
 
-// A card as screen readers hear it: its name, set and number, and a split card's halves
 export function cardLabel(item: CardItem) {
   const face = ({ name, set, number }: CardFace) =>
     set && number ? `${name} (${set} ${number})` : name;
@@ -36,8 +30,6 @@ export function faceOf({ name, set, number, image }: CardFace): CardFace {
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 
-// A card face from a saved or shared board, or null when it isn't one: a name and an image
-// are required, its set and number kept when they're text
 export function parseCardFace(value: unknown): CardFace | null {
   const face = value as Partial<CardFace> | null | undefined;
   if (!isText(face?.name) || !isText(face.image)) return null;
@@ -49,8 +41,7 @@ export function parseCardFace(value: unknown): CardFace | null {
   };
 }
 
-// A card on a board, or null: its face, its bottom half's when it's a split card (both must
-// parse), and its id, or a new one (a shared board's cards travel without theirs)
+// A shared board's cards travel without ids, so they get new ones
 export function parseCardItem(value: unknown): CardItem | null {
   const face = parseCardFace(value);
   if (!face) return null;
@@ -65,7 +56,6 @@ export function parseCardItem(value: unknown): CardItem | null {
   };
 }
 
-// Ids for cards and the other parts of a document
 export function newId() {
   return Math.random().toString(36).slice(2, 10);
 }
@@ -77,6 +67,8 @@ export type CardResult = {
   thumb: string;
   name: string;
 };
+
+export const resultKey = (card: CardResult) => `${card.set} ${card.number}`;
 
 export function toFace(card: CardResult): CardFace {
   return { name: card.name, set: card.set, number: card.number, image: card.image };
@@ -96,7 +88,6 @@ async function resolveFace(card: ImportCard): Promise<CardFace | null> {
   return pick ? toFace(pick) : null;
 }
 
-// Looks up a bulk import line. A split card needs both halves found.
 export async function resolveCard(line: ImportLine): Promise<CardItem | null> {
   const [top, bottom] = await Promise.all([
     resolveFace(line),
@@ -106,18 +97,16 @@ export async function resolveCard(line: ImportLine): Promise<CardItem | null> {
   return { id: newId(), kind: 'card', ...top, ...(bottom ? { split: bottom } : {}) };
 }
 
-// Special sets of reprints, released alongside regular sets
+// Reprints, released alongside regular sets
 const SPECIAL_SETS = new Set(['30C', 'CEL']);
 
-// Search results come newest set first. Within a set, alt arts are numbered after the
-// regular card, so the lowest number in the newest set is its usual print. Special
-// sets, previewed Japanese sets and subset numbers (CC21, TG05, SV103) are skipped while
-// a regular print exists, and previews while any English print does.
+// Within a set, alt arts are numbered after the regular card, so the lowest number in the
+// newest set is its usual print. Special sets, previewed Japanese sets and subset numbers
+// (CC21, TG05, SV103) are skipped while a regular print exists.
 function defaultPrint(all: CardResult[]) {
   const regular = all.filter(
     (r) => !SPECIAL_SETS.has(r.set) && !PREVIEW_CODES.has(r.set) && /^\d+$/.test(r.number)
   );
-  // Else any English print before a preview
   const english = all.filter((r) => !PREVIEW_CODES.has(r.set));
   const results = regular.length ? regular : english.length ? english : all;
   const newest = results.filter((r) => r.set === results[0]?.set);
@@ -151,26 +140,20 @@ export function proxied(url: string) {
   return `/api/image?url=${encodeURIComponent(url)}`;
 }
 
-// Card images load straight from their hosts, sparing the site's bandwidth: they send
-// `Access-Control-Allow-Origin: *` (pokemontcg.io only when asked with an Origin, which a
-// CORS load sends), so the board can still be exported. A load that fails, or takes longer
-// than LOAD_TIMEOUT, is retried once through our proxy (/api/image), which fetches the
-// same image from our own origin (or, for the old addresses of pokemon-tcg-data's images, the
-// same card's on CardCorpus: those only ever load through it, `isProxyOnly`). Every <img> of a card asks for CORS too
-// (`crossOrigin="anonymous"`, CARD_IMAGE_CORS), so a browser never reuses a copy it cached
-// without it, which would block the export. Only the card hosts are ever loaded
-// (imageHosts.ts): a board link naming any other address gets the card's "no image".
+// Card images load straight from their hosts, sparing the site's bandwidth. They send
+// `Access-Control-Allow-Origin: *` (pokemontcg.io only when asked with an Origin), so the
+// board can still be exported. Every <img> of a card must ask for CORS too, so a browser
+// never reuses a copy it cached without it, which would block the export. Only the card
+// hosts are ever loaded (imageHosts.ts): a board link can name any address.
 export const CARD_IMAGE_CORS = 'anonymous';
 const LOAD_TIMEOUT = 10_000;
-// How long an image that failed both ways is taken as failed before it's tried again
+// ms an image that failed both ways is taken as failed before it's tried again
 const RETRY_AFTER = 120_000;
 
 // One load per image URL for the whole session
 const images = new Map<string, Promise<HTMLImageElement>>();
-// The ones that failed both ways, each with the timer that lets it be tried again
 const failed = new Map<string, ReturnType<typeof setTimeout>>();
-// Back online, every failed image may be tried again straight away (set up on the first
-// failure, so only in the browser)
+// Set up on the first failure, so only in the browser
 let watchingOnline = false;
 function forgetFailed() {
   if (watchingOnline) return;
@@ -183,15 +166,12 @@ function forgetFailed() {
     failed.clear();
   });
 }
-// Where each loaded one came from (its host, or the proxy), so View shows the copy the
-// board already has rather than trying the host again
+// So View shows the copy the board already has rather than trying the host again
 const loadedFrom = new Map<string, string>();
 
-// Where to load a card image from first: its own address or the proxy
 const firstSrc = (url: string) => (isProxyOnly(url) ? proxied(url) : url);
 
-// The address a card image loaded from, once it has; else where it would load from first if
-// it's on a card host, or nothing (it won't be loaded)
+// Undefined for an address that's not on a card host: it won't be loaded
 export function imageSrc(url: string) {
   return loadedFrom.get(url) ?? (isImageHost(url) ? firstSrc(url) : undefined);
 }
@@ -228,9 +208,8 @@ export function loadImage(url: string) {
         return img;
       })
       .catch((e) => {
-        // A later load can try again, but not straight away: a card drawn as "(no image)"
-        // doesn't redraw from a retry, so an export retrying a host that's gone would
-        // wait out the loads again for nothing. Coming back online retries at once.
+        // Not straight away: a card drawn as "(no image)" doesn't redraw from a retry, so
+        // an export retrying a host that's gone would wait out the loads again for nothing
         forgetFailed();
         failed.set(
           url,
@@ -246,7 +225,7 @@ export function loadImage(url: string) {
   return image;
 }
 
-// Runs tasks a few at a time so a big import doesn't hit TCGdex all at once
+// A few at a time, so a big import doesn't hit TCGdex all at once
 export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
   const results: R[] = new Array(items.length);
   let next = 0;

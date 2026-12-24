@@ -6,9 +6,6 @@ import ColorField from '../../ui/ColorField';
 import { DEFAULT_TOOL, type ToolbarProps } from '../types';
 import { MAX_STROKE_WIDTH, MIN_STROKE_WIDTH, type BlankCanvas } from './model';
 
-// The blank canvas's tools, under the board: Move (cards), Pen and Eraser, with the active
-// tool's settings beside them
-
 const TOOLS = [
   [DEFAULT_TOOL, 'Move'],
   ['pen', 'Pen'],
@@ -53,8 +50,7 @@ export default function BlankToolbar({
   );
 }
 
-// A stroke width in pixels. Typing applies as soon as the number is in range; leaving the
-// field shows the size in use.
+// Applies as soon as the number is in range
 function SizeField({
   label,
   value,

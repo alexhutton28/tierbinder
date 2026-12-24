@@ -6,38 +6,30 @@ import styles from './RadioBar.module.css';
 // `icon` is an SVG's name in public/, drawn in the text color
 type Option<T extends string> = { value: T; label: string; icon: string; color: string };
 
-// How the tabs show, from widest to narrowest: icon and label; icons, with the selected
-// tab's label too; icons only. The bar uses the widest one that fits.
+// From widest to narrowest: icon and label; icons, with the selected tab's label too; icons
+// only
 type Mode = 'full' | 'selected' | 'icon';
 const TRIED_MODES = ['full', 'selected'] as const;
 
 type BlockBox = { top: number; left: number; width: number; height: number; transition?: string };
 
-// A tab's id, and the id of the panel it controls (which should be labelled by the tab)
 export const tabId = (prefix: string, value: string) => `${prefix}-${value}`;
 export const panelId = (prefix: string, value: string) => `${tabId(prefix, value)}-panel`;
 
 type Props<T extends string> = {
   label: string;
-  // Prefixes each tab's id and its panel's (`tabId`, `panelId`)
   id: string;
   options: readonly Option<T>[];
   value: T;
   // `clicked`: picked with a click or tap, not moved to with the arrow keys
   onChange: (value: T, clicked: boolean) => void;
-  // The width the bar needs to show every label, measured from its hidden copy (in whole
-  // px, as the mode is chosen with), and again whenever that changes (as when the font
-  // loads)
+  // The width the bar needs to show every label, in whole px, as the mode is chosen with
   onFullWidth?: (width: number) => void;
 };
 
-// The sidebar's main nav: a block of the selected option's color hugs its word, and
-// springs to the next word. The block is measured from the word, so it fits any label.
-// When the tabs don't fit their space they show icons with only the selected tab named,
-// then only icons (hidden labels are tooltips and stay for screen
-// readers). Hidden copies of the bar in the wider modes are measured against the space,
-// so the switch follows the real text widths. 'selected' is measured with each tab
-// selected in turn and needs the widest, so switching tabs never changes the mode.
+// Hidden copies of the bar in the wider modes are measured against the space, so the switch
+// follows the real text widths. 'selected' is measured with each tab selected in turn and
+// needs the widest, so switching tabs never changes the mode.
 export default function RadioBar<T extends string>({
   label,
   id,
@@ -49,8 +41,7 @@ export default function RadioBar<T extends string>({
   const fitRef = React.useRef<HTMLDivElement>(null);
   const sizerRefs = React.useRef(new Map<string, HTMLDivElement>());
   const [mode, setMode] = React.useState<Mode>('full');
-  // Each label's full width, measured from the hidden copy, so labels can fold to 0 and
-  // back out to it with a transition (CSS can't transition to an automatic width)
+  // CSS can't transition to an automatic width, so labels fold out to a measured one
   const [labelWidths, setLabelWidths] = React.useState<number[] | null>(null);
   const barRef = React.useRef<HTMLDivElement>(null);
   const wordRefs = React.useRef(new Map<T, HTMLSpanElement>());
@@ -62,10 +53,9 @@ export default function RadioBar<T extends string>({
   });
   const selected = options.find((option) => option.value === value);
 
-  // The block goes where the selected word will be once the bar settles. While labels
-  // fold and open the bar's own words are moving, so the target comes from the hidden copy
-  // laid out for this mode and selection, and the block slides there on the spring, as
-  // the tabs do (with icons only nothing moves, so the bar is measured directly).
+  // While labels fold and open the bar's own words are moving, so the block's target comes
+  // from the hidden copy laid out for this mode and selection. With icons only nothing
+  // moves, so the bar is measured directly.
   React.useLayoutEffect(() => {
     const bar = barRef.current;
     const index = options.findIndex((option) => option.value === value);
@@ -126,7 +116,6 @@ export default function RadioBar<T extends string>({
     return () => observer.disconnect();
   }, []);
 
-  // The label folds to nothing (the clip) around its text; labelWidth is its open width
   const content = (option: Option<T>, labelWidth?: number) => (
     <>
       <span

@@ -1,4 +1,3 @@
-/* The icons and the track in a row as tall as a control, muted until hovered */
 .slider {
   display: flex;
   flex: none;
@@ -8,8 +7,7 @@
   color: var(--tb-muted);
 }
 
-/* An end's icon: 16px, in the text color, brightening on hover. Plain :hover (not
-   Tailwind's hover:), so it also shows where hover is a tap */
+/* Plain :hover (not Tailwind's hover:), so it also shows where hover is a tap */
 .end {
   flex: none;
   width: var(--tb-icon);
@@ -23,8 +21,7 @@
   color: var(--tb-text);
 }
 
-/* Holds an end's icon: on touch screens it takes presses 44px across, reaching out
-   without moving anything (outside the icon's mask, which would clip it) */
+/* 44px across on touch screens. Outside the icon's mask, which would clip the press area. */
 .endTarget {
   position: relative;
   display: grid;
@@ -40,10 +37,8 @@
   }
 }
 
-/* Holds the input, and draws its track behind it: a line in the buttons' border color that
-   widens from the small end to the large, as the sizes grow. Drawn here rather than as the
-   input's track, since clipping the track to that shape would clip the knob with it (the
-   knob is inside the track in Chrome and Safari) */
+/* The track is drawn here rather than as the input's, since clipping that to this shape
+   would clip the knob with it (the knob is inside the track in Chrome and Safari) */
 .rail {
   position: relative;
   display: grid;
@@ -66,10 +61,8 @@
   }
 }
 
-/* The input, over its track, its own track clear; the knob the size of a toggle's, in the
-   text color. The whole box takes presses, not only the line */
 .range {
-  /* The knob's width, read by StepSlider.tsx to map a finger as the input does */
+  /* Read by StepSlider.tsx to map a finger as the input does */
   --knob: var(--tb-slider-knob);
 
   position: relative;
@@ -81,8 +74,8 @@
   cursor: pointer;
   appearance: none;
 
-  /* A finger's side to side is the slider's (StepSlider.tsx follows it, on any touch
-     screen), up and down still scrolls the sidebar */
+  /* Side to side is the slider's (StepSlider.tsx follows it); up and down still scrolls the
+     sidebar */
   touch-action: pan-y;
 }
 
@@ -113,8 +106,7 @@
   background: var(--tb-text);
 }
 
-/* On touch screens it takes presses 44px tall, given back as negative margin so the row
-   keeps its height, and its knob is an icon's size, easier to see under a finger */
+/* 44px tall, given back as negative margin so the row keeps its height */
 @media (pointer: coarse) {
   .range {
     --knob: var(--tb-icon);

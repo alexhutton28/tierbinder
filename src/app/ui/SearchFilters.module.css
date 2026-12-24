@@ -1,14 +1,12 @@
 @reference "../globals.css";
 
-/* The ticked set's name on the Sets button: in full when the row has room, else cut short
-   with an ellipsis (the box shrinks before the row would wrap) */
+/* The box shrinks before the row would wrap */
 .setsLabel {
   overflow: hidden;
   min-width: 0;
   text-overflow: ellipsis;
 }
 
-/* Feather's filter icon, colored by the button's text */
 .icon {
   flex: none;
   width: var(--tb-icon);
@@ -17,12 +15,8 @@
   mask: url('/filter.svg') center / contain no-repeat;
 }
 
-/* Sets and its clear button: one box with one edge around both (the halves have none of
-   their own), each half lighting up on its own inside it. While sets are ticked
-   (data-filtered) the clear half slides out of Sets on the spring, a short line between
-   them (60% of the height); with none, it's tucked away to nothing and Sets has the whole
-   box. Pressing doesn't shrink a half, which would pull the box apart. A focused half's
-   ring sits just inside the box. */
+/* One box with one edge around both halves, so pressing doesn't shrink a half, which would
+   pull the box apart. A focused half's ring sits just inside the box. */
 .split {
   --inner-height: calc(var(--tb-control-height) - 2 * var(--tb-line-width));
   --inner-radius: calc(var(--tb-radius) - var(--tb-line-width));
@@ -59,7 +53,6 @@ button.splitEnd {
     background-color var(--duration-hover) ease-out,
     color var(--duration-hover) ease-out;
 
-  /* The line between the halves */
   &::before {
     content: '';
     position: absolute;
@@ -96,8 +89,8 @@ button.splitEnd:focus-visible {
   }
 }
 
-/* Feather's x, as wide as the half allows, so it grows out with it rather than spilling
-   over Sets while it slides */
+/* As wide as the half allows, so it grows out with it rather than spilling over Sets while
+   it slides */
 .clearIcon {
   width: min(var(--tb-icon), 100%);
   height: var(--tb-icon);
@@ -105,8 +98,7 @@ button.splitEnd:focus-visible {
   mask: url('/x.svg') center / contain no-repeat;
 }
 
-/* On touch screens the clear half is a 44px target, growing up, down and right (not over
-   Sets) and keeping the row's size, as the checkboxes do */
+/* 44px, growing up, down and right (not over Sets) */
 @media (pointer: coarse) {
   .clear {
     --grow: calc((var(--tb-touch-target) - var(--tb-control-height)) / 2);
@@ -121,8 +113,7 @@ button.splitEnd:focus-visible {
   }
 }
 
-/* A set width (enough for the longest set names), so it doesn't shrink as the set search
-   narrows the list; placed by .tierbinder-anchored */
+/* A set width, so it doesn't shrink as the set search narrows the list */
 .popup {
   --popup-width: 22em;
 
@@ -138,8 +129,7 @@ button.splitEnd:focus-visible {
   outline: none;
 }
 
-/* The set list shows this many rows and scrolls (a row is a line and the gap), with 8px
-   between the set codes and the scrollbar */
+/* A row is a line and the gap */
 .sets {
   --rows-shown: 10;
 
@@ -156,8 +146,6 @@ button.splitEnd:focus-visible {
   overscroll-behavior: contain;
 }
 
-/* On touch screens each row is a full touch target (ui/Checkbox), stacked with no gaps
-   and none of the negative margin that keeps settings rows close */
 @media (pointer: coarse) {
   .sets {
     gap: 0;
@@ -182,8 +170,8 @@ button.splitEnd:focus-visible {
   font-size: var(--text-caption);
 }
 
-/* The set search, with room at its end for the clear button (globals.css): the button's
-   8px each side of the icon, less the field's border */
+/* Room at its end for the clear button (globals.css): 8px each side of the icon, less the
+   field's border */
 .searchField {
   position: relative;
   display: flex;

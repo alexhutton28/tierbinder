@@ -4,12 +4,7 @@ import React from 'react';
 import { PETREL_950, darkReadsBetter } from '../color';
 import styles from './Checkbox.module.css';
 
-// A checkbox and its label, drawn in CSS instead of the browser's own: a box in the
-// fields' colors, filled when ticked with `color` (the primary color unless given) under
-// Feather's check. The check is white or Petrel 950: `check` picks, or else whichever
-// reads better on `color` (dark on the primary color, as the primary button's text is).
-// The whole row is the label, so clicking the words ticks it; on touch screens it's a
-// full touch target.
+// `check` defaults to whichever of white and Petrel 950 reads better on `color`
 
 export default function Checkbox({
   checked,

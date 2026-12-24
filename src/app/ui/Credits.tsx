@@ -5,17 +5,10 @@ import { useAnchored } from './anchored';
 import { FOLD_CLEARANCE } from './motion';
 import styles from './Credits.module.css';
 
-// What the foot's popup shows: the full credits, or the legal notes
 type Note = 'credits' | 'legal';
 
-// The sidebar's foot: one line naming the card source, with an info button right after it
-// that opens the full credits, and Legal at the line's end, which opens what TierBinder
-// keeps (nothing of anyone's, on a server), the trademark disclaimer and where to report
-// a problem. Both open in one popup the line's width, floating like the dropdowns
-// (useAnchored); Escape or a press outside closes it.
 export default function Credits() {
   const [open, setOpen] = React.useState<Note | null>(null);
-  // Stays on screen while it folds closed, as the other popups do, showing what it showed
   const [shown, setShown] = React.useState<Note | null>(null);
   if (open && open !== shown) setShown(open);
   const closing = shown !== null && !open;
@@ -30,10 +23,9 @@ export default function Credits() {
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const legalRef = React.useRef<HTMLButtonElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
-  // Lined up with the whole credits line, so it starts where the line's text does
   useAnchored(shown !== null, boxRef, popupRef, shown);
 
-  // Opening moves focus into the popup, so screen readers read it and Escape closes it
+  // So screen readers read it and Escape closes it
   React.useEffect(() => {
     if (open) popupRef.current?.focus({ preventScroll: true });
   }, [open]);
@@ -57,11 +49,9 @@ export default function Credits() {
     <div
       ref={boxRef}
       className={`${styles.credits} text-caption`}
-      // Closes when focus moves on past it, as a disclosure does
       onBlur={(e) => {
-        // Only when focus lands somewhere else: Safari doesn't focus a clicked button, so a
-        // press on Credits or Legal blurs the popup to nothing, and closing then would have
-        // the click open it again (a press outside closes it, above)
+        // Safari doesn't focus a clicked button, so a press on Credits or Legal blurs the
+        // popup to nothing, and closing then would have the click open it again
         if (e.relatedTarget instanceof Node && !boxRef.current?.contains(e.relatedTarget)) {
           setOpen(null);
         }
@@ -105,7 +95,7 @@ export default function Credits() {
           tabIndex={-1}
           aria-label={shown === 'credits' ? 'Credits' : 'Legal'}
           onKeyDown={(e) => {
-            // Kept from the page's own Escape handling, which would also deselect the card
+            // The page's own Escape would also deselect the card
             if (e.key === 'Escape') {
               e.preventDefault();
               e.stopPropagation();

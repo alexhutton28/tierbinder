@@ -3,17 +3,12 @@
 import React from 'react';
 import styles from './SidebarHandle.module.css';
 
-// Drag handle on the sidebar column's right edge (from b8 up, where it sits beside the board),
-// following the WAI-ARIA window splitter pattern. The width is saved as a share of the
-// window, so it keeps the board's share when the window changes size; Editor.module.css
-// turns it into the sidebar's width (--tb-sidebar-width). Drag it, or focus it and use the left
-// and right arrow keys; double-click goes back to the default width. While resizing, the
-// width shows in px.
+// Follows the WAI-ARIA window splitter pattern. The width is saved as a share of the
+// window, so it keeps the board's share when the window changes size.
 
 const STORAGE_KEY = 'tierbinder-sidebar';
 
-// How far one arrow key press moves the edge (space-4); Shift moves it further
-// (space-6), as in most splitters
+// px (space-4); Shift moves it space-6
 const KEY_STEP = 16;
 const KEY_STEP_LARGE = 64;
 
@@ -33,10 +28,9 @@ function saveShare(share: number | null) {
   } catch {}
 }
 
-// CSS keeps the sidebar between these (--tb-sidebar-min, and the page's width less
-// --tb-workspace-min; the minimum wins). The page is the window less its safe-area insets
-// (a phone turned sideways). A width saved outside them would make the sidebar jump on a
-// different window, so it's saved within them.
+// CSS keeps the sidebar between these too (--tb-sidebar-min, and the page's width less
+// --tb-workspace-min; the minimum wins). The page is the window less its safe-area insets.
+// A width saved outside them would make the sidebar jump on a different window.
 function limits(sidebar: HTMLElement) {
   const style = getComputedStyle(sidebar);
   const min = parseFloat(style.getPropertyValue('--tb-sidebar-min')) || 0;
@@ -49,8 +43,8 @@ function limits(sidebar: HTMLElement) {
   return { min, max: Math.max(min, room - workspace) };
 }
 
-// Sets the width on the sidebar itself rather than through React state, so dragging
-// doesn't re-render the editor for every pointer move
+// Set on the sidebar itself rather than through React state, so dragging doesn't re-render
+// the editor for every pointer move
 function applyShare(sidebar: HTMLElement, share: number | null) {
   if (share === null) sidebar.style.removeProperty('--tb-sidebar-width');
   else sidebar.style.setProperty('--tb-sidebar-width', `${share * 100}vw`);
@@ -58,11 +52,9 @@ function applyShare(sidebar: HTMLElement, share: number | null) {
 
 export default function SidebarHandle() {
   const ref = React.useRef<HTMLDivElement>(null);
-  // The sidebar's width in px, for screen readers and the readout
   const [width, setWidth] = React.useState(0);
-  // Its narrowest and widest widths, for screen readers
   const [range, setRange] = React.useState({ min: 0, max: 0 });
-  // Where the readout shows (the pointer's height, or the middle for keys), while resizing
+  // The pointer's height, or the middle for keys, while resizing
   const [readoutY, setReadoutY] = React.useState<number | null>(null);
 
   // Before the first paint, so a saved width never flashes the default one first
