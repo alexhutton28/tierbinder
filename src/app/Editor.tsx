@@ -347,7 +347,7 @@ const SCROLL_WAIT = 800;
 
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
 
-export default function Editor() {
+export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   useInputModality();
   useTooltips();
   const [doc, setDoc] = React.useState<TierBinderDoc>(loadSaved);
@@ -3381,6 +3381,7 @@ export default function Editor() {
 
                   {!searchShown && (
                     <FeaturedPools
+                      newest={newestPool}
                       failed={failedPoolCards}
                       inTray={poolsInTray}
                       {...poolHandlers}

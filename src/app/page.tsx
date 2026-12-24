@@ -1,5 +1,6 @@
 import Loader from './Loader';
+import { newestPool } from './newestPool';
 
-export default function Page() {
-  return <Loader />;
+export default async function Page() {
+  return <Loader newestPool={await newestPool()} />;
 }

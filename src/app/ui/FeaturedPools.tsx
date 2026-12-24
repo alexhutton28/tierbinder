@@ -34,7 +34,7 @@ export function usePoolsInTray(
     return new Map(
       FEATURED_POOLS.flatMap((pool) => {
         const ids = adds[poolAddsKey(kind, pool)];
-        if (pool.filter || !ids?.length) return [];
+        if (!ids?.length) return [];
         return ids.every((id) => inTray.has(id)) ? [[pool.name, ids] as const] : [];
       })
     );
@@ -42,11 +42,14 @@ export function usePoolsInTray(
 }
 
 export default React.memo(function FeaturedPools({
+  newest,
   failed,
   inTray,
   onPick,
   onBroken,
 }: {
+  // The newest set's, which comes first
+  newest: Pool | null;
   // The `resultKey`s of cards whose image won't load
   failed: ReadonlySet<string>;
   // From usePoolsInTray
@@ -58,7 +61,7 @@ export default React.memo(function FeaturedPools({
   return (
     <div className="flex flex-col gap-3">
       <h3 className="tierbinder-heading">Featured Card Pools</h3>
-      {FEATURED_POOLS.map((pool) => {
+      {[...(newest ? [newest] : []), ...FEATURED_POOLS].map((pool) => {
         const action = pool.filter ? 'filter' : inTray.has(pool.name) ? 'remove' : 'add';
         const preview = pool.cards
           .filter((card) => !failed.has(resultKey(card)))
