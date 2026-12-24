@@ -1,6 +1,4 @@
-/* A quiet tag: caption text in Petrel 300 on Petrel 800, 4px corners and 4px each side,
-   as tall as its line, so it sits in a row or a dropdown's option without making it
-   taller */
+/* As tall as its line, so it doesn't make a row or a dropdown's option taller */
 .pill {
   flex: none;
   padding-inline: var(--spacing-2);

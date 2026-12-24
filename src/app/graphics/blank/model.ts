@@ -1,5 +1,3 @@
-// The blank canvas graphic: cards placed anywhere on a plain background.
-
 import { newId, parseCardItem, type CardItem } from '../../cards';
 import { PETREL_100, PETREL_900, PETREL_950, fromOldDefault, parseColor } from '../../color';
 import { cardBox } from '../../canvas/CardNode';
@@ -17,24 +15,20 @@ import type { Direction } from '../../canvas/keyboard';
 
 export type BlankCanvas = {
   kind: 'blank';
-  // The board's shape (canvas/size.ts), which sets its width
   shape: ShapeId;
   background: string;
-  // Split cards' divider and border
   border: string;
-  // Every card's width in design pixels (height follows the card's shape)
+  // Design pixels; the height follows the card's shape
   cardWidth: number;
-  // Cards show only their top half (split cards still show both halves)
+  // Split cards still show both halves
   topHalf: boolean;
-  // Each card with its top-left corner, in drawing order (later cards on top)
+  // Each with its top-left corner, in drawing order (later cards on top)
   items: (CardItem & Point)[];
-  // Ink drawn over the cards, in order; eraser strokes remove the ink under them
+  // In order: eraser strokes remove the ink under them
   strokes: Stroke[];
-  // Pen and eraser settings, kept with the board
   penColor: string;
   penWidth: number;
   eraserWidth: number;
-  // The card tray under the board (canvas/tray.ts)
   tray: Tray;
 };
 
@@ -55,20 +49,17 @@ export const MAX_STROKE_WIDTH = 200;
 
 const DEFAULT_DRAWING = {
   strokes: [],
-  // Petrel 950, the palette's darkest
   penColor: PETREL_950,
   penWidth: 12,
   eraserWidth: 24,
 } satisfies Partial<BlankCanvas>;
 
-// A step darker than the white background: Petrel 100 (design/theme.css; canvas colors
-// can't read the CSS variables)
+// A step darker than the white background
 const DEFAULT_TRAY_COLOR = PETREL_100;
 const DEFAULT_BACKGROUND = '#ffffff';
-// Petrel 900, the tier list's default lines between tiers
+// The tier list's default lines between tiers
 const DEFAULT_BORDER = PETREL_900;
-// The default before the color pass (#9), a shade away: a board still holding it reads
-// as the default, so Reset Board Styles doesn't offer to change what nobody styled
+// The default before the color pass (#9), a shade away (fromOldDefault)
 const OLD_DEFAULT_BORDER = '#16303c';
 
 export function defaultBlankCanvas(): BlankCanvas {
@@ -88,7 +79,6 @@ export function defaultBlankCanvas(): BlankCanvas {
 const boxOf = (canvas: BlankCanvas, item: CardItem) =>
   cardBox(item, canvas.cardWidth, canvas.topHalf);
 
-// Keeps a card's top-left corner where the whole card is on the board
 function clamp(canvas: BlankCanvas, item: CardItem, x: number, y: number): Point {
   const box = boxOf(canvas, item);
   return {
@@ -97,9 +87,7 @@ function clamp(canvas: BlankCanvas, item: CardItem, x: number, y: number): Point
   };
 }
 
-// Cards added from search or import fill a grid of as many spots as fit at the card
-// size, left to right and top to bottom by how many cards there are, starting over once
-// it's full. At the default size that's 10 × 4.
+// Starts over once the grid is full. At the default card size it's 10 × 4.
 const GRID_LEFT = 25;
 const GRID_TOP = 23;
 const GAP_X = 17;
@@ -143,14 +131,12 @@ export function addCard(canvas: BlankCanvas, item: CardItem): BlankCanvas {
   return { ...canvas, items: [...canvas.items, { ...item, ...nextSpot(canvas, item) }] };
 }
 
-// Centered on the pointer
 export function dropCard(canvas: BlankCanvas, item: CardItem, point: Point): BlankCanvas {
   const box = boxOf(canvas, item);
   const spot = clamp(canvas, item, point.x - box.width / 2, point.y - box.height / 2);
   return { ...canvas, items: [...canvas.items, { ...item, ...spot }] };
 }
 
-// A moved card goes on top of the others
 export function moveCard(canvas: BlankCanvas, id: string, x: number, y: number): BlankCanvas {
   const item = canvas.items.find((i) => i.id === id);
   if (!item) return canvas;
@@ -160,9 +146,7 @@ export function moveCard(canvas: BlankCanvas, id: string, x: number, y: number):
   };
 }
 
-// Moves a card from the keyboard (Alt+arrows): NUDGE design pixels, or 1 (`small`), kept on
-// the board and going on top as a dragged card does. Null for down at the board's foot
-// (where the editor's card tray is).
+// Design pixels. Null for down at the board's foot, where the editor's card tray is.
 export const NUDGE = 10;
 export function nudgeCard(
   canvas: BlankCanvas,
@@ -180,14 +164,12 @@ export function nudgeCard(
   return moveCard(canvas, id, to.x, to.y);
 }
 
-// Changes the card size, the top-half setting or the board's shape, moving cards that
-// would now hang off the board back onto it, and keeping them no wider than it
 export function setCardShape(
   canvas: BlankCanvas,
   change: Partial<Pick<BlankCanvas, 'cardWidth' | 'topHalf' | 'shape'>>
 ): BlankCanvas {
   const merged = { ...canvas, ...change };
-  // No wider than the board: a narrow shape's is less than the largest card size
+  // A narrow shape's board is less than the largest card size
   const next = {
     ...merged,
     cardWidth: Math.min(merged.cardWidth, Math.floor(boardWidth(merged.shape))),
@@ -195,13 +177,12 @@ export function setCardShape(
   return { ...next, items: next.items.map((i) => ({ ...i, ...clamp(next, i, i.x, i.y) })) };
 }
 
-// A pen or eraser width from a saved or shared board, in range
 const parseWidth = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value)
     ? Math.max(MIN_STROKE_WIDTH, Math.min(MAX_STROKE_WIDTH, value))
     : fallback;
 
-// A stroke from a saved or shared board, or none: a tool, and an even run of numbers
+// An even run of numbers: x, y pairs
 function parseStroke(value: unknown): Stroke[] {
   const stroke = value as Partial<Stroke> | null | undefined;
   if (
@@ -227,9 +208,8 @@ export function parseBlankCanvas(value: unknown): BlankCanvas | null {
   if (canvas?.kind !== 'blank' || !Array.isArray(canvas.items)) {
     return null;
   }
-  // Settings added after blank canvases first shipped take their defaults. Only what a
-  // canvas holds is kept, each card and stroke checked (a shared board comes from anywhere),
-  // and its cards moved onto the board and their size capped to it, as a new shape does.
+  // Settings added after blank canvases first shipped take their defaults. A shared board
+  // comes from anywhere, so only what a canvas holds is kept, each card and stroke checked.
   return setCardShape(
     {
       kind: 'blank',

@@ -7,20 +7,12 @@ import styles from './Dropdown.module.css';
 import RatioPill from './RatioPill';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
 
-// A labeled dropdown that opens and closes with the card menu's animation, top to
-// bottom (.tierbinder-menu.dropdown in globals.css), which a native <select> can't do. Arrow keys move
-// through the options, Enter or Space picks one, Escape closes. An option with a color
-// shows it as a swatch before its name (the tiers); a hidden label is still the button's
-// tooltip. The list floats over the board, in the top layer (useAnchored), so a narrow
-// sidebar doesn't clip it. `current` shows something else on the button than any option
-// (a mode, as in "Splitting Pikachu"), with no option selected; picking any option ends it.
-// `swatchOnly` shows only the chosen option's swatch, in a button as tall as what's beside it
-// (the pinned search's Add to on phones), its label and the option's name the tooltip and
-// what screen readers hear.
+// `current` shows something else on the button than any option (a mode, as in "Splitting
+// Pikachu"), with no option selected; picking any option ends it. `swatchOnly` shows only
+// the chosen option's swatch, the names left to the tooltip and screen readers.
 
-// A swatch of `color`, or `icon` (a 16px SVG in public/, drawn in the text color)
+// `icon` is a 16px SVG in public/, drawn in the text color
 type Look = { color?: string; outlined?: boolean; shape?: 'square' | 'card'; icon?: string };
-// What follows an option's name: a shape's ratio as a pill (`ratio`, ui/RatioPill.tsx)
 type After = { ratio?: string };
 
 export default function Dropdown<T extends string | number>({
@@ -39,19 +31,15 @@ export default function Dropdown<T extends string | number>({
 }: {
   label: string;
   hideLabel?: boolean;
-  // A setting (.tierbinder-prop): its label over the dropdown, which spans the room it's
-  // given with its chevron at the right, as every Customize setting is (Type, Shape)
+  // A setting: its label over the dropdown, which spans the room it's given
   prop?: boolean;
-  // A tooltip on its button, also its description for screen readers (Shape's "Best for …")
+  // A tooltip on its button, also its description for screen readers
   hint?: string;
   chevron?: boolean;
   value: T;
-  // `outlined` gives the swatch a light stroke; a `card` shape draws it card-shaped
   options: ({ value: T; label: string } & Look & After)[];
   current?: { label: string } & Look;
   onChange: (value: T) => void;
-  // Its button's look (a box, by default) and any classes it adds: the color picker's
-  // format, a `text` button inside its field
   variant?: React.ComponentProps<typeof Button>['variant'];
   buttonClassName?: string;
   swatchOnly?: boolean;
@@ -59,7 +47,6 @@ export default function Dropdown<T extends string | number>({
   const id = React.useId();
   const labelId = `${id}-label`;
   const boxRef = React.useRef<HTMLDivElement>(null);
-  // Stays on screen while it folds closed; a press outside closes it
   const { open, setOpen, shown, closing } = usePopup(boxRef);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -70,7 +57,6 @@ export default function Dropdown<T extends string | number>({
     options.findIndex((o) => o.value === value)
   );
 
-  // Opening focuses the current option
   React.useEffect(() => {
     if (open) optionRefs.current[selected]?.focus();
   }, [open, selected]);
@@ -87,7 +73,7 @@ export default function Dropdown<T extends string | number>({
       const step = e.key === 'ArrowDown' ? 1 : options.length - 1;
       optionRefs.current[(focused + step) % options.length]?.focus();
     }
-    // Kept from the page's own Escape handling, which would also deselect the card
+    // The page's own Escape would also deselect the card
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -97,7 +83,6 @@ export default function Dropdown<T extends string | number>({
   };
 
   return (
-    // Shrinks to fit (its button's words cut short with an ellipsis) rather than overflowing
     <div
       className={`min-w-0 ${prop ? 'tierbinder-prop' : swatchOnly ? 'flex' : 'flex gap-3 items-center'}`}
     >
@@ -134,10 +119,9 @@ export default function Dropdown<T extends string | number>({
         >
           <Swatch {...(current ?? options[selected])} />
           {prop && !current ? (
-            // Every option's words (and ratio) stacked in one cell, only the chosen one
-            // shown, so the button keeps room for its longest: a pair of settings then
-            // wraps at one sidebar width whatever's chosen, rather than jumping when a
-            // longer choice is picked
+            // Every option stacked in one cell, only the chosen one shown, so the button
+            // keeps room for its longest: a pair of settings then wraps at one sidebar
+            // width whatever's chosen
             <span className={styles.reserve}>
               {options.map((option, i) => (
                 <span
@@ -199,7 +183,6 @@ export default function Dropdown<T extends string | number>({
   );
 }
 
-// An option's color as a swatch, or its icon (also used by the search results' menu)
 export function Swatch({ color, outlined, shape = 'square', icon }: Look) {
   if (icon)
     return (

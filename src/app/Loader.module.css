@@ -1,7 +1,5 @@
 @reference "./globals.css";
 
-/* A board-shaped placeholder shimmering as the search results' do (Editor.module.css):
-   the page's width under b8, and from b8 up as big as fits the workspace */
 .board {
   width: 100%;
   aspect-ratio: 16 / 9;

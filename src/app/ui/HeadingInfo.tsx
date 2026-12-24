@@ -5,18 +5,13 @@ import { usePopup } from './anchored';
 import { placeTip } from './tooltip';
 import styles from './HeadingInfo.module.css';
 
-// A section's heading with Feather's info icon after it, a button that opens a short
-// explanation (Save & Share's Share Board). It looks and sits like the page's tooltips
-// (ui/tooltip.ts): centered under the icon, or above it when there's no room. A popup
-// rather than a tooltip, so a tap opens it on touch screens too. A second press, Escape, a
-// press outside or focus moving on closes it.
+// A popup rather than a tooltip, so a tap opens it on touch screens too
 export default function HeadingInfo({
   heading,
   label,
   children,
 }: {
   heading: string;
-  // The button's name and tooltip, as in "About sharing the board"
   label: string;
   children: React.ReactNode;
 }) {
@@ -26,9 +21,7 @@ export default function HeadingInfo({
   const popupRef = React.useRef<HTMLDivElement>(null);
   const { open, setOpen } = usePopup(boxRef);
 
-  // Shown in the top layer and placed as a tooltip is, following the icon while the page
-  // scrolls or the window resizes; focus moves into it, so screen readers read it and
-  // Escape reaches it
+  // Focus moves into it, so screen readers read it and Escape reaches it
   React.useLayoutEffect(() => {
     const popup = popupRef.current;
     const button = buttonRef.current;
@@ -50,8 +43,7 @@ export default function HeadingInfo({
       ref={boxRef}
       className="flex gap-2 items-start"
       onKeyDown={(e) => {
-        // From the popup or the icon; kept from the page's own Escape handling, which would
-        // also deselect the card
+        // The page's own Escape would also deselect the card
         if (open && e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
@@ -60,7 +52,7 @@ export default function HeadingInfo({
         }
       }}
       onBlur={(e) => {
-        // Only when focus lands somewhere else (Safari doesn't focus a pressed button)
+        // Safari doesn't focus a pressed button, so focus landing nowhere doesn't close it
         if (e.relatedTarget instanceof Node && !boxRef.current?.contains(e.relatedTarget)) {
           setOpen(false);
         }

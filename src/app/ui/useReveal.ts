@@ -4,14 +4,12 @@ import React from 'react';
 import { readDuration, readEasing } from './motion';
 
 // How long past the tween's end (ms) it's finished anyway, if frames have stopped (a hidden
-// tab, or a browser that isn't painting)
+// tab)
 const FINISH_GRACE = 200;
 
-// How far something is shown, from 0 (gone) to 1 (all there), easing toward 1 while `on` and
-// 0 while not, on --ease-slide over --duration-move, a frame at a time, for what can't be a
-// CSS transition (the card tray, drawn in Konva, and the stage around it). A new `key` (another
-// board) snaps to the end instead, as does reduced motion. `finish` jumps to the end now
-// (before an export).
+// 0 (gone) to 1 (all there), for what can't be a CSS transition: the card tray, drawn in
+// Konva, and the stage around it. A new `key` (another board) snaps to the end. `finish`
+// jumps to the end now (before an export).
 export function useReveal(on: boolean, key: unknown) {
   const target = on ? 1 : 0;
   const [value, setValue] = React.useState(target);

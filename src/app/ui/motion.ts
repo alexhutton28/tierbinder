@@ -1,10 +1,8 @@
-// How long a closing popup (the card menu, dropdowns, the Sets popup, View) stays on screen:
-// just past its fold (--duration-fold, 150ms). Timed rather than waiting for transitionend,
+// Just past the fold (--duration-fold, 150ms). Timed rather than waiting for transitionend,
 // which doesn't fire in a tab that isn't painting.
 export const FOLD_CLEARANCE = 190;
 
-// An easing token (a cubic-bezier()) as a function of time, or null if it can't be read
-// (what uses it then finishes at once)
+// Null if the token isn't a cubic-bezier(); what uses it then finishes at once
 export function readEasing(name: string): ((t: number) => number) | null {
   const value = getComputedStyle(document.body).getPropertyValue(name);
   const points = value
@@ -30,7 +28,7 @@ export function readEasing(name: string): ((t: number) => number) | null {
   };
 }
 
-// A duration token in ms (0 if it can't be read)
+// In ms, 0 if it can't be read
 export function readDuration(name: string) {
   const value = getComputedStyle(document.body).getPropertyValue(name).trim();
   const ms = parseFloat(value) * (value.endsWith('ms') ? 1 : 1000);

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "stylelint": "stylelint \"src/**/*.{css,scss}\"",
+    "compiler:check": "node scripts/compiler-check.mjs",
     "format": "prettier --write .",
     "design:tokens": "sh scripts/design-tokens.sh",
     "tcgdex:sets": "node scripts/tcgdex-sets.mjs"
@@ -23,6 +24,7 @@
     "react-konva": "^19.3.2"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.7",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24",
     "@types/react": "^19",

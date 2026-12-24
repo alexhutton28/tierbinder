@@ -1,12 +1,7 @@
 @reference "../globals.css";
 
-/* A setting that is its own label: its words at the left in the controls' text color
-   (the switch is the control, so they read as its words, not a caption over it) and the
-   switch 8px after them, not across the panel, so the two read as one thing; as tall as
-   a control so a section keeps one rhythm. As wide as its words and switch (at most the
-   section's width), it lights up on hover (with a mouse or trackpad) and reaches 4px past
-   them on each side, so its words line up with the other settings' labels and controls.
-   The switch stays on the first line when the words wrap. */
+/* Reaches 4px past its words and switch on each side when lit, so its words line up with
+   the other settings' labels and controls */
 .row {
   display: flex;
   align-self: flex-start;
@@ -27,8 +22,8 @@
   line-height: var(--tb-row-line);
 }
 
-/* Only where the pointer can hover: iOS Safari keeps :hover on whatever was last tapped,
-   which left the row lit (and looking like a tall focus box) after a tap */
+/* iOS Safari keeps :hover on whatever was last tapped, which left the row lit (and looking
+   like a tall focus box) after a tap */
 @media (hover: hover) {
   .row:hover {
     background: var(--tb-control-hover);
@@ -43,8 +38,7 @@
   min-width: 0;
 }
 
-/* On touch screens a full touch target that gives the extra height back as negative
-   margin, so settings keep their spacing */
+/* 44px tall, with the extra height given back as negative margin */
 @media (pointer: coarse) {
   .row {
     min-height: var(--tb-touch-target);
@@ -53,11 +47,9 @@
   }
 }
 
-/* A section's heading, in the heading's color: as tall as a control, as a row is, so it
-   lights up and takes clicks the same, but the height past the heading's line is given
-   back as negative margin, so the header is no taller than a plain one (the light reaches
-   into the space around it, drawn over the rows sliding open under it so the whole row
-   takes clicks); on touch screens 44px tall the same way */
+/* The height past the heading's line is given back as negative margin, so the header is no
+   taller than a plain one. Drawn over the rows sliding open under it, so the whole row
+   takes clicks. */
 .row.heading {
   position: relative;
   z-index: 1;
@@ -77,13 +69,8 @@
   }
 }
 
-/* A pill: the small control's height (24px), its round knob 3px inside it (2px, and the
-   line), with room to travel its own width and 2px more (44px wide). Off,
-   the track is the field's color with the fields' line, and the knob is in the line's
-   color; on, the track fills in the chosen segment's color and the knob turns its words'
-   color, sliding across. One size everywhere, a section's heading included: it sits on
-   the heading's line, its margins giving back what it's taller than the line, so the row
-   is no taller. */
+/* The knob is 3px inside (2px, and the line), with room to travel its own width and 2px
+   more */
 .track {
   --inset: calc(var(--spacing-1) + var(--tb-line-width));
   --height: var(--tb-control-height-small);
@@ -116,7 +103,7 @@
     background-color var(--duration-hover) ease-out;
 }
 
-/* The focus ring goes around the switch, not the words */
+/* Around the switch, not the words */
 .row:focus-visible {
   outline: none;
 }

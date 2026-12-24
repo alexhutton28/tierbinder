@@ -51,14 +51,12 @@ const blank: GraphicType<BlankCanvas> = {
       { cardWidth: fresh.cardWidth, topHalf: fresh.topHalf }
     );
   },
-  // Cards a narrower board leaves hanging off it move back onto it
   reshape: (canvas, shape) => setCardShape(canvas, { shape }),
-  // One place to add cards: the canvas
   targets: () => [{ name: 'Canvas' }],
   addCard: (canvas, item) => addCard(canvas, item),
   dropCard,
   nudgeCard,
-  // Groups don't mean anything on a blank canvas: every card takes the next spot
+  // Groups don't mean anything on a blank canvas
   ungroupedImport: 'board',
   importCards: (canvas, groups) => ({
     graphic: groups.flatMap((g) => g.items).reduce(addCard, canvas),

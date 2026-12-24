@@ -6,9 +6,8 @@ import Measure from './Measure';
 import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL, THEME_COLOR } from './site';
 import { LOGO_HEIGHT } from './ui/Logo';
 
-// The page's title and description, and its card where a link to it is shared (no image
-// yet: Alex is making one; it goes in as opengraph-image.png beside this file). Kept out of
-// search results until the real domain (site.ts).
+// No share image yet: Alex is making one; it goes in as opengraph-image.png beside this
+// file
 export const metadata: Metadata = {
   metadataBase: new URL(DEPLOY_URL),
   title: SITE_NAME,
@@ -26,8 +25,7 @@ export const metadata: Metadata = {
   robots: INDEXED ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-// Lets the page draw under the iOS status bar. The browser bar's
-// color matches the workspace, and the top bar under b8.
+// `cover` lets the page draw under the iOS status bar
 export const viewport: Viewport = {
   viewportFit: 'cover',
   // An on-screen keyboard overlays the page rather than shortening it, so it can't turn a
@@ -36,14 +34,11 @@ export const viewport: Viewport = {
   themeColor: THEME_COLOR,
 };
 
-// Own scroll container (html and body don't scroll); from b8 up and below it alike the
-// editor fits the window, scrolling inside its own panels
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body
         className={`${inter.variable} ${figtree.variable} antialiased`}
-        // The logo's height for CSS, which sizes the top bar from it (globals.css)
         style={{ '--tb-logo-height': `${LOGO_HEIGHT}px` } as CSSProperties}
       >
         {/* The status bar's strip in the top bar's color on phones (globals.css) */}

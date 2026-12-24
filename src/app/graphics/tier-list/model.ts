@@ -1,6 +1,3 @@
-// The tier list graphic: its document, layout and edits. Plain JSON, separate from
-// rendering (TierListCanvas.tsx).
-
 import { newId, parseCardItem, type CardItem } from '../../cards';
 import { PETREL_400, PETREL_850, PETREL_900, fromOldDefault, parseColor } from '../../color';
 import type { ResolvedGroup } from '../../importText';
@@ -26,94 +23,75 @@ export type Tier = {
 
 export type TierList = {
   kind: 'tier-list';
-  // The board's shape (canvas/size.ts), which sets its width
   shape: ShapeId;
   background: string;
-  // Lines between tiers
   border: string;
-  // How wide the tiers' labels are (Label Width), one of LABEL_WIDTHS: narrower leaves more
-  // of a narrow board to its cards
+  // One of LABEL_WIDTHS
   labelWidth: number;
-  // Each card gets an inside stroke in its tier's color
   tierCardBorders: boolean;
   tiers: Tier[];
-  // The card tray under the board (canvas/tray.ts)
   tray: Tray;
 };
 
-// A tier list has 1 to 8 tiers. The board keeps its size, so its tiers share its height:
-// up to FULL_SIZE_TIERS of them hold full-size cards, and past that the cards shrink with
-// the rows.
+// Tiers share the board's height: up to FULL_SIZE_TIERS of them hold full-size cards, and
+// past that the cards shrink with the rows
 export const MIN_TIERS = 1;
 export const MAX_TIERS = 8;
 const FULL_SIZE_TIERS = 4;
 
 export const DEFAULT_GAP = 25;
 
-// The widths a tier's label can be, and a new tier list's
+// Design pixels
 export const LABEL_WIDTHS = [70, 120, 170] as const;
-// Their names, by how they look (in Customize, and beside the label's edge while it's dragged)
 export const LABEL_WIDTH_NAMES = ['Narrow', 'Medium', 'Wide'] as const;
 const DEFAULT_LABEL_WIDTH = 170;
 
-// The label width nearest `x` (design pixels from the board's left edge): where a dragged
-// label edge snaps
+// `x` in design pixels from the board's left edge
 export function nearestLabelWidth(x: number) {
   return LABEL_WIDTHS.reduce((best, w) => (Math.abs(w - x) < Math.abs(best - x) ? w : best));
 }
-// Between the label and the first card, and between a full row's last card and the
-// board's edge
+// Between the label and the first card, and between a full row's last card and the board's
+// edge
 export const CARDS_PADDING = 20;
-// Where a tier's cards start, after its label
 const cardsLeft = (list: TierList) => list.labelWidth + CARDS_PADDING;
-// The width a tier's cards have to themselves, on a board of the list's shape
 const cardsAreaWidth = (list: TierList) => boardWidth(list.shape) - cardsLeft(list) - CARDS_PADDING;
 export const SEPARATOR_WIDTH = 3;
 
-// A new tier list's tiers, top to bottom: name and color
 export const DEFAULT_TIERS: [string, string][] = [
   ['Goated', '#f0392b'],
   ['Solid', '#f78c1e'],
   ['Mid', '#ffcb2e'],
   ['Fraud', '#3cc65a'],
 ];
-// The colors of tiers added after those: blue, purple, pink (board colors, not the
-// palette's) and Petrel 400 for gray
+// Blue, purple, pink and gray: board colors, not the palette's, but for Petrel 400
 const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', PETREL_400];
-// The eighth tier's gray before the color pass (#9), a shade from Petrel 400: an eighth
-// tier still holding it reads as the default, so Reset Board Styles doesn't offer it
+// The eighth tier's gray before the color pass (#9), a shade from Petrel 400
+// (fromOldDefault)
 const OLD_EIGHTH_TIER_COLOR = '#8a9aa5';
 export const TIER_COLORS = [...DEFAULT_TIERS.map(([, color]) => color), ...ADDED_TIER_COLORS];
 
-// What a list with more tiers than a new one's is named, top to bottom: the words only
-// go so far, so it switches to letters
+// For lists with more tiers than a new one's, whose words only go so far
 const LETTER_TIERS = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
-// The name and color a tier has until it's given others, by its place in a list of
-// `count` tiers: a new tier list's words, or letters once there are more tiers than those
 export function defaultTierStyle(index: number, count: number) {
   const name = count > DEFAULT_TIERS.length ? LETTER_TIERS[index] : DEFAULT_TIERS[index][0];
   return { name, color: TIER_COLORS[index] };
 }
 
-// Whether no tier has been named: each still has its place's word or letter
+// Each still has its place's word or letter
 const unnamed = (tiers: Tier[]) =>
   tiers.every((t, i) => t.name === DEFAULT_TIERS[i]?.[0] || t.name === LETTER_TIERS[i]);
 
-// The height each tier takes: the board's, shared evenly
 export function tierHeight(list: TierList) {
   return BOARD_HEIGHT / list.tiers.length;
 }
 
-// How wide cards are drawn with `count` tiers: full size up to FULL_SIZE_TIERS, then
-// shrinking with the rows
 export function tierCardWidth(count: number) {
   return CARD_WIDTH * Math.min(1, FULL_SIZE_TIERS / count);
 }
 
-// A new tier list's board, in brand colors (design/theme.css; canvas colors can't read
-// the CSS variables): Storm 800, with the tray a step darker in Petrel 850 and the lines
-// between tiers darker still in Petrel 900
+// design/theme.css, since canvas colors can't read the CSS variables: Storm 800, Petrel 850
+// and Petrel 900
 const DEFAULT_BACKGROUND = '#2a4352';
 const DEFAULT_TRAY_COLOR = PETREL_850;
 const DEFAULT_BORDER = PETREL_900;
@@ -131,8 +109,7 @@ export function defaultTierList(): TierList {
   };
 }
 
-// Gap between `count` cards of a width in a row `area` wide: the default (in step with
-// the cards' size), shrinking (negative overlaps) once the cards no longer fit
+// Shrinks (negative overlaps) once the cards no longer fit
 function tierGap(count: number, width: number, area: number) {
   const gap = (DEFAULT_GAP * width) / CARD_WIDTH;
   if (count < 2) return gap;
@@ -161,13 +138,11 @@ export function layoutCards(list: TierList): TierPlacement[] {
   });
 }
 
-// The tier at a height on the board
 export function tierAt(list: TierList, y: number) {
   return Math.max(0, Math.min(list.tiers.length - 1, Math.floor(y / tierHeight(list))));
 }
 
-// Where a card dropped with its center at (x, y) lands: the tier under it, before the
-// first other card whose center is to its right
+// `dragged`'s center decides: before the first other card whose center is to its right
 export function dropTarget(list: TierList, draggedId: string, x: number, y: number) {
   const tierIndex = tierAt(list, y);
   const others = layoutCards(list).filter(
@@ -177,8 +152,6 @@ export function dropTarget(list: TierList, draggedId: string, x: number, y: numb
   return { tierIndex, index };
 }
 
-// Moves a card to a place in a tier. A tier takes any number of cards: they overlap
-// further the more there are (tierGap).
 export function moveCard(list: TierList, id: string, tierIndex: number, index: number) {
   const item = list.tiers.flatMap((t) => t.items).find((i) => i.id === id);
   if (!item) return list;
@@ -187,9 +160,7 @@ export function moveCard(list: TierList, id: string, tierIndex: number, index: n
   return { ...list, tiers };
 }
 
-// Moves a card a step from the keyboard (Alt+arrows): along its tier, or into the tier
-// above or below at the same place in the row (or the end, if that's shorter). Null past
-// the last tier's foot (where the editor's card tray is).
+// Null past the last tier's foot, where the editor's card tray is
 export function nudgeCard(list: TierList, id: string, direction: Direction): TierList | null {
   const tierIndex = list.tiers.findIndex((t) => t.items.some((i) => i.id === id));
   if (tierIndex < 0) return list;
@@ -205,7 +176,6 @@ export function nudgeCard(list: TierList, id: string, direction: Direction): Tie
   return moveCard(list, id, to, Math.min(index, list.tiers[to].items.length));
 }
 
-// Adds a new card at a position
 export function insertCard(list: TierList, item: CardItem, tierIndex: number, index: number) {
   const tiers = list.tiers.map((t, i) => {
     if (i !== tierIndex) return t;
@@ -216,13 +186,10 @@ export function insertCard(list: TierList, item: CardItem, tierIndex: number, in
   return { ...list, tiers };
 }
 
-// A new tier at the foot of the list, in the first of the tiers' colors not in use (or
-// its place's, once they all are). While no tier has been named, they all take the names
-// of a list that long, so a fifth tier turns Goated, Solid, Mid, Fraud into S, A, B, C, D;
-// otherwise the others keep theirs and it's named for its place ("Tier 5", or the next
-// number no tier is named for), or takes the first letter not in use if they're all
-// letters. A tier given a `name` (an import's) leaves the others be. Null when the list
-// is full.
+// While no tier has been named, they all take the names of a list that long, so a fifth
+// tier turns Goated, Solid, Mid, Fraud into S, A, B, C, D; otherwise the others keep
+// theirs. A tier given a `name` (an import's) leaves the others be. Null when the list is
+// full.
 export function addTier(list: TierList, name?: string): TierList | null {
   const count = list.tiers.length + 1;
   if (count > MAX_TIERS) return null;
@@ -251,9 +218,7 @@ export function addTier(list: TierList, name?: string): TierList | null {
   };
 }
 
-// Takes a tier away, its cards going to the end of the card tray, as many as fit (which
-// turns the tray on): the new list, how many cards moved, and how many were left out.
-// Null when it's the only tier.
+// Its cards go to the end of the card tray, as many as fit. Null when it's the only tier.
 export function removeTier(list: TierList, index: number) {
   const tier = list.tiers[index];
   if (!tier || list.tiers.length <= MIN_TIERS) return null;
@@ -266,9 +231,8 @@ export function removeTier(list: TierList, index: number) {
   };
 }
 
-// Empties a tier, its cards going to the end of the card tray as removing it does (as
-// many as fit, which turns the tray on; the rest are dropped): the new list, how many
-// cards moved, and how many were left out. Null when it's already empty.
+// Its cards go to the end of the card tray, as many as fit; the rest are dropped. Null when
+// it's already empty.
 export function clearTier(list: TierList, index: number) {
   const tier = list.tiers[index];
   if (!tier?.items.length) return null;
@@ -285,9 +249,9 @@ export function clearTier(list: TierList, index: number) {
   };
 }
 
-// Each import group fills the next tier, after the cards already in it, and renames it
-// if the group has a name; groups past the last tier add tiers, up to MAX_TIERS, and
-// groups past the last tier there's room for are left out.
+// Each group fills the next tier, after the cards already in it, and renames it if the
+// group has a name; groups past the last tier add tiers, up to MAX_TIERS, and the rest are
+// left out
 export function importCards(list: TierList, groups: ResolvedGroup[]) {
   const errors: string[] = [];
   if (groups.length > MAX_TIERS) {
@@ -307,7 +271,6 @@ export function importCards(list: TierList, groups: ResolvedGroup[]) {
   return { graphic: { ...list, tiers }, errors };
 }
 
-// Accepts a saved tier list if it has the shape this version expects
 export function parseTierList(value: unknown): TierList | null {
   const list = value as TierList | null;
   if (
@@ -327,8 +290,8 @@ export function parseTierList(value: unknown): TierList | null {
     border: parseColor(list.border, DEFAULT_BORDER),
     labelWidth: LABEL_WIDTHS.find((w) => w === list.labelWidth) ?? DEFAULT_LABEL_WIDTH,
     tierCardBorders: list.tierCardBorders === true,
-    // Only what a tier holds, its cards checked one by one (a shared board comes from
-    // anywhere); a tier without an id gets one
+    // A shared board comes from anywhere, so only what a tier holds is kept, its cards
+    // checked one by one
     tiers: list.tiers.map((t) => ({
       id: typeof t.id === 'string' && t.id ? t.id : newId(),
       name: t.name,

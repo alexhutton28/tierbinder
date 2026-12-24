@@ -1,8 +1,6 @@
 @reference "../globals.css";
 
-/* An invisible strip over the sidebar's edge line. On hover (after a short rest), with
-   keyboard focus and while resizing, a Storm 300 line with a soft glow shows on it (with
-   the usual focus ring). */
+/* An invisible strip over the sidebar's edge line */
 .handle {
   display: none;
 

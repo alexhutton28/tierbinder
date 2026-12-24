@@ -3,7 +3,7 @@
 import type Konva from 'konva';
 import React from 'react';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
-import { LONG_PRESS, TOUCH_SLOP } from '../ui/pointer';
+import { TOUCH_SLOP, holdPress } from '../ui/pointer';
 import { readDuration } from '../ui/motion';
 import { PETREL_50, PETREL_950, darkReadsBetter } from '../color';
 import { selectedLast } from '../graphics/types';
@@ -20,21 +20,19 @@ import {
   type Tray,
 } from './tray';
 
-// The hint's text on a light tray or a dark one, faint: dark text needs more strength to
-// read on a light tray (about 3:1 on Petrel 100), as white does at less on a dark one
+// Dark text needs more strength to read on a light tray (about 3:1 on Petrel 100) than
+// white does on a dark one
 const HINT_DARK = PETREL_950;
 const HINT_LIGHT = '#ffffff';
 const HINT_OPACITY = { light: 0.45, dark: 0.6 };
-// Feather's info icon before the hint, as tall as its text, drawn in Feather's 24-unit
-// grid, with 4 on-screen px (space-2) between them, as in the credits
+// Feather's 24-unit grid
 const ICON_GRID = 24;
-// Its line: 1px at 16px, as every icon's is (1.5 on the 24 grid)
+// 1px at 16px, as every icon's is
 const ICON_LINE = 1.5;
 const HINT_ICON_GAP = 4;
 
 let measureContext: CanvasRenderingContext2D | null = null;
 
-// The hint's text width at a font size, to center the icon and the text together
 function textWidth(text: string, fontSize: number, fontFamily: string) {
   measureContext ??= document.createElement('canvas').getContext('2d');
   if (!measureContext) return 0;
@@ -42,9 +40,7 @@ function textWidth(text: string, fontSize: number, fontFamily: string) {
   return measureContext.measureText(text).width;
 }
 
-// The hint: the info icon, then its text, centered together in the empty tray, faint.
-// Editor-only (named `editor`): left out of exports; and not for screen readers, which the
-// canvas doesn't reach.
+// Named `editor`: left out of exports
 function TrayHint({
   width,
   height,
@@ -56,7 +52,6 @@ function TrayHint({
   height: number;
   scale: number;
   fontFamily: string;
-  // Dark text (on a light tray), else white
   dark: boolean;
 }) {
   const color = dark ? HINT_DARK : HINT_LIGHT;
@@ -86,36 +81,29 @@ function TrayHint({
   );
 }
 
-// The card tray on the canvas, under the board: a rounded box in the tray's color holding
-// its cards. The group is named `tray` and its box `trayBox`, so the export can set it
-// flush and square under the board.
+// The group is named `tray` and its box `trayBox`, so the export can set it flush and
+// square under the board
 
-// A wheel's line, in pixels, for wheels that scroll by lines
+// In pixels, for wheels that scroll by lines
 const WHEEL_LINE = 16;
 
-// A scrolling tray's edge shades, in on-screen pixels: how wide, and how far it scrolls
-// before one fades fully in; and how dark at the edge
+// In on-screen pixels: how wide a scrolling tray's edge shades are, and how far it scrolls
+// before one fades fully in
 const SHADE_WIDTH = 48;
 const SHADE_FADE = 24;
-// (Petrel 950 at 60%, as the page's scroll shade is, fading to nothing)
+// 60%, as the page's scroll shade is
 const SHADE_COLOR = `${PETREL_950}99`;
 const SHADE_CLEAR = `${PETREL_950}00`;
-// The arrow in each shade, in on-screen pixels: its round button's radius (a 32px circle,
-// taking taps as a 44px one: --tb-touch-target), its center from the tray's edge, and its
-// chevron's half size and line
+// In on-screen pixels. ARROW_HIT is --tb-touch-target's radius.
 const ARROW_RADIUS = 16;
-// (Petrel 50, a little see-through over the cards)
 const ARROW_OPACITY = 0.9;
 const ARROW_HIT = 22;
 const ARROW_INSET = 24;
 const CHEVRON = 4;
 const CHEVRON_LINE = 2;
-// Tapping an arrow scrolls this share of the tray's width (over --duration-move)
+// A share of the tray's width
 const ARROW_STEP = 0.75;
 
-// A shade inside one edge of the tray, dark at the edge and clear inward, rounded with the
-// tray's corners on that side, with an arrow in it that scrolls that way when tapped or
-// clicked: there are more cards past that edge
 function EdgeShade({
   side,
   strength,
@@ -166,7 +154,6 @@ function EdgeShade({
           e.cancelBubble = true;
         }}
       >
-        {/* Its touch target, unseen */}
         <Circle radius={ARROW_HIT / s} fill="transparent" />
         <Circle
           radius={ARROW_RADIUS / s}
@@ -187,7 +174,7 @@ function EdgeShade({
   );
 }
 
-export default function CardTray({
+export default React.memo(function CardTray({
   tray,
   width,
   left,
@@ -213,46 +200,33 @@ export default function CardTray({
   onPan,
 }: {
   tray: Tray;
-  // Its width in design pixels (up to TRAY_WIDTH), and its
-  // left edge from the board's: the board is centered over it, so it starts left of it
+  // In design pixels, `left` from the board's: the board is centered over the tray, so it's
+  // negative
   width: number;
   left: number;
-  // Its top edge, in design pixels
+  // Design pixels
   top: number;
-  // The board's on-screen scale, for corners that stay the same size on screen
+  // On-screen pixels per design pixel
   scale: number;
-  // Split cards' divider and border: the graphic's border color
   border: string;
   fontFamily: string;
   onSelect: (id: string | null) => void;
   onCardMenu: (id: string, x: number, y: number) => void;
-  // A card was dropped with its top-left corner at x, y on the board (design pixels)
+  // The card's top-left corner on the board (design pixels)
   onCardDrop: (id: string, x: number, y: number) => void;
-  // The tray's own space was clicked, making it the Add to target
   onPick: () => void;
-  // Its space was double-clicked (the first click picked it): Add Cards, to find cards for
-  // it, as a tier's empty space does (the editor's `findCards`; nothing on touch screens)
   onFindCards: () => void;
-  // The tray's own space was right-clicked: its menu (Hide Card Tray, and Clear Card Tray
-  // while it holds cards), at x, y in the stage's on-screen pixels
+  // In the stage's on-screen pixels
   onTrayMenu: (x: number, y: number) => void;
-  // Off while a drawing tool is active, and while it slides away
   listening: boolean;
-  // Faded while it slides in or out
   opacity: number;
-  // The board's card width: a card dragged out of the tray grows to it
   boardCardWidth: number;
-  // The interface's font (Figtree), for the empty tray's hint
   hintFont: string;
-  // Whether an empty tray shows its hint (only until a card has been in one this session)
   showHint: boolean;
-  // Cards not drawn yet: copies of them are flying in from the sidebar
   arriving: ReadonlySet<string>;
-  // The selected card, drawn over the others
   selectedId: string | null;
   // Phones and tablets: every card in one row at this width, scrolled sideways by `pan`
-  // (design pixels) when they don't fit; a sideways swipe (or a wheel's sideways scroll)
-  // asks for another through onPan
+  // (design pixels)
   oneRow: OneRow;
   pan: number;
   onPan: (pan: number) => void;
@@ -260,13 +234,12 @@ export default function CardTray({
   const height = trayHeight(tray.items.length, width, oneRow);
   const maxPan = oneRow ? Math.max(0, trayRowWidth(tray.items.length, oneRow) - width) : 0;
   const clampPan = (next: number) => Math.min(maxPan, Math.max(0, next));
-  // (its card width changes as the sidebar folds; the gestures only need whether it's a row)
+  // The card width changes as the sidebar folds; the gestures only need whether it's a row
   const isOneRow = oneRow !== false;
 
-  // A touch in the one-row tray on a touch screen: once it has moved TOUCH_SLOP, sideways
-  // pans the tray and up or down drags the card it started on (cards don't start their own
-  // drags there, or a swipe along the row would pick one up); a pen or mouse there drags
-  // the card either way. A tap that panned doesn't open a card's menu.
+  // Cards don't start their own drags in the one-row tray on a touch screen, or a swipe
+  // along the row would pick one up: past TOUCH_SLOP, sideways pans the tray, and up or
+  // down drags the card it started on
   const gesture = React.useRef<{
     id: number;
     x: number;
@@ -305,8 +278,8 @@ export default function CardTray({
               card.off('dragend.trayPan');
               card.draggable(false);
             };
-            // (a drag that didn't start, with no pointer known to the stage or the card
-            // still flying in, leaves it as it was, so later swipes on it still pan)
+            // A drag that didn't start (no pointer known to the stage, or the card still
+            // flying in) leaves it as it was, so later swipes on it still pan
             if (card.isDragging()) card.on('dragend.trayPan', settle);
             else settle();
           }
@@ -316,7 +289,8 @@ export default function CardTray({
       if (g.mode === 'pan') {
         const { scale: s, clampPan: clamp } = latest.current;
         pending = clamp(g.pan - dx / (s || 1));
-        frame ||= requestAnimationFrame(() => {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
           frame = 0;
           if (pending !== null) latest.current.onPan(pending);
           pending = null;
@@ -336,8 +310,6 @@ export default function CardTray({
       window.removeEventListener('pointercancel', end);
     };
   }, [isOneRow]);
-  // An arrow's scroll: most of the tray's width that way, easing out (at once under reduced
-  // motion); a swipe or another arrow takes over from it
   const scrollFrame = React.useRef(0);
   React.useEffect(() => () => cancelAnimationFrame(scrollFrame.current), []);
   const scrollBy = (direction: 1 | -1) => {
@@ -359,10 +331,6 @@ export default function CardTray({
   };
   const touchPans = isOneRow && matchMedia('(pointer: coarse)').matches;
 
-  // The tray's own menu on a touch screen: a touch (or pen) held LONG_PRESS on its space,
-  // moving less than TOUCH_SLOP, opens it where the finger went down, as a right-click
-  // does; moving (panning the tray) or lifting first cancels it, and the tap it ends with
-  // doesn't also pick the tray. Android's own contextmenu for it is ignored once it's open.
   const trayPress = React.useRef<(() => void) | null>(null);
   const trayLongPressed = React.useRef(false);
   const cancelTrayPress = () => {
@@ -373,32 +341,11 @@ export default function CardTray({
     cancelTrayPress();
     trayLongPressed.current = false;
     if (e.evt.pointerType === 'mouse') return;
-    const { pointerId, clientX, clientY } = e.evt;
     const at = e.target.getStage()?.getPointerPosition();
-    const move = (ev: PointerEvent) => {
-      if (
-        ev.pointerId === pointerId &&
-        Math.hypot(ev.clientX - clientX, ev.clientY - clientY) > TOUCH_SLOP
-      )
-        cancelTrayPress();
-    };
-    const end = (ev: PointerEvent) => {
-      if (ev.pointerId === pointerId) cancelTrayPress();
-    };
-    const timer = window.setTimeout(() => {
-      cancelTrayPress();
+    trayPress.current = holdPress(e.evt, () => {
       trayLongPressed.current = true;
       if (at) onTrayMenu(at.x, at.y);
-    }, LONG_PRESS);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    trayPress.current = () => {
-      clearTimeout(timer);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-    };
+    });
   };
   React.useEffect(() => () => cancelTrayPress(), []);
 
@@ -424,9 +371,8 @@ export default function CardTray({
         }}
         onWheel={(e) => {
           if (!maxPan) return;
-          // (a wheel takes over from an arrow's scroll)
           cancelAnimationFrame(scrollFrame.current);
-          // (Firefox reports a mouse wheel in lines, about 16 pixels each)
+          // Firefox reports a mouse wheel in lines
           const lines = e.evt.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : 1;
           const delta = (e.evt.deltaX || (e.evt.shiftKey ? e.evt.deltaY : 0)) * lines;
           if (!delta) return;
@@ -449,24 +395,22 @@ export default function CardTray({
           }}
           onPointerDown={startTrayPress}
           onTap={() => {
-            // (not the tap a long press ends with, which opened the menu)
+            // Not the tap a long press ends with
             if (trayLongPressed.current) trayLongPressed.current = false;
             else if (!panned.current) onPick();
           }}
           onContextMenu={(e) => {
             e.evt.preventDefault();
-            // (Android's own long press can come before the timer: this one opens the menu)
+            // Android's own long press can come before the timer
             cancelTrayPress();
             if (trayLongPressed.current) return;
             const pointer = e.target.getStage()?.getPointerPosition();
             if (pointer) onTrayMenu(pointer.x, pointer.y);
-            // ...and the tap its finger ends with doesn't also pick the tray (moving a
-            // selected card into it)
+            // Nor does the tap its finger ends with pick the tray
             if (e.evt.pointerType && e.evt.pointerType !== 'mouse') trayLongPressed.current = true;
           }}
         />
         {showHint && tray.items.length === 0 && (
-          // What it's for, quietly, while it's empty
           <TrayHint
             width={width}
             height={height}
@@ -475,8 +419,7 @@ export default function CardTray({
             dark={darkReadsBetter(tray.color, HINT_DARK)}
           />
         )}
-        {/* The cards, clipped to the box, scrolled sideways by `pan` in one row (the export
-        takes the clip and the scroll off: trayClip, trayCards) */}
+        {/* The export takes the clip and the scroll off by these names */}
         <Group name="trayClip" clipX={0} clipY={0} clipWidth={width} clipHeight={height}>
           <Group name="trayCards" x={-pan}>
             {selectedLast(layoutTray(tray, width, oneRow), selectedId).map(
@@ -509,8 +452,6 @@ export default function CardTray({
             )}
           </Group>
         </Group>
-        {/* A one-row tray that scrolls: a shade inside each edge with cards past it, fading
-        in over the first SHADE_FADE of the way (editor-only, left out of exports) */}
         {maxPan > 0 && (
           <>
             <EdgeShade
@@ -534,4 +475,4 @@ export default function CardTray({
       </Group>
     </Layer>
   );
-}
+});
