@@ -34,3 +34,28 @@ export function holdPress(
   window.addEventListener('pointercancel', end);
   return stop;
 }
+
+// The rest of a press whose pointerdown closed something (View), which lets presses through
+// as it closes: without this it would also press what's under it. iOS picks what a tap's
+// click lands on where the finger lifts, so cancelling the pointerdown isn't enough. Ends
+// with the click, or the next press or key when none comes (a press dragged away, a
+// right-click).
+const PRESS_EVENTS = ['pointerup', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu'];
+
+export function swallowPress(down: PointerEvent) {
+  down.preventDefault();
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.type === 'click') end();
+  };
+  const end = () => {
+    for (const type of PRESS_EVENTS) window.removeEventListener(type, swallow, true);
+    window.removeEventListener('pointerdown', end, true);
+    window.removeEventListener('keydown', end, true);
+  };
+  for (const type of PRESS_EVENTS) window.addEventListener(type, swallow, true);
+  // Added while the closing pointerdown is still going, so it doesn't end it
+  window.addEventListener('pointerdown', end, true);
+  window.addEventListener('keydown', end, true);
+}

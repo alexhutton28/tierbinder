@@ -75,7 +75,7 @@ import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from '
 import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
 import ClearButton, { type ClearChoice } from './ui/ClearButton';
-import { holdPress } from './ui/pointer';
+import { holdPress, swallowPress } from './ui/pointer';
 import SearchResults, { RESULT_SIZES, type ResultSize } from './ui/SearchResults';
 import FeaturedPools, { poolAddsKey, usePoolsInTray } from './ui/FeaturedPools';
 import { followOpen, toTopThen } from './ui/reveal';
@@ -1135,10 +1135,14 @@ export default function Editor() {
       if (e.key === 'Tab') e.preventDefault();
       if (e.key === 'Escape') close();
     };
-    window.addEventListener('pointerdown', close);
+    const onDown = (e: PointerEvent) => {
+      swallowPress(e);
+      close();
+    };
+    window.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey, true);
     return () => {
-      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey, true);
     };
   }, [viewing]);
