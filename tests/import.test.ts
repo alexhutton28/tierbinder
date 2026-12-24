@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defaultPrint, type CardResult } from '../src/app/cards';
 import { importCards } from '../src/app/graphics/tier-list/model';
 import { typeOf } from '../src/app/graphics';
 import { parseImport } from '../src/app/importText';
@@ -59,10 +60,49 @@ describe('importing into a tier list', () => {
     expect(errors).toEqual([]);
   });
 
+  it('adds to a tier the group names, wherever it is, and renames only the others', () => {
+    const groups = [
+      { name: ' solid', items: cards(1, 'x') },
+      { name: 'New', items: cards(1, 'y') },
+      { name: 'MID', items: cards(1, 'z') },
+    ];
+    const { graphic } = importCards(tierList('a', 'b'), groups);
+    expect(rowsOf(graphic)).toEqual(['ay0', 'bx0', 'z0', '']);
+    expect(graphic.tiers.map((t) => t.name)).toEqual(['New', 'Solid', 'Mid', 'Fraud']);
+  });
+
   it('says when there are more groups than tiers can be', () => {
     const { graphic, errors } = importCards(tierList(), Array(9).fill({ items: [] }));
     expect(graphic.tiers).toHaveLength(8);
     expect(errors).toHaveLength(1);
+  });
+});
+
+describe('a card imported by name alone', () => {
+  const print = (name: string, set: string, number: string): CardResult => ({
+    name,
+    set,
+    number,
+    image: '',
+    thumb: '',
+  });
+  // Newest first, as search gives them
+  const results = [
+    print('Mega Charizard Y ex', 'ASC', '22'),
+    print('Charizard ex', 'OBF', '125'),
+    print('Charizard', 'BRS', '18'),
+    print('Charizard', 'BRS', '17'),
+    print('Charizard', 'BS', '4'),
+  ];
+
+  it('is the newest print with exactly that name', () => {
+    expect(defaultPrint(results, 'charizard ')).toMatchObject({ set: 'BRS', number: '17' });
+    expect(defaultPrint(results, 'Charizard ex')).toMatchObject({ set: 'OBF' });
+  });
+
+  it('is the newest print containing it when none has exactly that name', () => {
+    expect(defaultPrint(results, 'Chariz')).toMatchObject({ set: 'ASC' });
+    expect(defaultPrint([], 'Charizard')).toBeUndefined();
   });
 });
 

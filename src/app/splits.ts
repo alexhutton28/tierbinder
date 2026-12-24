@@ -1,0 +1,42 @@
+import { insertTrayCard, mapTray, type Tray } from './canvas/tray';
+import { faceOf, newId, type CardItem } from './cards';
+import { typeOf, type Graphic } from './graphics';
+import type { Placed } from './graphics/types';
+
+// Null removes the card
+export function mapEveryCard(g: Graphic, change: (item: CardItem) => CardItem | null): Graphic {
+  return { ...typeOf(g.kind).mapCards(g, change), tray: mapTray(g.tray, change) } as Graphic;
+}
+
+function findCard(g: Graphic, id: string) {
+  let found: CardItem | undefined;
+  mapEveryCard(g, (item) => {
+    if (item.id === id) found = item;
+    return item;
+  });
+  return found;
+}
+
+// The card `bottomId` leaves its place to be the bottom half of the card `id`. The graphic
+// as it was when either is already split.
+export function joinCards(g: Graphic, id: string, bottomId: string): Graphic {
+  const top = findCard(g, id);
+  const bottom = findCard(g, bottomId);
+  if (!top || !bottom || top.split || bottom.split || id === bottomId) return g;
+  return mapEveryCard(g, (item) => {
+    if (item.id === bottomId) return null;
+    return item.id === id ? { ...item, split: faceOf(bottom) } : item;
+  });
+}
+
+// Its bottom half becomes a card of its own, next to it
+export function separateCard(g: Graphic, id: string): Placed<Graphic> {
+  const face = findCard(g, id)?.split;
+  if (!face) return g;
+  const bottom: CardItem = { id: newId(), kind: 'card', ...face };
+  const apart = mapEveryCard(g, (i) => (i.id === id ? { ...i, split: undefined } : i));
+  const trayIndex = apart.tray.items.findIndex((i) => i.id === id);
+  if (trayIndex < 0) return typeOf(g.kind).addBeside(apart, id, bottom);
+  const tray: Tray | { error: string } = insertTrayCard(apart.tray, bottom, trayIndex + 1);
+  return 'error' in tray ? tray : { ...apart, tray };
+}

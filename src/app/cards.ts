@@ -84,7 +84,7 @@ async function resolveFace(card: ImportCard): Promise<CardFace | null> {
     if (found) return toFace(found);
   }
   // A failed search reports the card as not found, as an empty one does
-  const pick = defaultPrint(await searchCards(card.name).catch(() => []));
+  const pick = defaultPrint(await searchCards(card.name).catch(() => []), card.name);
   return pick ? toFace(pick) : null;
 }
 
@@ -100,10 +100,16 @@ export async function resolveCard(line: ImportLine): Promise<CardItem | null> {
 // Reprints, released alongside regular sets
 const SPECIAL_SETS = new Set(['30C', 'CEL']);
 
+const plainName = (name: string) => name.trim().toLowerCase().replaceAll('’', "'");
+
+// Search matches part of a name, so "Charizard" also finds Mega Charizard Y ex: only cards
+// with exactly the name count while there are any.
 // Within a set, alt arts are numbered after the regular card, so the lowest number in the
 // newest set is its usual print. Special sets, previewed Japanese sets and subset numbers
 // (CC21, TG05, SV103) are skipped while a regular print exists.
-function defaultPrint(all: CardResult[]) {
+export function defaultPrint(found: CardResult[], name: string): CardResult | undefined {
+  const exact = found.filter((r) => plainName(r.name) === plainName(name));
+  const all = exact.length ? exact : found;
   const regular = all.filter(
     (r) => !SPECIAL_SETS.has(r.set) && !PREVIEW_CODES.has(r.set) && /^\d+$/.test(r.number)
   );

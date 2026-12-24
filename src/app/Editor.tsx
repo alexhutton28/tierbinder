@@ -55,6 +55,7 @@ import {
 } from './canvas/tray';
 import { currentGraphic, newDoc, parseSaved, type TierBinderDoc } from './document';
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
+import { joinCards, mapEveryCard, separateCard } from './splits';
 import { DEFAULT_TIERS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
 import { cardNews, describeBoard, placesOf } from './boardText';
@@ -161,11 +162,6 @@ function outlineRings(box: { x: number; y: number; width: number; height: number
       strokeWidth: ringWidth,
     },
   ];
-}
-
-// Null removes the card
-function mapEveryCard(g: Graphic, change: (item: CardItem) => CardItem | null): Graphic {
-  return { ...typeOf(g.kind).mapCards(g, change), tray: mapTray(g.tray, change) } as Graphic;
 }
 
 // A card added to the tray turns it on
@@ -2015,11 +2011,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       setTab('add');
       setImporting(false);
       setSidebarHidden(false);
+      setQuery(name);
     });
     setPicking({ id, part });
-    setQuery(name);
     searchInputRef.current?.scrollIntoView({ block: 'center' });
     searchInputRef.current?.focus();
+    // So typing replaces the name
+    searchInputRef.current?.select();
     search(name);
   }
 
@@ -2031,6 +2029,20 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     pickingCard !== undefined &&
     !pickingCard.split &&
     targets.length > 1;
+
+  // Clicking or tapping a card on the board makes it the bottom half. On the click, not the
+  // press, which may be starting a drag; not the tap ending a long press, which opened a menu.
+  function pickBoardCard(target: Konva.Node) {
+    const id = target.findAncestor('.card', true)?.id();
+    if (!splitPicker || !picking || !id || id === picking.id || cardMenu) return;
+    setSelectedId(picking.id);
+    if (findCard(id)?.split) {
+      showToast('Already a Split Card');
+      return;
+    }
+    setGraphic((g) => joinCards(g, picking.id, id));
+    setPicking(null);
+  }
 
   type CardMenu = NonNullable<typeof cardMenu>;
   const addToTarget = ({ dropped }: CardMenu) =>
@@ -2505,7 +2517,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     if (label === 'Swap halves') {
       updateCard(id, (i) => (i.split ? { ...i, ...i.split, split: faceOf(i) } : i));
     }
-    if (label === 'Unsplit') updateCard(id, (i) => ({ ...i, split: undefined }));
+    if (label === 'Unsplit') applyPlaced(separateCard(graphic, id));
   }
 
   // Hides cards just added until `start` brings them in, once React has drawn them (the next
@@ -3277,7 +3289,9 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                           colors={tickColors}
                           onChange={changeSearchOptions}
                         />
-                        {showAddTo && addToPicker(false)}
+                        {/* A set's name needs the room, so the tier's swatch says where
+                            results go */}
+                        {showAddTo && addToPicker(searchOptions.sets.length > 0 && !splitPicker)}
                       </div>
                       {searchShown && shownResults.length > 0 && (
                         <div className="ml-auto">
@@ -3736,6 +3750,10 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         setSelectedId(null);
                       }
                     }}
+                    onClick={(e) => {
+                      if (e.evt.button === 0) pickBoardCard(e.target);
+                    }}
+                    onTap={(e) => pickBoardCard(e.target)}
                     // A card menu a long press opened closes once the finger drags the card
                     // on
                     onDragStart={() => setCardMenu(null)}
