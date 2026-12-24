@@ -530,6 +530,25 @@ try {
   fellBack = `Couldn't update the fallback cards (${e.message}): kept the last ones.`;
 }
 
+// The first featured pool (newestPool.ts) shows an English set's cards from the fallback, so
+// it skips a new set that isn't in it yet
+const NEW_SET_DAYS = 90;
+const inFallback = new Set(
+  Object.keys(JSON.parse(await readFile(fallbackOut, 'utf8').catch(() => '{}'))).map(
+    (id) => sets[id]?.code
+  )
+);
+for (const code of new Set(
+  Object.values(sets)
+    .filter((s) => !s.empty && s.date >= daysAgo(NEW_SET_DAYS))
+    .map((s) => s.code)
+)) {
+  if (inFallback.has(code)) continue;
+  console.warn(
+    `${code} has no fallback cards yet, so the first featured pool skips it. Run it again once CardCorpus has paired its cards.`
+  );
+}
+
 const left = stillMissing.reduce((n, m) => n + m.missing.length, 0) - fromFill;
 if (!fillSets) {
   console.warn(
