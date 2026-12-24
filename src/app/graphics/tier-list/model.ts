@@ -266,6 +266,18 @@ export function removeTier(list: TierList, index: number) {
   };
 }
 
+// Moves a tier, with its name, color and cards, from one place to another (`to` is its
+// place once moved: Customize's drag handles and their arrow keys). The list as it was
+// when either place is out of range or they're the same.
+export function moveTier(list: TierList, from: number, to: number): TierList {
+  const count = list.tiers.length;
+  if (from === to || from < 0 || to < 0 || from >= count || to >= count) return list;
+  const tiers = [...list.tiers];
+  const [tier] = tiers.splice(from, 1);
+  tiers.splice(to, 0, tier);
+  return { ...list, tiers };
+}
+
 // Empties a tier, its cards going to the end of the card tray as removing it does (as
 // many as fit, which turns the tray on; the rest are dropped): the new list, how many
 // cards moved, and how many were left out. Null when it's already empty.

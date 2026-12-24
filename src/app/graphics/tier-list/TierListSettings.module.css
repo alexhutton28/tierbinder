@@ -33,7 +33,7 @@ textarea.name {
 
 /* A tier's remove button: as wide as its x, so the x is the row's gap after the name
    (as the gap between the swatch and the name is before it) and ends the row at the
-   panel's edge, as the swatch starts it; as tall as the row's field (element and class, to outweigh Button's
+   panel's edge, as the handle starts it; as tall as the row's field (element and class, to outweigh Button's
    square icon button) */
 button.remove {
   width: var(--tb-icon);
@@ -49,6 +49,77 @@ button.remove {
   }
 
   .remove::after {
+    position: absolute;
+    inset-block: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2);
+    inset-inline: calc(-1 * var(--spacing-3));
+    content: '';
+  }
+}
+
+/* The tier rows, 8px apart, as the section's other parts are */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+/* While a tier is dragged by its handle, the rows it passes slide out of its way on the
+   spring (at once under reduced motion); the dragged row follows the pointer over them */
+.rows[data-dragging] .row {
+  transition: transform var(--duration-move) var(--ease-spring);
+}
+
+.rows[data-dragging] .row[data-dragged] {
+  position: relative;
+  z-index: 1;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rows[data-dragging] .row {
+    transition: none;
+  }
+}
+
+/* Feather's menu (three lines) in a tier's handle */
+.handleIcon {
+  flex: none;
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  background: currentcolor;
+  mask: url('/menu.svg') center / contain no-repeat;
+}
+
+/* A tier's handle: as wide as its icon, starting the row at the panel's edge, 8px before
+   the swatch, as the remove button's x ends it; as tall as the row's field (element and
+   class, to outweigh Button's square icon button). A finger on it drags the tier rather
+   than scrolling the sidebar, and it stays lit while its tier is dragged. */
+button.handle {
+  width: var(--tb-icon);
+  aspect-ratio: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+button.handle:disabled {
+  cursor: default;
+}
+
+[data-dragged] button.handle {
+  color: var(--tb-text);
+  cursor: grabbing;
+}
+
+/* On touch screens the handles take presses 44px tall, reaching across the panel's
+   padding before them and the gap after them (not over the swatch), as the remove
+   buttons do */
+@media (pointer: coarse) {
+  .handle {
+    position: relative;
+  }
+
+  .handle::after {
     position: absolute;
     inset-block: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2);
     inset-inline: calc(-1 * var(--spacing-3));
