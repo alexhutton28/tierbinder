@@ -82,15 +82,21 @@ describe('untrusted boards', () => {
 
   it('keeps only #rrggbb colors', () => {
     const list = tierList('a');
-    const read = parseGraphic({
+    const colored = parseGraphic({
       ...list,
       background: url,
       border: 'red',
       tiers: [{ ...list.tiers[0], color: url }],
       tray: { ...list.tray, color: url },
     });
-    const canvas = parseGraphic({ ...canvasWith(), background: url, penColor: url });
-    expect(JSON.stringify([read, canvas])).not.toMatch(/url\(|"red"/);
+    expect(colored).toMatchObject({
+      background: list.background,
+      border: list.border,
+      tiers: [{ color: expect.stringMatching(/^#[0-9a-f]{6}$/) }],
+      tray: list.tray,
+    });
+    const canvas = canvasWith();
+    expect(parseGraphic({ ...canvas, background: url, penColor: url })).toEqual(canvas);
   });
 
   it('drops cards and strokes that aren’t whole, and anything it doesn’t know', () => {
@@ -107,6 +113,11 @@ describe('untrusted boards', () => {
     const stroke = { id: 's', tool: 'pen', color: '#000000', width: 4 };
     const canvas = parseGraphic({
       ...canvasWith(['ok', 1, 2]),
+      items: [
+        { ...card('ok'), x: 1, y: 2 },
+        { ...card('no'), x: 1 },
+        { ...card('no'), x: '1', y: 2 },
+      ],
       strokes: [
         { ...stroke, points: [1, 2, 3] },
         { ...stroke, points: [1, '2'] },
@@ -114,7 +125,10 @@ describe('untrusted boards', () => {
         { ...stroke, width: 1e9, points: [1, 2] },
       ],
     });
-    expect(canvas).toMatchObject({ strokes: [{ width: 200, points: [1, 2] }] });
+    expect(canvas).toMatchObject({
+      items: [{ id: 'ok', x: 1, y: 2 }],
+      strokes: [{ width: 200, points: [1, 2] }],
+    });
   });
 
   it('caps tiers and tray cards', () => {

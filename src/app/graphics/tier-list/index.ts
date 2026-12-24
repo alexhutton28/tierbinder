@@ -58,11 +58,8 @@ const tierList: GraphicType<TierList> = {
     return cleared && { graphic: cleared.list, moved: cleared.moved, left: cleared.left };
   },
   addCard: (list, item, tier) => insertCard(list, item, tier, list.tiers[tier].items.length),
-  // The list as it was when the card is already last there
   moveCardTo: (list, id, tier) =>
-    list.tiers[tier].items.at(-1)?.id === id
-      ? list
-      : moveCard(list, id, tier, list.tiers[tier].items.filter((i) => i.id !== id).length),
+    moveCard(list, id, tier, list.tiers[tier].items.filter((i) => i.id !== id).length),
   nudgeCard: (list, id, direction) => nudgeCard(list, id, direction),
   // Before the first card whose center is to its right
   dropCard: (list, item, point) => {

@@ -48,7 +48,17 @@ describe('share links', () => {
     const list = tierList();
     list.tiers[0].items = cards(MAX_SHARED_CARDS).map(() => card('1'));
     expect(await readShareHash(await hashOf(list))).not.toBeNull();
-    list.tiers[0].items.push(card('1'));
+    list.tray.items = [card('1')];
     expect(await readShareHash(await hashOf(list))).toBeNull();
+
+    // Few cards, but far more text than a board has
+    const long = tierList('a');
+    long.tiers[0].name = 'x'.repeat(200_000);
+    const packed = new Blob([JSON.stringify(long)])
+      .stream()
+      .pipeThrough(new CompressionStream('deflate-raw'));
+    const data = Buffer.from(await new Response(packed).arrayBuffer()).toString('base64url');
+    expect(data.length).toBeLessThan(2_000);
+    expect(await readShareHash(`#board=1.${data}`)).toBeNull();
   });
 });

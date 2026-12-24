@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { importCards } from '../src/app/graphics/tier-list/model';
+import { typeOf } from '../src/app/graphics';
 import { parseImport } from '../src/app/importText';
-import { cards, rowsOf, tierList } from './boards';
+import { canvasWith, cards, rowsOf, tierList } from './boards';
 
 describe('bulk import text', () => {
   it('reads the format documented in importText.ts', () => {
@@ -63,4 +64,10 @@ describe('importing into a tier list', () => {
     expect(graphic.tiers).toHaveLength(8);
     expect(errors).toHaveLength(1);
   });
+});
+
+it('imports every group onto a blank canvas', () => {
+  const groups = [{ items: cards(2, 'x') }, { name: 'y', items: cards(1, 'y') }];
+  const { graphic } = typeOf('blank').importCards(canvasWith(['a', 1, 1]), groups);
+  expect(graphic).toMatchObject({ items: ['a', 'x0', 'x1', 'y0'].map((id) => ({ id })) });
 });

@@ -11,7 +11,9 @@ describe('what undo compares', () => {
     const list = tierList('ab');
     expect(sameCards(list, { ...list, background: '#000000' })).toBe(true);
     expect(sameCards(list, moveCard(list, 'a', 0, 1))).toBe(false);
-    expect(sameCards(list, addTier(list)!)).toBe(false);
+    // Even with no cards to move
+    const empty = tierList();
+    expect(sameCards(empty, addTier(empty)!)).toBe(false);
     expect(sameCards(list, { ...list, tray: { ...list.tray, items: [card('t')] } })).toBe(false);
 
     const canvas = canvasWith(['a', 1, 1]);

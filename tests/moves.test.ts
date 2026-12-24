@@ -8,6 +8,7 @@ import {
   moveTrayCard,
   trayDropIndex,
 } from '../src/app/canvas/tray';
+import { typeOf } from '../src/app/graphics';
 import * as canvas from '../src/app/graphics/blank/model';
 import {
   MAX_TIERS,
@@ -38,6 +39,13 @@ describe('tier list', () => {
     expect(moveCard(list, 'b', 0, 1)).toBe(list);
     expect(moveCard(list, 'd', 1, 0)).toBe(list);
     expect(moveCard(list, 'missing', 0, 0)).toBe(list);
+  });
+
+  it('moves a card to the end of a tier picked for it', () => {
+    const { moveCardTo } = typeOf('tier-list');
+    const list = tierList('ab', 'cd');
+    expect(rowsOf(moveCardTo!(list, 'a', 1) as typeof list)).toEqual(['b', 'cda', '', '']);
+    expect(moveCardTo!(list, 'b', 0)).toBe(list);
   });
 
   it('finds a dropped card its own place when it barely moved', () => {
@@ -100,6 +108,26 @@ describe('blank canvas', () => {
     const board = canvasWith(['a', 100, 100], ['b', 300, 100]);
     expect(canvas.moveCard(board, 'b', 300, 100)).toBe(board);
     expect(canvas.moveCard(board, 'a', 100, 100)).not.toBe(board);
+    // Straight down, then straight across
+    expect(canvas.moveCard(board, 'b', 300, 200).items[1]).toMatchObject({ x: 300, y: 200 });
+    expect(canvas.moveCard(board, 'b', 200, 100).items[1]).toMatchObject({ x: 200, y: 100 });
+  });
+
+  it('nudges a card, stopping at the edges and handing over to the tray at the foot', () => {
+    const board = canvasWith(['a', 0, 100]);
+    const at = (next: canvas.BlankCanvas | null) => [next?.items[0].x, next?.items[0].y];
+    expect(at(canvas.nudgeCard(board, 'a', 'right', false))).toEqual([canvas.NUDGE, 100]);
+    expect(at(canvas.nudgeCard(board, 'a', 'up', true))).toEqual([0, 99]);
+    expect(canvas.nudgeCard(board, 'a', 'left', false)).toBe(board);
+    expect(canvas.nudgeCard(canvasWith(['a', 0, 675 - 140]), 'a', 'down', false)).toBeNull();
+  });
+
+  it('centers a dropped card on the pointer, and lays added cards side by side', () => {
+    const dropped = canvas.dropCard(canvasWith(), card('a'), { x: 500, y: 300 });
+    expect(dropped.items).toEqual([{ ...card('a'), x: 450, y: 230 }]);
+    const [a, b] = [card('a'), card('b')].reduce(canvas.addCard, canvasWith()).items;
+    expect(b.y).toBe(a.y);
+    expect(b.x).toBeGreaterThanOrEqual(a.x + 100);
   });
 });
 

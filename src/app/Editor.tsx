@@ -1935,7 +1935,9 @@ export default function Editor() {
       next = placed.graphic;
       errors.push(...placed.errors);
     }
-    setGraphic(() => next);
+    // The groups alone can change the board (tiers named or added)
+    const changed = JSON.stringify(next) !== JSON.stringify(current);
+    if (changed) setGraphic(() => next);
     const more = errors.length - MAX_TOAST_PROBLEMS;
     showToast(
       [
@@ -1943,8 +1945,7 @@ export default function Editor() {
         ...errors.slice(0, MAX_TOAST_PROBLEMS),
         ...(more > 0 ? [`And ${more} More ${more === 1 ? 'Problem' : 'Problems'}`] : []),
       ].join('\n') || 'No Cards Found',
-      // The groups alone can change the board (tiers named or added)
-      { undo: JSON.stringify(next) !== JSON.stringify(current) }
+      { undo: changed }
     );
   }
 
