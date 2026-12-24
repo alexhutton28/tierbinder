@@ -13,42 +13,32 @@ const ACTIONS = {
   remove: { label: 'Remove From Card Tray', aria: 'remove from card tray' },
 } as const;
 
-const preloaded = new Set<string>();
-
-// So a pool's cards past its preview fly showing their own picture rather than an empty one
-function preload(pool: Pool) {
-  if (pool.filter || preloaded.has(pool.name)) return;
-  preloaded.add(pool.name);
-  for (const card of pool.cards.slice(POOL_PREVIEW_CARDS)) {
-    const img = new window.Image();
-    img.crossOrigin = CARD_IMAGE_CORS;
-    img.src = card.thumb;
-  }
-}
+// A second press on a pool this soon after the first (ms) is a double click or tap, which
+// would undo what the first did. Timed, since not every browser counts a tap's clicks.
+const DOUBLE_PRESS = 500;
 
 // Each board has its own tray
 export const poolAddsKey = (kind: GraphicKind, pool: Pool) => `${kind} ${pool.name}`;
 
 // By name, the cards each pool added last, while every one of them is still in the showing
-// tray and none is flying in: clicking the pool again then takes them back out. A hook of
+// tray: clicking the pool again then takes them back out. A hook of
 // its own, since in the editor the compiler makes it anew every render.
 export function usePoolsInTray(
   adds: Record<string, string[]>,
   kind: GraphicKind,
   // Null while the tray is hidden
-  tray: CardItem[] | null,
-  flying: ReadonlySet<string>
+  tray: CardItem[] | null
 ): ReadonlyMap<string, string[]> {
   return React.useMemo(() => {
     const inTray = new Set(tray?.map((i) => i.id));
     return new Map(
       FEATURED_POOLS.flatMap((pool) => {
         const ids = adds[poolAddsKey(kind, pool)];
-        if (pool.filter || !ids?.length || flying.has(pool.name)) return [];
+        if (pool.filter || !ids?.length) return [];
         return ids.every((id) => inTray.has(id)) ? [[pool.name, ids] as const] : [];
       })
     );
-  }, [adds, kind, tray, flying]);
+  }, [adds, kind, tray]);
 }
 
 export default React.memo(function FeaturedPools({
@@ -61,10 +51,10 @@ export default React.memo(function FeaturedPools({
   failed: ReadonlySet<string>;
   // From usePoolsInTray
   inTray: ReadonlyMap<string, string[]>;
-  // `button` holds the thumbnails the cards fly from
-  onPick: (pool: Pool, button: HTMLElement) => void;
+  onPick: (pool: Pool) => void;
   onBroken: (card: CardResult) => void;
 }) {
+  const lastPick = React.useRef({ name: '', at: 0 });
   return (
     <div className="flex flex-col gap-3">
       <h3 className="tierbinder-heading">Featured Card Pools</h3>
@@ -79,13 +69,15 @@ export default React.memo(function FeaturedPools({
             type="button"
             className={styles.pool}
             aria-label={`${pool.name}: ${ACTIONS[action].aria}`}
-            onPointerEnter={() => preload(pool)}
-            onFocus={() => preload(pool)}
+            // Held down, Enter would add and remove it over and over
+            onKeyDown={(e) => {
+              if (e.repeat && e.key === 'Enter') e.preventDefault();
+            }}
             onClick={(e) => {
-              // A double click's second click would take straight back what its first added
-              // (under reduced motion nothing flies to wait for)
-              if (e.detail > 1 && !pool.filter) return;
-              onPick(pool, e.currentTarget);
+              const { name, at } = lastPick.current;
+              if (name === pool.name && e.timeStamp - at < DOUBLE_PRESS) return;
+              lastPick.current = { name: pool.name, at: e.timeStamp };
+              onPick(pool);
             }}
           >
             <span className={`${styles.poolName} text-caption`}>

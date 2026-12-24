@@ -4,7 +4,7 @@ import type Konva from 'konva';
 import React from 'react';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
 import { TOUCH_SLOP, holdPress } from '../ui/pointer';
-import { readDuration } from '../ui/motion';
+import { easeOut, readDuration } from '../ui/motion';
 import { PETREL_50, PETREL_950, darkReadsBetter } from '../color';
 import { selectedLast } from '../graphics/types';
 import CardNode from './CardNode';
@@ -324,7 +324,7 @@ export default React.memo(function CardTray({
     const duration = readDuration('--duration-move') || 1;
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
-      latest.current.onPan(from + (to - from) * (1 - (1 - t) ** 3));
+      latest.current.onPan(from + (to - from) * easeOut(t));
       if (t < 1) scrollFrame.current = requestAnimationFrame(step);
     };
     scrollFrame.current = requestAnimationFrame(step);
