@@ -137,12 +137,16 @@ export function dropCard(canvas: BlankCanvas, item: CardItem, point: Point): Bla
   return { ...canvas, items: [...canvas.items, { ...item, ...spot }] };
 }
 
+// The moved card goes on top. The canvas as it was when it's already there and on top: a
+// new one would be a step to undo.
 export function moveCard(canvas: BlankCanvas, id: string, x: number, y: number): BlankCanvas {
   const item = canvas.items.find((i) => i.id === id);
   if (!item) return canvas;
+  const to = clamp(canvas, item, x, y);
+  if (item === canvas.items.at(-1) && to.x === item.x && to.y === item.y) return canvas;
   return {
     ...canvas,
-    items: [...canvas.items.filter((i) => i.id !== id), { ...item, ...clamp(canvas, item, x, y) }],
+    items: [...canvas.items.filter((i) => i.id !== id), { ...item, ...to }],
   };
 }
 

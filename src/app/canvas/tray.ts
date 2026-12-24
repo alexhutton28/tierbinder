@@ -168,9 +168,10 @@ export function importTrayCards(tray: Tray, items: CardItem[]) {
   };
 }
 
+// The tray as it was when the card is already there: a new one would be a step to undo
 export function moveTrayCard(tray: Tray, id: string, index: number): Tray {
   const item = tray.items.find((i) => i.id === id);
-  if (!item) return tray;
+  if (!item || tray.items[index] === item) return tray;
   const items = tray.items.filter((i) => i.id !== id);
   items.splice(index, 0, item);
   return { ...tray, items };

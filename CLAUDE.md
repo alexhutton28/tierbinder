@@ -9,6 +9,7 @@ deployed on Vercel's Hobby plan.
 ## Workflow
 
 - `main` is protected: changes go through a PR and must pass the `build` check. What it runs is in `.github/workflows/ci.yml`; run the same checks locally before committing, plus `npx prettier --write` on changed files and `npx tsc --noEmit`.
+- `npm test` (Vitest, `tests/`, in CI) covers what would lose someone's work: reading saved boards and share links, moving cards, bulk import, and what undo compares. Add to it when changing those, and start a bug fix there with a test that fails. Drawing and the interface are tested in the browser (below).
 - Before calling a PR done, run the independent reviewers in `.claude/agents/` on its diff: `code-reviewer`, and `design-reviewer` when the interface changed. They haven't seen the work, so they catch what its author misses. Run them once per finished batch of work (before calling the PR done, or before pushing a substantial new piece), not after every small tweak or follow-up fix: tokens are spent per run, and a one-line change rarely needs a fresh pair of eyes. `design-reviewer` runs on Sonnet (its frontmatter), since most of its work is checking against the design system; `code-reviewer` inherits the session's model, since it catches the subtle bugs. Check their findings against the code, fix the clear ones, and ask Alex about any that need a decision. Don't request GitHub Copilot reviews on this repo: Alex's Copilot access isn't his to spend on it.
 - Squash-merge and delete the branch.
 - Don't stack PRs.
