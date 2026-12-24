@@ -71,6 +71,21 @@ describe('importing into a tier list', () => {
     expect(graphic.tiers.map((t) => t.name)).toEqual(['New', 'Solid', 'Mid', 'Fraud']);
   });
 
+  it('keeps a named tier’s name when other groups add tiers', () => {
+    const groups = [{ name: 'goated', items: [] }, ...Array(4).fill({ items: [] })];
+    const { graphic } = importCards(tierList(), groups);
+    expect(graphic.tiers).toHaveLength(5);
+    expect(graphic.tiers[0].name).toBe('Goated');
+  });
+
+  it('matches a tier name that has a line break', () => {
+    const list = tierList();
+    list.tiers[2].name = 'Top\nTier';
+    const { graphic } = importCards(list, [{ name: 'Top Tier', items: cards(1, 'x') }]);
+    expect(rowsOf(graphic)).toEqual(['', '', 'x0', '']);
+    expect(graphic.tiers.map((t) => t.name)).toEqual(['Goated', 'Solid', 'Top\nTier', 'Fraud']);
+  });
+
   it('says when there are more groups than tiers can be', () => {
     const { graphic, errors } = importCards(tierList(), Array(9).fill({ items: [] }));
     expect(graphic.tiers).toHaveLength(8);

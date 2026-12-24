@@ -257,7 +257,7 @@ export function clearTier(list: TierList, index: number) {
   };
 }
 
-const plainName = (name: string) => name.trim().toLowerCase();
+const plainName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
 // A group named as a tier is goes in that tier, after the cards already in it. The others
 // fill the tiers no group is named for, in order, renaming each if they have a name; past
@@ -278,7 +278,9 @@ export function importCards(list: TierList, groups: ResolvedGroup[]) {
   const tiers = list.tiers.map((tier, i) => {
     const filling = others[free.indexOf(i)];
     const items = groups.filter((g, n) => named[n] === i || g === filling).flatMap((g) => g.items);
-    return { ...tier, name: filling?.name ?? tier.name, items: [...tier.items, ...items] };
+    // Adding tiers can rename the ones on default names, which a group just named
+    const kept = named.includes(i) ? before[i].name : tier.name;
+    return { ...tier, name: filling?.name ?? kept, items: [...tier.items, ...items] };
   });
   const errors =
     others.length > free.length ? [`Only ${MAX_TIERS} Tiers: The Extra Tiers Were Left Out`] : [];

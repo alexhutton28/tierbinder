@@ -369,6 +369,10 @@ export default React.memo(function CardTray({
             mode: 'wait',
           };
         }}
+        // The tap a pan ends with isn't one for the stage either
+        onTap={(e) => {
+          if (panned.current) e.cancelBubble = true;
+        }}
         onWheel={(e) => {
           if (!maxPan) return;
           cancelAnimationFrame(scrollFrame.current);
