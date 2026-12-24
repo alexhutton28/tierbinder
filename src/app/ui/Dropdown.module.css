@@ -62,6 +62,7 @@
 .swatchOnly {
   justify-content: center;
   height: auto;
+  min-height: var(--tb-control-height);
   aspect-ratio: auto;
   padding-inline: var(--spacing-3);
 }
