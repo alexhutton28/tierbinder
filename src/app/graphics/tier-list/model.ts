@@ -152,9 +152,10 @@ export function dropTarget(list: TierList, draggedId: string, x: number, y: numb
   return { tierIndex, index };
 }
 
+// The list as it was when the card is already there: a new one would be a step to undo
 export function moveCard(list: TierList, id: string, tierIndex: number, index: number) {
   const item = list.tiers.flatMap((t) => t.items).find((i) => i.id === id);
-  if (!item) return list;
+  if (!item || list.tiers[tierIndex].items[index] === item) return list;
   const tiers = list.tiers.map((t) => ({ ...t, items: t.items.filter((i) => i.id !== id) }));
   tiers[tierIndex].items.splice(index, 0, item);
   return { ...list, tiers };

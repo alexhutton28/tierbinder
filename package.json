@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "stylelint": "stylelint \"src/**/*.{css,scss}\"",
+    "test": "vitest run --dir tests",
     "compiler:check": "node scripts/compiler-check.mjs",
     "format": "prettier --write .",
     "design:tokens": "sh scripts/design-tokens.sh",
@@ -41,6 +42,7 @@
     "stylelint-config-tailwindcss": "^1.0.0",
     "stylelint-order": "^7.0.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }
