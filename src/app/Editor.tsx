@@ -62,7 +62,7 @@ import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from '
 import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
 import ClearButton, { type ClearChoice } from './ui/ClearButton';
-import { LONG_PRESS, TOUCH_SLOP } from './ui/pointer';
+import { LONG_PRESS, swallowPress, TOUCH_SLOP } from './ui/pointer';
 import { followOpen, toTopThen } from './ui/reveal';
 import { useReveal } from './ui/useReveal';
 import Toggle from './ui/Toggle';
@@ -1565,10 +1565,17 @@ export default function Editor() {
       if (e.key === 'Tab') e.preventDefault();
       if (e.key === 'Escape') close();
     };
-    window.addEventListener('pointerdown', close);
+    // A press anywhere only closes it: the rest of the press (its click, a tap's click on
+    // iOS, a right-click's menu) doesn't reach what's under it, though the closing view lets
+    // presses through (.viewerClosing) and the page stops being inert as it closes
+    const onDown = (e: PointerEvent) => {
+      swallowPress(e);
+      close();
+    };
+    window.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey, true);
     return () => {
-      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey, true);
     };
   }, [viewing]);
