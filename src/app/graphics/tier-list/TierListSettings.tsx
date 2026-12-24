@@ -35,6 +35,9 @@ const oneLine = (name: string) => name.replace(/\s+/g, ' ').trim();
 type Drag = {
   index: number;
   id: string;
+  // The tiers' ids in order as it began: any change (an undo, a tier added or removed)
+  // ends it, since the rows it measured have moved
+  order: string;
   pointerId: number;
   startY: number;
   dy: number;
@@ -48,6 +51,8 @@ type Drag = {
 
 // Where a dragged tier lands: the row whose middle the dragged row's middle has passed,
 // going down or up
+const orderOf = (list: TierList) => list.tiers.map((t) => t.id).join(' ');
+
 function dropIndex(drag: Pick<Drag, 'index' | 'tops' | 'heights'>, dy: number) {
   const { index, tops, heights } = drag;
   const middle = tops[index] + heights[index] / 2 + dy;
@@ -68,10 +73,17 @@ export default function TierListSettings({
   const rowsRef = React.useRef<HTMLDivElement>(null);
   const rowRefs = React.useRef<(HTMLDivElement | null)[]>([]);
   const handleRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
-  const [dragState, setDrag] = React.useState<Drag | null>(null);
-  // A dropped tier, for its glide from where it was let go into its place: its id, its
-  // place, and the top it was drawn at
-  const dropped = React.useRef<{ id: string; index: number; top: number } | null>(null);
+  const [dragState, setDragState] = React.useState<Drag | null>(null);
+  // The drag as the pointer handlers last set it, so a second end (letting go, then the
+  // capture being lost) or a stale drag never acts twice
+  const dragRef = React.useRef<Drag | null>(null);
+  const setDrag = (next: Drag | null) => {
+    dragRef.current = next;
+    setDragState(next);
+  };
+  // Where each row was drawn as a drag ended (by tier id), so they glide from there into
+  // their places: the dropped row from under the pointer, the others from mid-slide
+  const dropped = React.useRef<Map<string, number> | null>(null);
   // A tier moved from the keyboard: its new place, whose handle takes focus
   const movedTo = React.useRef<number | null>(null);
   // What screen readers hear once a tier moves ("Solid, place 1 of 4"), counted so the
@@ -126,7 +138,7 @@ export default function TierListSettings({
 
   // A drag ends when the tiers change under it (an undo, or a tier added or removed from
   // the board), since the rows it measured have moved
-  const drag = dragState && list.tiers[dragState.index]?.id === dragState.id ? dragState : null;
+  const drag = dragState && dragState.order === orderOf(list) ? dragState : null;
 
   // Moves a tier and says where it went
   const move = (from: number, to: number) => {
@@ -137,19 +149,32 @@ export default function TierListSettings({
     setMoveNews((old) => ({ n: (old?.n ?? 0) + 1, text: `${name}, place ${to + 1} of ${count}` }));
   };
 
+  // Where every row is drawn now, for the glide after a drag ends
+  const recordRows = () => {
+    dropped.current = new Map(
+      list.tiers.flatMap((t, i) => {
+        const row = rowRefs.current[i];
+        return row ? [[t.id, row.getBoundingClientRect().top] as const] : [];
+      })
+    );
+  };
+
   // Escape lets go of a dragged tier where it started
+  const dragging = !!drag;
   React.useEffect(() => {
-    if (!drag) return;
+    if (!dragging) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || !dragRef.current) return;
       e.preventDefault();
       e.stopPropagation();
-      dropped.current = { id: drag.id, index: drag.index, top: drag.tops[drag.index] + drag.dy };
+      recordRows();
       setDrag(null);
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [drag]);
+    // Only as a drag starts and ends; the handler reads the drag from its ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragging]);
 
   // After a drop, the tier glides from where it was let go into its place (at once under
   // reduced motion); after a move from the keyboard, its handle keeps focus
@@ -160,31 +185,41 @@ export default function TierListSettings({
       handleRefs.current[keyed]?.focus();
     }
     const drop = dropped.current;
-    if (!drop || list.tiers[drop.index]?.id !== drop.id) return;
     dropped.current = null;
-    const row = rowRefs.current[drop.index];
-    if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const from = drop.top - row.getBoundingClientRect().top;
-    if (Math.abs(from) < 1) return;
-    try {
-      row.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], {
-        duration: readDuration('--duration-move'),
-        easing:
-          getComputedStyle(document.body).getPropertyValue('--ease-spring').trim() || 'ease-out',
-      });
-    } catch {
-      // An easing the browser can't read: it's already in place
-    }
+    if (!drop || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const easing =
+      getComputedStyle(document.body).getPropertyValue('--ease-spring').trim() || 'ease-out';
+    const duration = readDuration('--duration-move');
+    list.tiers.forEach((t, i) => {
+      const row = rowRefs.current[i];
+      const top = drop.get(t.id);
+      if (!row || top === undefined) return;
+      const from = top - row.getBoundingClientRect().top;
+      if (Math.abs(from) < 1) return;
+      try {
+        row.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], {
+          duration,
+          easing,
+        });
+      } catch {
+        // An easing the browser can't read: it's already in place
+      }
+    });
   });
 
   // Pressing a handle picks its tier up (the main mouse button, a finger or a pen), the
   // rows measured as they are now
   const startDrag = (e: React.PointerEvent<HTMLButtonElement>, index: number) => {
-    if (e.button !== 0 || count <= 1) return;
+    if (e.button !== 0 || count <= 1 || dragRef.current) return;
+    // Not the browser's own press (it would select text, or scroll on touch), but the
+    // handle still takes focus, so the arrow keys work after a click
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.focus({ preventScroll: true });
     const rows = list.tiers.map((_, i) => rowRefs.current[i]);
     if (!rows.every((row): row is HTMLDivElement => !!row)) return;
+    // A glide still under way would hold the rows away from where they're measured
+    rows.forEach((row) => row.getAnimations().forEach((a) => a.cancel()));
+    e.currentTarget.setPointerCapture(e.pointerId);
     const rects = rows.map((row) => row.getBoundingClientRect());
     const tops = rects.map((r) => r.top);
     const heights = rects.map((r) => r.height);
@@ -192,6 +227,7 @@ export default function TierListSettings({
     setDrag({
       index,
       id: list.tiers[index].id,
+      order: orderOf(list),
       pointerId: e.pointerId,
       startY: e.clientY,
       dy: 0,
@@ -204,7 +240,13 @@ export default function TierListSettings({
 
   // It follows the pointer up and down, kept within the list
   const moveDrag = (e: React.PointerEvent) => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
+    const current = dragRef.current;
+    if (!current || e.pointerId !== current.pointerId) return;
+    if (!drag) {
+      // The tiers changed under it
+      setDrag(null);
+      return;
+    }
     const last = count - 1;
     const min = drag.tops[0] - drag.tops[drag.index];
     const max =
@@ -213,13 +255,14 @@ export default function TierListSettings({
     setDrag({ ...drag, dy, target: dropIndex(drag, dy) });
   };
 
-  // Letting go puts it where it would land; a cancelled press puts it back
+  // Letting go puts it where it would land; a cancelled press or a lost capture puts it
+  // back. It ends once, whichever comes first.
   const endDrag = (e: React.PointerEvent, cancelled = false) => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const to = cancelled ? drag.index : drag.target;
-    dropped.current = { id: drag.id, index: to, top: drag.tops[drag.index] + drag.dy };
+    const current = dragRef.current;
+    if (!current || e.pointerId !== current.pointerId) return;
+    if (drag) recordRows();
     setDrag(null);
-    move(drag.index, to);
+    if (drag && !cancelled) move(drag.index, drag.target);
   };
 
   // How far a row is drawn from its place while a tier is dragged: the dragged one under
@@ -249,8 +292,9 @@ export default function TierListSettings({
         <span id={moveHintId} className="sr-only">
           Drag, or press the up and down arrow keys, to move it
         </span>
-        <span key={moveNews?.n} aria-live="polite" className="sr-only">
-          {moveNews?.text}
+        {/* Kept on the page, so screen readers hear what's added to it */}
+        <span aria-live="polite" className="sr-only">
+          {moveNews && <span key={moveNews.n}>{moveNews.text}</span>}
         </span>
         <div ref={rowsRef} className={styles.rows} data-dragging={drag ? '' : undefined}>
           {list.tiers.map((tier, i) => (
@@ -279,6 +323,7 @@ export default function TierListSettings({
                 onPointerMove={moveDrag}
                 onPointerUp={(e) => endDrag(e)}
                 onPointerCancel={(e) => endDrag(e, true)}
+                onLostPointerCapture={(e) => endDrag(e, true)}
                 onKeyDown={(e) => {
                   const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : null;
                   if (to === null || drag) return;
