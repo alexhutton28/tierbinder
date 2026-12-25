@@ -108,6 +108,12 @@ describe('tier list', () => {
     expect(names(addTier(old)!)).toEqual(['S', 'A', 'B', 'C', 'D']);
   });
 
+  it('keeps an old board’s word given to a tier of a new list', () => {
+    const list = tierList();
+    list.tiers[0].name = 'Goated';
+    expect(addTier(list)!.tiers.map((t) => t.name)).toEqual(['Goated', 'A', 'B', 'C', 'Tier 5']);
+  });
+
   it('moves a tier with its name, color and cards', () => {
     const list = tierList('ab', 'c', '', 'd');
     const moved = moveTier(list, 0, 2);

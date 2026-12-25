@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { DEFAULT_TIERS } from '../graphics/tier-list/model';
+import { DEFAULT_TIER_COLORS } from '../graphics/tier-list/model';
 import { activeFilters, MAX_SETS, type SearchOptions } from '../searchOptions';
 import { CARD_SETS } from '../sets';
 import { useAnchored, usePopup } from './anchored';
@@ -14,7 +14,7 @@ import { PETREL_950, darkReadsBetter } from '../color';
 // ticked, starting over once they run out.
 
 // White on the default tier colors by choice, though it's faint on yellow
-const DEFAULT_COLORS = new Set(DEFAULT_TIERS.map(([, color]) => color));
+const DEFAULT_COLORS = new Set(DEFAULT_TIER_COLORS);
 // check-dark.svg also draws in it: an SVG used as a background can't read CSS variables
 const DARK = PETREL_950;
 

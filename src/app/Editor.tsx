@@ -56,7 +56,7 @@ import {
 import { currentGraphic, newDoc, parseSaved, type TierBinderDoc } from './document';
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
 import { joinCards, mapEveryCard, separateCard } from './splits';
-import { DEFAULT_TIERS } from './graphics/tier-list/model';
+import { DEFAULT_TIER_COLORS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
 import { cardNews, describeBoard, placesOf } from './boardText';
 import {
@@ -689,6 +689,8 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   const foldReveal = useReveal(sidebarFolded && !wide, wide);
   const fold = wide ? 0 : foldReveal.value;
   const folded = fold === 1;
+  // Held until an opening sidebar shows its panels: a hidden field can't take focus
+  const shownFocus = folded ? null : settingsFocus;
   // Presentation mode: the sidebar folded on a phone, the board taking the page. The card
   // menu keeps only what doesn't need the sidebar.
   const presenting = sidebarFolded && !wide;
@@ -1164,7 +1166,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   ];
   // A new tier list's colors on a board without them
   const targetColors = boardTargets.flatMap((t) => (t.color ? [t.color] : []));
-  const tickColors = targetColors.length ? targetColors : DEFAULT_TIERS.map(([, color]) => color);
+  const tickColors = targetColors.length ? targetColors : DEFAULT_TIER_COLORS;
   const targetIndex = Math.min(target, targets.length - 1);
   // The Add to choice follows its target's id to its new place as the others come and go,
   // takes the one now in its place if it's gone, and the card tray stays the card tray
@@ -2929,6 +2931,9 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     onEditSetting: (key: string) => {
       setTab('customize');
       setSidebarHidden(false);
+      // A folded sidebar stays folded on touch screens, as in findCards
+      if (presenting && matchMedia('(pointer: coarse)').matches) return;
+      setSidebarFolded(false);
       setSettingsFocus((f) => ({ key, n: (f?.n ?? 0) + 1 }));
     },
   });
@@ -3508,7 +3513,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                   <type.Settings
                     graphic={graphic}
                     onChange={setGraphic}
-                    focus={settingsFocus}
+                    focus={shownFocus}
                     {...settingsHandlers}
                   />
                   <div className="flex flex-col gap-3">
@@ -3516,7 +3521,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     <type.BoardSettings
                       graphic={graphic}
                       onChange={setGraphic}
-                      focus={settingsFocus}
+                      focus={shownFocus}
                       {...settingsHandlers}
                     />
                   </div>

@@ -3,7 +3,7 @@ import { defaultPrint, type CardResult } from '../src/app/cards';
 import { importCards } from '../src/app/graphics/tier-list/model';
 import { typeOf } from '../src/app/graphics';
 import { parseImport } from '../src/app/importText';
-import { canvasWith, cards, rowsOf, tierList } from './boards';
+import { canvasWith, card, cards, rowsOf, tierList } from './boards';
 
 describe('bulk import text', () => {
   it('reads the format documented in importText.ts', () => {
@@ -69,6 +69,28 @@ describe('importing into a tier list', () => {
     const { graphic } = importCards(tierList('a', 'b'), groups);
     expect(rowsOf(graphic)).toEqual(['ay0', 'bx0', 'z0', '']);
     expect(graphic.tiers.map((t) => t.name)).toEqual(['New', 'A', 'B', 'C']);
+  });
+
+  it.each([
+    // In the order given, though some are named like a new list's own tiers
+    ['S+ S A B', 'S+ S A B', '0 1 2 3'],
+    ['A B C D', 'A B C D', '0 1 2 3'],
+    ['S+ S A B C', 'S+ S A B C', '0 1 2 3 4'],
+    ['S+ A', 'S+ A B C', '0 1 - -'],
+    // To the tiers they name, where that order would leave two tiers with one name
+    ['B', 'S A B C', '- - 0 -'],
+    ['A B', 'S A B C', '- 0 1 -'],
+    ['S+ B', 'S+ A B C', '0 - 1 -'],
+    ['s a b c d', 'S A B C d', '0 1 2 3 4'],
+  ])('puts %s into a new list as %s', (from, names, rows) => {
+    const groups = from.split(' ').map((name, i) => ({ name, items: [card(`${i}`)] }));
+    const { graphic } = importCards(tierList(), groups);
+    expect(graphic.tiers.map((t) => t.name).join(' ')).toBe(names);
+    expect(
+      rowsOf(graphic)
+        .map((r) => r || '-')
+        .join(' ')
+    ).toBe(rows);
   });
 
   it('keeps a named tier’s name when other groups add tiers', () => {

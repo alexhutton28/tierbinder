@@ -57,12 +57,8 @@ const cardsLeft = (list: TierList) => list.labelWidth + CARDS_PADDING;
 const cardsAreaWidth = (list: TierList) => boardWidth(list.shape) - cardsLeft(list) - CARDS_PADDING;
 export const SEPARATOR_WIDTH = 3;
 
-export const DEFAULT_TIERS: [string, string][] = [
-  ['S', '#f0392b'],
-  ['A', '#f78c1e'],
-  ['B', '#ffcb2e'],
-  ['C', '#3cc65a'],
-];
+// One for each tier of a new list
+export const DEFAULT_TIER_COLORS = ['#f0392b', '#f78c1e', '#ffcb2e', '#3cc65a'];
 // A new list's names before December 25, 2026: a board still holding them counts as unnamed
 const OLD_DEFAULT_NAMES = ['Goated', 'Solid', 'Mid', 'Fraud'];
 // Blue, purple, pink and gray: board colors, not the palette's, but for Petrel 400
@@ -70,7 +66,7 @@ const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', PETREL_400];
 // The eighth tier's gray before the color pass (#9), a shade from Petrel 400
 // (fromOldDefault)
 const OLD_EIGHTH_TIER_COLOR = '#8a9aa5';
-export const TIER_COLORS = [...DEFAULT_TIERS.map(([, color]) => color), ...ADDED_TIER_COLORS];
+export const TIER_COLORS = [...DEFAULT_TIER_COLORS, ...ADDED_TIER_COLORS];
 
 const LETTER_TIERS = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
@@ -78,9 +74,12 @@ export function defaultTierStyle(index: number) {
   return { name: LETTER_TIERS[index], color: TIER_COLORS[index] };
 }
 
-// Each still has its place's letter, or an old board's word
+const lettered = (tiers: Tier[]) => tiers.every((t, i) => t.name === LETTER_TIERS[i]);
+
+// All still have their place's letter, or all an old board's word. Not a mix: a word among
+// letters was typed.
 const unnamed = (tiers: Tier[]) =>
-  tiers.every((t, i) => t.name === LETTER_TIERS[i] || t.name === OLD_DEFAULT_NAMES[i]);
+  lettered(tiers) || tiers.every((t, i) => t.name === OLD_DEFAULT_NAMES[i]);
 
 export function tierHeight(list: TierList) {
   return BOARD_HEIGHT / list.tiers.length;
@@ -104,7 +103,7 @@ export function defaultTierList(): TierList {
     border: DEFAULT_BORDER,
     labelWidth: DEFAULT_LABEL_WIDTH,
     tierCardBorders: false,
-    tiers: DEFAULT_TIERS.map(([name, color]) => ({ id: newId(), name, color, items: [] })),
+    tiers: DEFAULT_TIER_COLORS.map((_, i) => ({ id: newId(), ...defaultTierStyle(i), items: [] })),
     tray: defaultTray(DEFAULT_TRAY_COLOR),
   };
 }
@@ -269,13 +268,27 @@ export function clearTier(list: TierList, index: number) {
 
 const plainName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
+// Whether groups can fill a new list's tiers in the order given, though some are named like
+// its letters: S+, S, A, B stay in that order. Not when two tiers would end up with one
+// name, as B alone would (B, A, B, C).
+function fillsInOrder(tiers: Tier[], groups: ResolvedGroup[]) {
+  if (!lettered(tiers) || tiers.some((t) => t.items.length)) return false;
+  const count = Math.min(MAX_TIERS, Math.max(tiers.length, groups.length));
+  const names = LETTER_TIERS.slice(0, count).map((l, i) => plainName(groups[i]?.name ?? l));
+  return new Set(names).size === count;
+}
+
 // A group named as a tier is goes in that tier, after the cards already in it. The others
 // fill the tiers no group is named for, in order, renaming each if they have a name; past
-// the last they add tiers, up to MAX_TIERS, and the rest are left out.
+// the last they add tiers, up to MAX_TIERS, and the rest are left out. A new list's tiers
+// are filled in order whatever the names, where they can be (fillsInOrder).
 export function importCards(list: TierList, groups: ResolvedGroup[]) {
   const { tiers: before } = list;
+  const inOrder = fillsInOrder(before, groups);
   const named = groups.map(({ name }) =>
-    name === undefined ? -1 : before.findIndex((t) => plainName(t.name) === plainName(name))
+    inOrder || name === undefined
+      ? -1
+      : before.findIndex((t) => plainName(t.name) === plainName(name))
   );
   const others = groups.filter((_, i) => named[i] < 0);
   const free = before.map((_, i) => i).filter((i) => !named.includes(i));
@@ -290,7 +303,9 @@ export function importCards(list: TierList, groups: ResolvedGroup[]) {
     const items = groups.filter((g, n) => named[n] === i || g === filling).flatMap((g) => g.items);
     // Adding tiers can rename the ones on default names, which a group just named
     const kept = named.includes(i) ? before[i].name : tier.name;
-    return { ...tier, name: filling?.name ?? kept, items: [...tier.items, ...items] };
+    const given = filling?.name;
+    const name = given === undefined || plainName(given) === plainName(kept) ? kept : given;
+    return { ...tier, name, items: [...tier.items, ...items] };
   });
   const errors =
     others.length > free.length ? [`Only ${MAX_TIERS} Tiers: The Extra Tiers Were Left Out`] : [];
