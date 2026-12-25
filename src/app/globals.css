@@ -57,6 +57,11 @@ canvas,
   -webkit-user-drag: none;
 }
 
+/* Screen reader text can't be seen, so a long press or select-all mustn't pick it up */
+.sr-only {
+  user-select: none;
+}
+
 ::selection {
   background: var(--color-storm-600);
   color: var(--color-petrel-50);

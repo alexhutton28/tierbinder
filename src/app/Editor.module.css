@@ -11,6 +11,8 @@
   background: var(--tb-top);
 
   @variant beside {
+    /* Under the resize handle (ui/SidebarHandle.tsx), or it covers half its line */
+    z-index: 5;
     background: var(--tb-bar);
     border-right: var(--tb-line-width) solid var(--tb-line);
   }
@@ -51,6 +53,11 @@
   --rail: calc(var(--spacing-4) + var(--tb-mark-width) + var(--spacing-3));
 
   align-items: center;
+
+  /* A long press opens our menus (the board's, a card's and the one around the board), not
+     iOS's text selection or callout */
+  user-select: none;
+  -webkit-touch-callout: none;
 
   @variant beside {
     justify-content: center;
@@ -464,11 +471,6 @@
   @starting-style {
     opacity: 0;
   }
-}
-
-/* A long press on a card opens its menu (CardNode.tsx), not iOS's own callout */
-.boardBox {
-  -webkit-touch-callout: none;
 }
 
 /* With a card selected its outline shows where focus is */
