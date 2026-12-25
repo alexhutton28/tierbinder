@@ -3107,7 +3107,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                       type="button"
                       variant="quietText"
                       className={styles.foldButton}
-                      // The name says which way it is, as the word does
+                      // The name says which way it is
                       aria-label={`${sidebarFolded ? 'Show' : 'Hide'} sidebar`}
                       aria-controls="sidebar"
                       title={`${sidebarFolded ? 'Show' : 'Hide'} sidebar (${SIDEBAR_SHORTCUT()})`}
@@ -3121,11 +3121,12 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                           : undefined
                       }
                     >
+                      {/* Only once folded: beside the nav a word would cost the tabs theirs */}
+                      {folded && <span className={styles.foldWord}>Show</span>}
                       <span
                         aria-hidden
                         className={`${styles.foldIcon} ${sidebarFolded ? styles.foldIconUp : ''}`}
                       />
-                      {sidebarFolded ? 'Show' : 'Hide'}
                     </Button>
                   )}
                 </div>
