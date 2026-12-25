@@ -2035,6 +2035,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // meant to be selected.
   const splittingHere = splitPicker && tab === 'add' && !sidebarCollapsed && !presenting;
   const menuAtPress = React.useRef(false);
+  // The last press's release, its event's timeStamp: Konva times a double click from one
+  // release to the next
+  const releaseAt = React.useRef(0);
+  // When a click or tap last joined two cards. The rest of a double click it began does
+  // nothing: the card it was on has gone, so it would press what took its place.
+  const joinedAt = React.useRef(-Infinity);
+  const pressAfterJoin = React.useRef(false);
 
   // On the click, not the press, which may be starting a drag. Not the tap ending a long
   // press, which opened a menu, or a press that closed one.
@@ -2050,6 +2057,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       showToast('Already a Split Card');
       return;
     }
+    joinedAt.current = releaseAt.current;
     setGraphic((g) => joinCards(g, picking.id, id));
     setPicking(null);
     showToast('Split Card Made', { undo: true });
@@ -2090,8 +2098,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
 
   // Before the press deselected it
   const pressSelection = React.useRef<string | null>(null);
-  // Its event's timeStamp: Konva times a double click from one release to the next
-  const releaseAt = React.useRef(0);
   // The card the last click on a tier or the tray moved or deselected, and when that click
   // was let go. Within Konva's double click window of it, the double click it began does
   // nothing more: it doesn't open Add Cards, and its second press, which can land on the
@@ -2100,7 +2106,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // Set as a press begins
   const reselectBlocked = React.useRef<string | null>(null);
   const selectCard = (id: string | null) => {
-    if (id && reselectBlocked.current === id) return;
+    if (pressAfterJoin.current || (id && reselectBlocked.current === id)) return;
     setSelectedId(id);
   };
 
@@ -3398,7 +3404,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     {/* Making a split card shows only on the Add to picker; this says it */}
                     <p role="status" className="sr-only">
                       {splitPicker && pickingCard
-                        ? `Splitting ${pickingCard.name}: pick the bottom card from the results, or from the board with Enter, or a tier to cancel.`
+                        ? `Splitting ${pickingCard.name}: pick the bottom card from the results, or press Enter on a card on the board or in the card tray. Pick a tier to cancel.`
                         : ''}
                     </p>
                     {/* The skeleton and results are visual; this says what they show */}
@@ -3735,7 +3741,10 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     // being picked, which keeps its card selected.
                     onPointerDown={(e) => {
                       menuAtPress.current = cardMenu !== null;
-                      pressSelection.current = selectedShown && !picking ? selectedId : null;
+                      pressAfterJoin.current =
+                        e.evt.timeStamp - joinedAt.current <= Konva.dblClickWindow;
+                      pressSelection.current =
+                        selectedShown && !picking && !pressAfterJoin.current ? selectedId : null;
                       // Before the card's own press selects it. Only a mouse's main button,
                       // so a right-click, a long press or a tap still selects.
                       const pick = lastPick.current;

@@ -412,21 +412,24 @@ export default function CardNode({
       {item.split ? (
         <>
           {/* The bottom card's rounded top corners at the seam show the divider's color, not
-          the board */}
+          the board. It also takes the presses for both halves: Konva only counts a double
+          click with both clicks on one shape. */}
           <Rect
             width={CARD_WIDTH}
             height={CARD_HEIGHT}
             fill={dividerColor}
             cornerRadius={CARD_CORNER_RADIUS}
           />
-          <Face fontFamily={fontFamily} face={item} height={CARD_HEIGHT / 2} half />
-          <Face
-            fontFamily={fontFamily}
-            face={item.split}
-            y={CARD_HEIGHT / 2}
-            height={CARD_HEIGHT / 2}
-            half
-          />
+          <Group listening={false}>
+            <Face fontFamily={fontFamily} face={item} height={CARD_HEIGHT / 2} half />
+            <Face
+              fontFamily={fontFamily}
+              face={item.split}
+              y={CARD_HEIGHT / 2}
+              height={CARD_HEIGHT / 2}
+              half
+            />
+          </Group>
           <Rect
             y={(CARD_HEIGHT - CARD_BORDER_WIDTH) / 2}
             width={CARD_WIDTH}

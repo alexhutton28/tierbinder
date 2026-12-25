@@ -251,6 +251,8 @@ export default React.memo(function CardTray({
     mode: 'wait' | 'pan' | 'done';
   } | null>(null);
   const panned = React.useRef(false);
+  // Whether the press before did: Konva counts its release as a double tap's first
+  const pannedBefore = React.useRef(false);
   const latest = React.useRef({ scale, clampPan, onPan });
   React.useLayoutEffect(() => {
     latest.current = { scale, clampPan, onPan };
@@ -357,6 +359,7 @@ export default React.memo(function CardTray({
         y={top}
         onPointerDown={(e) => {
           cancelAnimationFrame(scrollFrame.current);
+          pannedBefore.current = panned.current;
           panned.current = false;
           if (!touchPans) return;
           gesture.current = {
@@ -374,7 +377,7 @@ export default React.memo(function CardTray({
           if (panned.current) e.cancelBubble = true;
         }}
         onDblTap={(e) => {
-          if (panned.current) e.cancelBubble = true;
+          if (panned.current || pannedBefore.current) e.cancelBubble = true;
         }}
         onWheel={(e) => {
           if (!maxPan) return;
