@@ -69,9 +69,7 @@ export type SettingsProps<G> = {
 
 export type GraphicType<G extends { kind: string }> = {
   kind: G['kind'];
-  // `icon` is a 16px SVG in public/, drawn in the text color
   label: string;
-  icon: string;
   // As in "Add to tier"
   targetNoun: string;
   create: () => G;

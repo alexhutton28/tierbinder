@@ -97,12 +97,14 @@ const SHADE_FADE = 24;
 const SHADE_COLOR = `${PETREL_950}99`;
 const SHADE_CLEAR = `${PETREL_950}00`;
 // In on-screen pixels. ARROW_HIT is --tb-touch-target's radius.
-const ARROW_RADIUS = 16;
-const ARROW_OPACITY = 0.9;
+const ARROW_SIZE = 32;
+// --tb-radius
+const ARROW_CORNER = 4;
+const ARROW_OPACITY = 0.72;
 const ARROW_HIT = 22;
 const ARROW_INSET = 24;
 const CHEVRON = 4;
-const CHEVRON_LINE = 2;
+const CHEVRON_LINE = 1.5;
 // A share of the tray's width
 const ARROW_STEP = 0.75;
 
@@ -157,15 +159,19 @@ function EdgeShade({
         }}
       >
         <Circle radius={ARROW_HIT / s} fill="transparent" />
-        <Circle
-          radius={ARROW_RADIUS / s}
-          fill={PETREL_50}
+        <Rect
+          x={-ARROW_SIZE / 2 / s}
+          y={-ARROW_SIZE / 2 / s}
+          width={ARROW_SIZE / s}
+          height={ARROW_SIZE / s}
+          cornerRadius={ARROW_CORNER / s}
+          fill={PETREL_950}
           opacity={ARROW_OPACITY}
           listening={false}
         />
         <Line
           points={[-point / 2, -CHEVRON / s, point / 2, 0, -point / 2, CHEVRON / s]}
-          stroke={HINT_DARK}
+          stroke={PETREL_50}
           strokeWidth={CHEVRON_LINE / s}
           lineCap="round"
           lineJoin="round"

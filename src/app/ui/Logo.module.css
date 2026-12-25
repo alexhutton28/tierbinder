@@ -8,6 +8,10 @@
   align-items: center;
 }
 
+.markRoom {
+  width: var(--tb-mark-width);
+}
+
 .name {
   font-size: 18px;
   font-weight: 500;

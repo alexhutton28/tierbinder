@@ -70,6 +70,7 @@ import {
 } from './history';
 import type { Pool } from './pools';
 import { useStableHandlers } from './canvas/stableHandlers';
+import { warmCards } from './canvas/warmCards';
 import { parseImport } from './importText';
 import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
 import { readStored, writeStored } from './storage';
@@ -94,11 +95,12 @@ import Credits from './ui/Credits';
 import SidebarHandle from './ui/SidebarHandle';
 import styles from './Editor.module.css';
 import { FOLD_CLEARANCE, readDuration } from './ui/motion';
-import { keyed, useInputModality } from './ui/modality';
+import { useInputModality } from './ui/modality';
 import { useTooltips } from './ui/tooltip';
 import { launchFlights, wholeOnScreen } from './ui/flights';
 import { titleCase, cardCount } from './text';
-import { Logo, LogoMark, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
+import Bindey from './ui/Bindey';
+import { Logo, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 const STORAGE_KEY = 'tierbinder-doc';
 const SAVE_FAILED = "Couldn't Save Changes on This Device";
@@ -202,9 +204,6 @@ const FOLDED_TRAY_SCALE = 1.3;
 const FOLDED_TRAY_VISIBLE = 3;
 // ...and never wider than this on screen (CSS pixels)
 const FOLDED_TRAY_MAX = 100;
-// space-3
-const LOGO_CLEARANCE = 8;
-
 const SIDEBAR_SHORTCUT = () =>
   /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318\\' : 'Ctrl+\\';
 
@@ -632,10 +631,9 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // the labels and the font; a width the user dragged still wins
   const sideColumnRef = React.useRef<HTMLDivElement>(null);
   const fitSidebarToNav = React.useCallback((navWidth: number) => {
-    // And the hide button beside it, after the header's gap
     sideColumnRef.current?.style.setProperty(
       '--tb-sidebar-default',
-      `calc(${navWidth}px + var(--spacing-2) + var(--tb-control-height) + 2 * var(--spacing-3) + var(--tb-line-width))`
+      `calc(${navWidth}px + 2 * var(--spacing-3) + var(--tb-line-width))`
     );
   }, []);
   const boardRef = React.useRef<HTMLDivElement>(null);
@@ -806,33 +804,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   React.useLayoutEffect(() => {
     if (oneScroll) sideRef.current?.scrollTo({ top: 0 });
   }, [tab, wide, oneScroll]);
-  const showSidebarRef = React.useRef<HTMLButtonElement>(null);
   const sidebarCollapsed = wide && sidebarHidden;
-  // The binder that shows while the sidebar is hidden: `data-settled` once the slide is
-  // over, `data-size` only when it clears the board
-  const floatingLogoRef = React.useRef<HTMLButtonElement>(null);
-  const [logoMounted, setLogoMounted] = React.useState(false);
-  if (sidebarCollapsed && !logoMounted) setLogoMounted(true);
-  const logoLeaving = logoMounted && !sidebarCollapsed;
-  React.useEffect(() => {
-    if (!logoLeaving) return;
-    const timer = setTimeout(() => setLogoMounted(false), readDuration('--duration-fade'));
-    return () => clearTimeout(timer);
-  }, [logoLeaving]);
-  React.useEffect(() => {
-    const logo = floatingLogoRef.current;
-    if (!sidebarCollapsed || !logo) return;
-    // None under reduced motion, or from the keyboard, where the sidebar goes at once
-    const slide =
-      matchMedia('(prefers-reduced-motion: reduce)').matches || keyed()
-        ? 0
-        : readDuration('--duration-move');
-    const timer = setTimeout(() => logo.toggleAttribute('data-settled', true), slide);
-    return () => {
-      clearTimeout(timer);
-      logo.toggleAttribute('data-settled', false);
-    };
-  }, [sidebarCollapsed]);
   // html and body don't scroll, but iOS Safari scrolls the window anyway to show a field
   // under its keyboard, and can leave it scrolled once the keyboard closes: the page
   // shifted up, with an empty strip under it
@@ -872,7 +844,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);
-  const hideSidebarRef = React.useRef<HTMLButtonElement>(null);
   // Hiding the foot with focus inside (a tab switched from the keyboard) would drop focus
   // to the page, so it goes to the main nav's tab
   const footRef = React.useRef<HTMLElement>(null);
@@ -882,14 +853,21 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     if (!footHidden || !foot?.contains(document.activeElement)) return;
     foot.closest('aside')?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus();
   }, [footHidden]);
-  const toggleSidebar = React.useCallback(() => {
-    if (sidebarHidden) {
-      // The show button goes as the sidebar comes back, so focus on it moves to the hide
-      // button
-      const fromShowButton = document.activeElement === showSidebarRef.current;
-      flushSync(() => setSidebarHidden(false));
-      if (fromShowButton) hideSidebarRef.current?.focus({ preventScroll: true });
-    } else {
+  const toggleSidebar = () => {
+    if (!wide) {
+      const foldButton = sideHeadRef.current?.querySelector<HTMLElement>(`.${styles.foldButton}`);
+      if (!sidebarFolded && foldButton) {
+        // As below, but on the fold button: it's still there once it's folded, and a press or
+        // focus on the board would end a search
+        if (sideRef.current?.contains(document.activeElement)) {
+          foldButton.focus({ preventScroll: true });
+        }
+        foldButton.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      }
+      foldSidebar();
+      return;
+    }
+    if (!sidebarHidden) {
       // Focus in the sidebar would be lost with it: the board takes it
       if (sideColumnRef.current?.contains(document.activeElement)) {
         boardBoxRef.current?.focus({ preventScroll: true });
@@ -897,20 +875,20 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       // Closes open dropdowns and popups, as a press outside them does. On the board, so
       // the selected card stays selected.
       boardBoxRef.current?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      setSidebarHidden(true);
     }
-  }, [sidebarHidden]);
+    setSidebarHidden(!sidebarHidden);
+  };
+  const onSidebarKey = React.useEffectEvent((e: KeyboardEvent) => {
+    // By the key's place, so it works on keyboards where \ takes another key
+    if (e.code !== 'Backslash' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    if (!e.repeat) toggleSidebar();
+  });
   React.useEffect(() => {
-    if (!wide) return;
-    const onKey = (e: KeyboardEvent) => {
-      // By the key's place, so it works on keyboards where \ takes another key
-      if (e.code !== 'Backslash' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-      e.preventDefault();
-      if (!e.repeat) toggleSidebar();
-    };
+    const onKey = (e: KeyboardEvent) => onSidebarKey(e);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [wide, toggleSidebar]);
+  }, []);
   // Its top edge sits TRAY_GAP on-screen pixels below the board, whatever the scale
   const trayShown = graphic.tray.enabled;
   // Design pixels
@@ -983,6 +961,9 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // within what the row overhangs. trayFill is the card width that fills the height the
   // board leaves while the sidebar is folded, from the fit.
   const [trayFill, setTrayFill] = React.useState(0);
+  // Beside the board, the scale it has (or would have) with the sidebar away, near enough to
+  // warm the cards for (canvas/warmCards.ts); else 0
+  const [fullScale, setFullScale] = React.useState(0);
   const foldedTrayCard = Math.max(
     CARD_WIDTH,
     Math.min(Math.max(CARD_WIDTH * FOLDED_TRAY_SCALE, trayFill), FOLDED_TRAY_MAX / (scale || 1))
@@ -1560,6 +1541,18 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
         room / width,
         (height - around - tray) / (BOARD_HEIGHT + shownTrayHeight)
       );
+      const pageStyle = getComputedStyle(page);
+      const fullRoom =
+        page.clientWidth -
+        parseFloat(pageStyle.paddingLeft) -
+        parseFloat(pageStyle.paddingRight) -
+        2 * parseFloat(style.paddingRight) -
+        LOGO_MARK_WIDTH;
+      setFullScale(
+        wide
+          ? Math.min(fullRoom / width, (height - around - tray) / (BOARD_HEIGHT + shownTrayHeight))
+          : 0
+      );
       // Whole pixels, so the scale settles
       setTrayRoom(Math.floor(room));
       // A board limited by the width leaves height under it, which the tray's cards fill;
@@ -1582,36 +1575,11 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     };
   }, [wide, trayOpen, shownTrayHeight, width, fold, searchMode]);
 
-  // Measured whenever the workspace or the board changes size: as the sidebar slides, the
-  // board moves to stay centered even once its scale settles
   React.useEffect(() => {
-    const logo = floatingLogoRef.current;
-    const board = boardRef.current;
-    const workspace = workspaceRef.current;
-    if (!sidebarCollapsed || !logo || !board || !workspace) return;
-    const measure = () => {
-      const box = logo.getBoundingClientRect();
-      const b = board.getBoundingClientRect();
-      const left = box.left + parseFloat(getComputedStyle(logo).paddingLeft);
-      const top =
-        box.top +
-        parseFloat(getComputedStyle(logo).paddingTop) +
-        (box.height - parseFloat(getComputedStyle(logo).paddingTop) - LOGO_HEIGHT) / 2;
-      const clears = (width: number) =>
-        left + width + LOGO_CLEARANCE <= b.left ||
-        top + LOGO_HEIGHT + LOGO_CLEARANCE <= b.top ||
-        b.right + LOGO_CLEARANCE <= left ||
-        b.bottom + LOGO_CLEARANCE <= top;
-      const size = clears(LOGO_MARK_WIDTH) ? 'mark' : null;
-      if (size) logo.dataset.size = size;
-      else delete logo.dataset.size;
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(workspace);
-    observer.observe(board);
-    return () => observer.disconnect();
-  }, [sidebarCollapsed]);
+    const { placements: cards, scale: shown } = landingRef.current;
+    // A board limited by its height doesn't grow
+    if (!sidebarHidden && fullScale > shown) return warmCards(cards, fullScale);
+  }, [graphic, fullScale, sidebarHidden]);
 
   // Canvas text needs the font loaded first; next/font gives it a generated family name
   React.useEffect(() => {
@@ -2991,7 +2959,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       }
     >
       <Link href="/" className={styles.brand}>
-        <Logo />
+        <Logo markless={wide} />
       </Link>
     </header>
   );
@@ -3007,21 +2975,18 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
         {/* For screen readers' heading list: the logo is an image, and hides with the
         sidebar */}
         <h1 className="sr-only">TierBinder</h1>
-        {logoMounted && (
-          <button
-            ref={floatingLogoRef}
-            type="button"
-            className={`${styles.floatingBrand} ${logoLeaving ? styles.floatingBrandLeaving : ''}`}
-            // A pointer shortcut only: the show button at the bottom left is the one
-            // keyboards and screen readers get, so the same control isn't met twice
-            tabIndex={-1}
-            aria-hidden
-            title={`Show sidebar (${SIDEBAR_SHORTCUT()})`}
-            inert={viewing !== null || logoLeaving}
+        {wide && (
+          <Bindey
+            napping={sidebarHidden}
+            className={styles.bindeyFixed}
+            inert={viewing !== null}
+            // One name; aria-expanded says which way it is
+            aria-label="Sidebar"
+            title={`${sidebarHidden ? 'Show' : 'Hide'} sidebar (${SIDEBAR_SHORTCUT()})`}
+            aria-keyshortcuts="Control+\ Meta+\"
+            aria-controls="sidebar-column"
             onClick={toggleSidebar}
-          >
-            <LogoMark />
-          </button>
+          />
         )}
         <div role="status" className="sr-only">
           {boardNews && <p key={boardNews.n}>{boardNews.text}</p>}
@@ -3068,21 +3033,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
             )}
           </div>
         )}
-        {sidebarCollapsed && (
-          <button
-            ref={showSidebarRef}
-            type="button"
-            className={`${styles.sidebarToggle} ${styles.showSidebar}`}
-            inert={viewing !== null}
-            aria-label="Show sidebar"
-            title={`Show sidebar (${SIDEBAR_SHORTCUT()})`}
-            aria-keyshortcuts="Control+\ Meta+\"
-            aria-controls="sidebar-column"
-            onClick={toggleSidebar}
-          >
-            <span aria-hidden className={styles.sidebarIcon} />
-          </button>
-        )}
         {/* Under b8 it's first in the page, so the order the page is in is the order Tab and
         screen readers go through it */}
         {!wide && topBar}
@@ -3096,8 +3046,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
               className={`${styles.sideColumn} ${sidebarCollapsed ? styles.sideColumnHidden : ''}`}
               inert={viewing !== null}
             >
-              {/* On touch screens it's in the sidebar instead, scrolling away with it */}
-              {wide && !touch && topBar}
+              {wide && topBar}
               <SidebarHandle />
               <aside
                 id="sidebar"
@@ -3111,7 +3060,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     : undefined
                 }
               >
-                {wide && touch && topBar}
                 <div
                   ref={sideHeadRef}
                   className={`${styles.sideHead} flex gap-2 items-center`}
@@ -3154,33 +3102,17 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                       onFullWidth={fitSidebarToNav}
                     />
                   </div>
-                  {/* For touch screens without a keyboard, as Ctrl+\ is for the rest */}
-                  {wide && (
-                    <Button
-                      ref={hideSidebarRef}
-                      type="button"
-                      variant="quiet"
-                      className={styles.foldButton}
-                      aria-label="Hide sidebar"
-                      title={`Hide sidebar (${SIDEBAR_SHORTCUT()})`}
-                      aria-keyshortcuts="Control+\ Meta+\"
-                      aria-controls="sidebar-column"
-                      onClick={toggleSidebar}
-                    >
-                      <span aria-hidden className={styles.sidebarIcon} />
-                    </Button>
-                  )}
                   {!wide && (
                     <Button
                       type="button"
-                      variant="quiet"
+                      variant="quietText"
                       className={styles.foldButton}
-                      // One name; aria-expanded says which way it is
-                      aria-label="Sidebar"
+                      // The name says which way it is
+                      aria-label={`${sidebarFolded ? 'Show' : 'Hide'} sidebar`}
                       aria-controls="sidebar"
-                      title={sidebarFolded ? 'Expand sidebar' : 'Collapse sidebar'}
-                      aria-expanded={!sidebarFolded}
-                      onClick={foldSidebar}
+                      title={`${sidebarFolded ? 'Show' : 'Hide'} sidebar (${SIDEBAR_SHORTCUT()})`}
+                      aria-keyshortcuts="Control+\ Meta+\"
+                      onClick={toggleSidebar}
                       // `translate`, which the button doesn't transition, unlike its
                       // pressed `transform`
                       style={
@@ -3189,6 +3121,8 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                           : undefined
                       }
                     >
+                      {/* Only once folded: beside the nav a word would cost the tabs theirs */}
+                      {folded && <span className={styles.foldWord}>Show</span>}
                       <span
                         aria-hidden
                         className={`${styles.foldIcon} ${sidebarFolded ? styles.foldIconUp : ''}`}
@@ -3484,7 +3418,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         options={GRAPHIC_TYPES.map((t) => ({
                           value: t.kind,
                           label: t.label,
-                          icon: t.icon,
                         }))}
                         onChange={(kind) => {
                           if (kind !== doc.kind) showBoard(kind);
