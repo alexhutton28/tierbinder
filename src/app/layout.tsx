@@ -4,7 +4,7 @@ import { figtree, inter } from './fonts';
 import './globals.css';
 import Measure from './Measure';
 import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL, THEME_COLOR } from './site';
-import { LOGO_HEIGHT } from './ui/Logo';
+import { LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 // No share image yet: Alex is making one; it goes in as opengraph-image.png beside this
 // file
@@ -39,7 +39,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body
         className={`${inter.variable} ${figtree.variable} antialiased`}
-        style={{ '--tb-logo-height': `${LOGO_HEIGHT}px` } as CSSProperties}
+        style={
+          {
+            '--tb-logo-height': `${LOGO_HEIGHT}px`,
+            '--tb-mark-width': `${LOGO_MARK_WIDTH}px`,
+          } as CSSProperties
+        }
       >
         {/* The status bar's strip in the top bar's color on phones (globals.css) */}
         <div aria-hidden className="tierbinder-status" />

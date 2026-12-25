@@ -30,13 +30,31 @@
 .brand {
   display: flex;
   flex: none;
+
+  /* The name comes back once it's nearly in place, and goes at once, so it doesn't slide
+     behind Bindey's face */
+  @variant beside {
+    transition: opacity var(--duration-fade) ease-out
+      calc(var(--duration-move) - var(--duration-fade));
+  }
+}
+
+.sideColumnHidden .brand {
+  @variant beside {
+    opacity: 0;
+    transition-delay: 0s;
+  }
 }
 
 .canvas {
+  /* Room for Bindey with the sidebar away: his 16px from the edge, him, and 8px */
+  --rail: calc(var(--spacing-4) + var(--tb-mark-width) + var(--spacing-3));
+
   align-items: center;
 
   @variant beside {
     justify-content: center;
+    transition: padding-left var(--duration-move) var(--ease-slide);
   }
 }
 
@@ -79,45 +97,23 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sideColumn,
-  .sideColumnHidden {
+  .sideColumnHidden,
+  .canvas,
+  .brand {
     transition: none;
-  }
-
-  /* The sidebar goes at once, so its show button fades in at once */
-  .showSidebar {
-    animation-delay: 0s;
   }
 }
 
-/* The same box as the top bar's logo, under the top bar as it slides away. Editor.tsx sets
-   data-settled once the slide is over, and data-size unless it would touch the board. */
-.floatingBrand {
+/* Over the top bar, in the room its logo leaves him, and still there when the sidebar has
+   gone. He ends where the logo's name starts. */
+.bindeyFixed {
   position: fixed;
   top: 0;
   left: env(safe-area-inset-left);
-  z-index: 10;
-  display: flex;
-  align-items: center;
+  z-index: 21;
   height: calc(var(--tb-top-height) + env(safe-area-inset-top));
   padding-top: calc(env(safe-area-inset-top) + var(--tb-top-offset));
-  padding-inline: var(--spacing-4);
-  cursor: pointer;
-  visibility: hidden;
-  transition: opacity var(--duration-fade) ease-out;
-
-  & img {
-    max-width: none;
-  }
-
-  &[data-settled][data-size] {
-    visibility: visible;
-    animation: view-fade var(--duration-fade) ease-out;
-  }
-}
-
-.floatingBrandLeaving {
-  pointer-events: none;
-  opacity: 0;
+  padding-inline: var(--spacing-4) var(--spacing-3);
 }
 
 .toast {
@@ -249,9 +245,8 @@
   mask: url('/chevron-right.svg') center / contain no-repeat;
 }
 
-/* Clears the show button: its 8px from the edge, the icon, and 8px more */
 .canvasCollapsed {
-  padding-left: calc(2 * var(--spacing-3) + var(--tb-icon));
+  padding-left: var(--rail);
 }
 
 .foot {
@@ -269,29 +264,6 @@
   & > :first-child {
     flex: 1;
     min-width: 0;
-  }
-}
-
-.sidebarToggle {
-  display: grid;
-  flex: none;
-  place-items: center;
-  color: var(--tb-muted);
-  cursor: pointer;
-  position: relative;
-  transition: color var(--duration-hover) ease-out;
-
-  &:hover {
-    color: var(--tb-heading);
-  }
-}
-
-/* 44px, for touch screens from b8 up (tablets) */
-@media (pointer: coarse) {
-  .sidebarToggle::before {
-    position: absolute;
-    inset: calc((var(--tb-icon) - var(--tb-touch-target)) / 2);
-    content: '';
   }
 }
 
@@ -334,39 +306,6 @@
   .sharedDialog[open],
   .sharedDialog[open]::backdrop {
     animation: none;
-  }
-}
-
-.sidebarIcon {
-  width: var(--tb-icon);
-  height: var(--tb-icon);
-  background: currentcolor;
-  mask: url('/sidebar.svg') center / contain no-repeat;
-}
-
-.showSidebar {
-  position: fixed;
-
-  /* Centered on the credits' line: its padding, less half the icon's overhang past the
-     line's capital height */
-  bottom: calc(var(--spacing-4) + (1cap - var(--tb-icon)) / 2);
-  font-size: var(--text-caption);
-  left: calc(var(--spacing-3) + env(safe-area-inset-left));
-  z-index: 10;
-  margin: 0;
-  animation: view-fade var(--duration-fade) ease-out var(--duration-move) both;
-}
-
-/* From the keyboard (data-input on <html>, ui/modality.ts) it goes and comes back at once:
-   a shortcut that animates feels slow */
-:root[data-input='key'] {
-  & .sideColumn,
-  & .sideColumnHidden {
-    transition: none;
-  }
-
-  & .showSidebar {
-    animation-delay: 0s;
   }
 }
 
@@ -647,37 +586,18 @@
   }
 }
 
+/* Bindey under b8, first in the main nav's row and still there when it folds to a bar */
 .foldButton {
-  flex: none;
+  position: relative;
+  width: var(--tb-control-height);
+  height: var(--tb-control-height);
 }
 
 @media (pointer: coarse) {
-  .foldButton {
-    position: relative;
-  }
-
   .foldButton::after {
     position: absolute;
     inset: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2);
     content: '';
-  }
-}
-
-.foldIcon {
-  width: var(--tb-icon);
-  height: var(--tb-icon);
-  background: currentcolor;
-  mask: url('/chevron-down.svg') center / contain no-repeat;
-  transition: rotate var(--duration-move) var(--ease-spring);
-}
-
-.foldIconUp {
-  rotate: 180deg;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .foldIcon {
-    transition: none;
   }
 }
 
@@ -948,17 +868,11 @@ img.poolCard:not([data-loaded]) {
 }
 
 /* On touch screens beside the board the sidebar scrolls as one, as under b8, so a short
-   window doesn't lose its height to the top bar and nav. The resize handle stays outside
-   it, in the column; the tab panel showing fills what's left, so the credits keep to the
-   foot. The results don't scroll on their own, nor are they skipped while off screen, which
-   iOS drew late. */
+   window doesn't lose its height to the nav. The top bar stays over it, since Bindey does.
+   The tab panel showing fills what's left, so the credits keep to the foot. The results
+   don't scroll on their own, nor are they skipped while off screen, which iOS drew late. */
 .side[data-one-scroll] {
   overflow: hidden auto;
-
-  /* The sidebar's own edge line runs beside the top bar here */
-  & > .top {
-    border-right: 0;
-  }
 
   & [role='tabpanel'] {
     flex: 1 0 auto;

@@ -1,0 +1,197 @@
+@reference "../globals.css";
+
+.bindey {
+  display: grid;
+  flex: none;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* `rotate` and `scale` are the pointer's, `transform` the hop's, so they add up */
+.body {
+  display: grid;
+  border-radius: var(--tb-radius);
+  transform-origin: 50% 100%;
+  transition:
+    rotate var(--duration-move) var(--ease-spring),
+    scale var(--duration-move) var(--ease-spring);
+
+  & img {
+    grid-area: 1 / 1;
+    max-width: none;
+    opacity: 0;
+  }
+}
+
+.bindey:not([data-napping]) [data-face='awake'],
+.bindey[data-napping] [data-face='napping'] {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .bindey:hover .body {
+    rotate: -8deg;
+  }
+}
+
+.bindey:active .body {
+  scale: 0.92;
+}
+
+/* On him rather than the button, which can sit against the window's edge */
+button.bindey:focus-visible {
+  outline: none;
+
+  & .body {
+    outline: var(--tb-focus-width) solid var(--tb-focus);
+    outline-offset: var(--tb-focus-width);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Attributes, not a timer: pressed again mid-hop, he starts the other one and still ends on
+   the right face. The faces swap at the bottom of the crouch, where it doesn't show. */
+  .bindey[data-played] {
+    & .body {
+      animation: bindey-wake var(--duration-bindey) ease-in-out;
+    }
+
+    & [data-face='napping'] {
+      animation: bindey-face-before var(--duration-bindey) step-end;
+    }
+
+    & [data-face='startled'] {
+      animation: bindey-face-startled var(--duration-bindey) step-end;
+    }
+
+    & [data-face='awake'] {
+      animation: bindey-face-after var(--duration-bindey) step-end;
+    }
+  }
+
+  .bindey[data-played][data-napping] {
+    & .body {
+      animation-name: bindey-nap;
+    }
+
+    & [data-face='awake'] {
+      animation-name: bindey-face-nodding;
+    }
+
+    & [data-face='startled'] {
+      animation: none;
+    }
+
+    & [data-face='napping'] {
+      animation-name: bindey-face-nap;
+    }
+  }
+}
+
+/* Crouch, startled hop, land */
+@keyframes bindey-wake {
+  20% {
+    transform: scale(1.14, 0.8);
+  }
+
+  45% {
+    transform: translateY(-20%) rotate(5deg) scale(0.94, 1.08);
+  }
+
+  70% {
+    transform: scale(1.1, 0.88);
+  }
+
+  85% {
+    transform: scale(0.98, 1.03);
+  }
+}
+
+/* A small stretch, then he sinks and settles */
+@keyframes bindey-nap {
+  20% {
+    transform: scale(0.95, 1.07);
+  }
+
+  50% {
+    transform: scale(1.16, 0.78);
+  }
+
+  75% {
+    transform: scale(0.98, 1.03);
+  }
+}
+
+@keyframes bindey-face-before {
+  0% {
+    opacity: 1;
+  }
+
+  20%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bindey-face-startled {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bindey-face-after {
+  0% {
+    opacity: 0;
+  }
+
+  70%,
+  100% {
+    opacity: 1;
+  }
+}
+
+/* The nap's crouch is halfway through */
+@keyframes bindey-face-nodding {
+  0% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bindey-face-nap {
+  0% {
+    opacity: 0;
+  }
+
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bindey .body {
+    transition: none;
+  }
+
+  .bindey:hover .body {
+    rotate: none;
+  }
+
+  .bindey:active .body {
+    scale: none;
+  }
+}
