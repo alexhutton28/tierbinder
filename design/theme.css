@@ -60,6 +60,7 @@
   --duration-fold: 150ms;
   --duration-fold-fade: 110ms;
   --duration-flight: 500ms;
+  --duration-rise: 220ms;
   --duration-tooltip-wait: 500ms;
   --duration-tooltip-linger: 300ms;
 }

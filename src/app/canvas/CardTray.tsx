@@ -4,7 +4,7 @@ import type Konva from 'konva';
 import React from 'react';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
 import { TOUCH_SLOP, holdPress } from '../ui/pointer';
-import { readDuration } from '../ui/motion';
+import { easeOut, readDuration } from '../ui/motion';
 import { PETREL_50, PETREL_950, darkReadsBetter } from '../color';
 import { selectedLast } from '../graphics/types';
 import CardNode from './CardNode';
@@ -251,6 +251,8 @@ export default React.memo(function CardTray({
     mode: 'wait' | 'pan' | 'done';
   } | null>(null);
   const panned = React.useRef(false);
+  // Whether the press before did: Konva counts its release as a double tap's first
+  const pannedBefore = React.useRef(false);
   const latest = React.useRef({ scale, clampPan, onPan });
   React.useLayoutEffect(() => {
     latest.current = { scale, clampPan, onPan };
@@ -324,7 +326,7 @@ export default React.memo(function CardTray({
     const duration = readDuration('--duration-move') || 1;
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
-      latest.current.onPan(from + (to - from) * (1 - (1 - t) ** 3));
+      latest.current.onPan(from + (to - from) * easeOut(t));
       if (t < 1) scrollFrame.current = requestAnimationFrame(step);
     };
     scrollFrame.current = requestAnimationFrame(step);
@@ -357,6 +359,7 @@ export default React.memo(function CardTray({
         y={top}
         onPointerDown={(e) => {
           cancelAnimationFrame(scrollFrame.current);
+          pannedBefore.current = panned.current;
           panned.current = false;
           if (!touchPans) return;
           gesture.current = {
@@ -368,6 +371,13 @@ export default React.memo(function CardTray({
             pans: e.evt.pointerType === 'touch',
             mode: 'wait',
           };
+        }}
+        // The tap a pan ends with isn't one for the stage either
+        onTap={(e) => {
+          if (panned.current) e.cancelBubble = true;
+        }}
+        onDblTap={(e) => {
+          if (panned.current || pannedBefore.current) e.cancelBubble = true;
         }}
         onWheel={(e) => {
           if (!maxPan) return;

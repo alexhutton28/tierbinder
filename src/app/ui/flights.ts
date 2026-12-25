@@ -1,7 +1,7 @@
 // Plain DOM over the page, outside React, since it's redrawn every frame. The landing spot
 // is asked for every frame too, so it follows the board as it rescales or the page scrolls.
 
-// Reduced motion is the caller's to check (Editor.tsx's flyIn and removePool)
+// Reduced motion is the caller's to check (Editor.tsx's flyIn)
 
 import { CARD_IMAGE_CORS } from '../cards';
 import styles from './flights.module.css';
@@ -9,15 +9,13 @@ import { readDuration, readEasing } from './motion';
 
 export type Box = { left: number; top: number; width: number; height: number; radius: number };
 
-export type Flight = {
+type Flight = {
   id: string;
   src: string;
   from: Box;
 };
 
-// ms
-export const FLIGHT_STAGGER = 40;
-// How long past the last landing (ms) the cards are put down anyway, if frames have stopped
+// How long past landing (ms) the cards are put down anyway, if frames have stopped
 const LANDING_GRACE = 200;
 // How far the path bows at its middle, as a share of the distance flown: toward where the
 // card lands, so it drops in from the side the tray is on
@@ -31,27 +29,25 @@ export const wholeOnScreen = (box: Box) =>
   box.left >= 0 &&
   box.left + box.width <= innerWidth;
 
-export const onScreen = (box: Box) =>
+const onScreen = (box: Box) =>
   box.top < innerHeight &&
   box.top + box.height > 0 &&
   box.left < innerWidth &&
   box.left + box.width > 0;
 
 // `onLand` also gets cards whose landing spot went away (the board cleared mid-flight).
-// `onScreenOnly`: a card whose landing spot is off screen when it would leave lands there
-// at once. `showWaiting`: copies show before they leave, not only once they do. `measure`
+// A card whose landing spot is off screen when it would leave lands there at once. `measure`
 // is called once a frame, so the page's layout is read once however many cards fly. Returns
 // a function that lands them all at once.
 export function launchFlights(
   flights: Flight[],
   measure: () => (id: string) => Box | null,
-  onLand: (ids: string[]) => void,
-  { onScreenOnly = false, showWaiting = false } = {}
+  onLand: (ids: string[]) => void
 ) {
   const ease = readEasing('--ease-flight');
   const duration = ease ? readDuration('--duration-flight') : 0;
   const start = performance.now();
-  const live = flights.map((flight, i) => {
+  const live = flights.map((flight) => {
     const img = document.createElement('img');
     // As every card image is (cards.ts), so this copy never caches one without CORS
     img.crossOrigin = CARD_IMAGE_CORS;
@@ -59,9 +55,8 @@ export function launchFlights(
     img.alt = '';
     img.className = styles.flight;
     img.setAttribute('aria-hidden', 'true');
-    if (!showWaiting) img.style.visibility = 'hidden';
     document.body.append(img);
-    return { ...flight, img, delay: i * FLIGHT_STAGGER, landed: false };
+    return { ...flight, img, landed: false };
   });
 
   const place = (img: HTMLImageElement, box: Box) => {
@@ -84,8 +79,8 @@ export function launchFlights(
     for (const flight of live) {
       if (flight.landed) continue;
       const to = target(flight.id);
-      const t = duration ? (now - start - flight.delay) / duration : 1;
-      const offScreen = first && onScreenOnly && to !== null && !onScreen(to);
+      const t = duration ? Math.max(0, now - start) / duration : 1;
+      const offScreen = first && to !== null && !onScreen(to);
       if (!to || t >= 1 || offScreen) {
         flight.landed = true;
         if (to) place(flight.img, to);
@@ -94,8 +89,6 @@ export function launchFlights(
         else remove(flight.img);
         continue;
       }
-      if (t <= 0) continue;
-      flight.img.style.visibility = '';
       const p = ease ? ease(t) : 1;
       const { from } = flight;
       // (-dy, dx) is at right angles to the line between the boxes' centers, at the
@@ -133,9 +126,6 @@ export function launchFlights(
   frame = requestAnimationFrame(step);
   // Frames stop in a tab that isn't painting: the cards land anyway once their time is up,
   // rather than staying hidden
-  timer = window.setTimeout(
-    () => land(false),
-    duration + live.length * FLIGHT_STAGGER + LANDING_GRACE
-  );
+  timer = window.setTimeout(() => land(false), duration + LANDING_GRACE);
   return () => land(true);
 }

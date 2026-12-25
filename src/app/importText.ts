@@ -1,14 +1,14 @@
 // Bulk import format. Cards before any `#` line go in the card tray, after the cards
 // already there (or on the board, where the graphic says so: its `ungroupedImport`). A
 // `#` line starts the next group, named by its text (`#` alone gives no name; `\n` is a
-// line break). Each graphic decides what groups are: a tier list fills a tier per group
-// and renames it. Each other line is a card, in deck-list form with an optional count:
+// line break). Each graphic decides what groups are: a tier list adds one
+// named as a tier is to that tier, and the others fill and rename the rest. Each other line is a card, in deck-list form with an optional count:
 //
 //   Pikachu ex SSP 57   <- before any #: the card tray (the canvas on a blank canvas)
 //   # Goated
 //   Mew ex MEW 151
 //   1 Dipplin TWM 18
-//   Alakazam            <- name only: the newest regular print
+//   Alakazam            <- name only: the newest regular print of exactly that name, if any
 //   Dragapult ex TWM 130 / Pidgeot ex   <- a split card: top / bottom
 
 import type { CardItem } from './cards';

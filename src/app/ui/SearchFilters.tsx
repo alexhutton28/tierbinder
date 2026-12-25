@@ -42,7 +42,7 @@ export default function SearchFilters({
 
   useAnchored(shown, buttonRef, popupRef);
 
-  const listRef = React.useRef<HTMLFieldSetElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const list = listRef.current;
     if (!open || !list) return;
@@ -85,7 +85,11 @@ export default function SearchFilters({
         // For a name cut short, or the ones behind "+2"
         title={count ? names.join(', ') : undefined}
         className={`${styles.splitMain} flex gap-2 items-center min-w-0`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          // Starts from the whole list, not the last search
+          if (!open) setQuery('');
+          setOpen(!open);
+        }}
       >
         <span aria-hidden className={styles.icon} />
         {count > 0 && <span className="sr-only">Sets: </span>}
@@ -162,8 +166,9 @@ export default function SearchFilters({
               </button>
             )}
           </span>
-          <fieldset ref={listRef} className={styles.sets}>
-            <legend className="sr-only">Sets</legend>
+          {/* Not a fieldset: in a rounded box that clips it, Chrome doesn't scroll one with the
+              wheel while the pointer is between its rows */}
+          <div ref={listRef} role="group" aria-label="Sets" className={styles.sets}>
             {sets.map((s) => {
               const ticked = options.sets.indexOf(s.code);
               const tick = ticked >= 0 && colors.length ? colors[ticked % colors.length] : null;
@@ -183,7 +188,7 @@ export default function SearchFilters({
               );
             })}
             {!sets.length && <p className={styles.code}>No Sets Match</p>}
-          </fieldset>
+          </div>
           {full && <p className={styles.code}>Up to {MAX_SETS} Sets at a Time</p>}
           {count > 0 && (
             <Button

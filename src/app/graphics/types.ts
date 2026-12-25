@@ -34,7 +34,7 @@ export type CanvasProps<G> = {
   onCardDrop: (id: string, x: number, y: number) => boolean;
   // The board's card width, or over the card tray, the tray's (CardNode's dragWidth)
   cardDragWidth: (center: Point) => number;
-  // Copies of these are flying in from the sidebar (CardNode's `hidden`)
+  // Added from the sidebar but not shown yet (CardNode's `hidden`)
   arriving: ReadonlySet<string>;
   // Also moves the selected card there, through `moveCardTo`. `emptySpace`: pressed on
   // nothing but the board, not a label, which only picks the target.
@@ -117,6 +117,8 @@ export type GraphicType<G extends { kind: string }> = {
   // Alt+arrows; `small` with Shift. The graphic as it was where the card can't go further,
   // or null for down past the board's foot, where the editor takes it into the card tray.
   nudgeCard: (graphic: G, id: string, direction: Direction, small: boolean) => G | null;
+  // Next to the card with this id, as a split card's halves come apart
+  addBeside: (graphic: G, id: string, item: CardItem) => G;
   // `point` is the pointer's
   dropCard: (graphic: G, item: CardItem, point: Point) => Placed<G>;
   // Where import's cards before the first `#` go

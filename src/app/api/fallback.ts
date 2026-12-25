@@ -1,7 +1,8 @@
 // fallback-cards.json is TCGdex's English cards as `npm run tcgdex:sets` last saw them,
 // with their pictures on CardCorpus (cardcorpus.com). Nothing here calls CardCorpus, and
-// sets released since the file was made are missing. It's about a megabyte, so it's only
-// loaded once TCGdex has failed.
+// sets released since the file was made are missing. It's about a megabyte, so the API only
+// loads it once TCGdex has failed. The build reads it too, for the first featured pool
+// (newestPool.ts).
 import SETS from './tcgdex-sets.json';
 import type { CardResult, Found } from './tcgdex';
 

@@ -23,6 +23,7 @@ const corpusCard = (set: string, number: string, name: string, id: string): Card
   thumb: `https://img.cardcorpus.com/s1/240/${id}.avif`,
 });
 
+// Under the newest set's, which newestPool.ts makes
 export const FEATURED_POOLS: Pool[] = [
   {
     // The first six as previewed, then the rest in the order Alex listed them
@@ -42,18 +43,6 @@ export const FEATURED_POOLS: Pool[] = [
       poolCard('BUS', '93', 'Gardevoir GX', 'sm/sm3/93'),
       poolCard('STS', '26', 'Volcanion EX', 'xy/xy11/26'),
       poolCard('BST', '88', 'Rapid Strike Urshifu VMAX', 'swsh/swsh5/88'),
-    ],
-  },
-  {
-    name: 'Delta Reign',
-    filter: 'DLR',
-    cards: [
-      poolCard('DLR', '84', 'Mega Rayquaza ex', 'me/me06/084'),
-      poolCard('DLR', '88', 'Talonflame ex', 'me/me06/088'),
-      poolCard('DLR', '11', 'Mega Golisopod ex', 'me/me06/011'),
-      poolCard('DLR', '69', 'Mega Malamar ex', 'me/me06/069'),
-      poolCard('DLR', '47', 'Mega Golurk ex', 'me/me06/047'),
-      poolCard('DLR', '33', 'Raikou ex', 'me/me06/033'),
     ],
   },
   {

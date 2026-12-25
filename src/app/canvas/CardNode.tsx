@@ -6,7 +6,7 @@ import { Group, Image as KonvaImage, Rect, Text } from 'react-konva';
 import { loadImage, type CardFace, type CardItem } from '../cards';
 import { PETREL_100, PETREL_850 } from '../color';
 import type { Point } from '../graphics/types';
-import { readDuration } from '../ui/motion';
+import { easeOut, readDuration } from '../ui/motion';
 import { TOUCH_SLOP, holdPress } from '../ui/pointer';
 import { useStableHandlers } from './stableHandlers';
 import { CARD_BORDER_WIDTH, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './size';
@@ -151,8 +151,6 @@ export function cardBox(item: CardItem, width = CARD_WIDTH, topHalf = false) {
   return { width, height: showsTopHalf(item, topHalf) ? height / 2 : height };
 }
 
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
-
 // A group at the bottom of the editor's layer, so a dragged card shows over both the board
 // and the card tray, and under the selection outline. Konva doesn't redraw the layer a node
 // leaves, so each move redraws it.
@@ -198,7 +196,7 @@ export default function CardNode({
   // stage's corner, which is left of the board's when the board is centered over a wider
   // card tray, so only its `y` is the board's
   dragWidth?: (center: Point) => number;
-  // While a copy of it flies in from the sidebar (Editor's flyIn)
+  // Until it comes in from the sidebar (Editor's flyIn and riseInPool)
   hidden?: boolean;
   // Off where something else starts its drags: the one-row card tray on touch screens tells
   // a pan from a drag first, then calls startDrag
@@ -414,21 +412,24 @@ export default function CardNode({
       {item.split ? (
         <>
           {/* The bottom card's rounded top corners at the seam show the divider's color, not
-          the board */}
+          the board. It also takes the presses for both halves: Konva only counts a double
+          click with both clicks on one shape. */}
           <Rect
             width={CARD_WIDTH}
             height={CARD_HEIGHT}
             fill={dividerColor}
             cornerRadius={CARD_CORNER_RADIUS}
           />
-          <Face fontFamily={fontFamily} face={item} height={CARD_HEIGHT / 2} half />
-          <Face
-            fontFamily={fontFamily}
-            face={item.split}
-            y={CARD_HEIGHT / 2}
-            height={CARD_HEIGHT / 2}
-            half
-          />
+          <Group listening={false}>
+            <Face fontFamily={fontFamily} face={item} height={CARD_HEIGHT / 2} half />
+            <Face
+              fontFamily={fontFamily}
+              face={item.split}
+              y={CARD_HEIGHT / 2}
+              height={CARD_HEIGHT / 2}
+              half
+            />
+          </Group>
           <Rect
             y={(CARD_HEIGHT - CARD_BORDER_WIDTH) / 2}
             width={CARD_WIDTH}

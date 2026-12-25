@@ -187,6 +187,13 @@ export function insertCard(list: TierList, item: CardItem, tierIndex: number, in
   return { ...list, tiers };
 }
 
+export function addBeside(list: TierList, id: string, item: CardItem) {
+  const tierIndex = list.tiers.findIndex((t) => t.items.some((i) => i.id === id));
+  if (tierIndex < 0) return list;
+  const index = list.tiers[tierIndex].items.findIndex((i) => i.id === id);
+  return insertCard(list, item, tierIndex, index + 1);
+}
+
 // While no tier has been named, they all take the names of a list that long, so a fifth
 // tier turns Goated, Solid, Mid, Fraud into S, A, B, C, D; otherwise the others keep
 // theirs. A tier given a `name` (an import's) leaves the others be. Null when the list is
@@ -260,25 +267,33 @@ export function clearTier(list: TierList, index: number) {
   };
 }
 
-// Each group fills the next tier, after the cards already in it, and renames it if the
-// group has a name; groups past the last tier add tiers, up to MAX_TIERS, and the rest are
-// left out
+const plainName = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+
+// A group named as a tier is goes in that tier, after the cards already in it. The others
+// fill the tiers no group is named for, in order, renaming each if they have a name; past
+// the last they add tiers, up to MAX_TIERS, and the rest are left out.
 export function importCards(list: TierList, groups: ResolvedGroup[]) {
-  const errors: string[] = [];
-  if (groups.length > MAX_TIERS) {
-    errors.push(`Only ${MAX_TIERS} Tiers: The Extra Tiers Were Left Out`);
-  }
-  for (const group of groups.slice(list.tiers.length)) {
-    list = addTier(list, group.name) ?? list;
+  const { tiers: before } = list;
+  const named = groups.map(({ name }) =>
+    name === undefined ? -1 : before.findIndex((t) => plainName(t.name) === plainName(name))
+  );
+  const others = groups.filter((_, i) => named[i] < 0);
+  const free = before.map((_, i) => i).filter((i) => !named.includes(i));
+  for (const group of others.slice(free.length)) {
+    const added = addTier(list, group.name);
+    if (!added) break;
+    free.push(list.tiers.length);
+    list = added;
   }
   const tiers = list.tiers.map((tier, i) => {
-    const imported = groups[i];
-    return {
-      ...tier,
-      name: imported?.name ?? tier.name,
-      items: [...tier.items, ...(imported?.items ?? [])],
-    };
+    const filling = others[free.indexOf(i)];
+    const items = groups.filter((g, n) => named[n] === i || g === filling).flatMap((g) => g.items);
+    // Adding tiers can rename the ones on default names, which a group just named
+    const kept = named.includes(i) ? before[i].name : tier.name;
+    return { ...tier, name: filling?.name ?? kept, items: [...tier.items, ...items] };
   });
+  const errors =
+    others.length > free.length ? [`Only ${MAX_TIERS} Tiers: The Extra Tiers Were Left Out`] : [];
   return { graphic: { ...list, tiers }, errors };
 }
 
