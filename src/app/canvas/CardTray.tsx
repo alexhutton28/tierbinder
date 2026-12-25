@@ -6,9 +6,11 @@ import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
 import { TOUCH_SLOP, holdPress } from '../ui/pointer';
 import { easeOut, readDuration } from '../ui/motion';
 import { PETREL_50, PETREL_950, darkReadsBetter } from '../color';
-import { selectedLast } from '../graphics/types';
+import { selectedLast, type CardPlacement } from '../graphics/types';
 import CardNode from './CardNode';
-import { BOARD_HEIGHT } from './size';
+import { BOARD_HEIGHT, CARD_WIDTH } from './size';
+import { newEnlarger } from './enlarge';
+import { newSlide, slideCards } from './slide';
 import {
   TRAY_HINT,
   TRAY_HINT_SIZE,
@@ -174,6 +176,11 @@ function EdgeShade({
   );
 }
 
+const spotsOf = (placements: CardPlacement[]) =>
+  new Map(
+    placements.map((p) => [p.item.id, { x: p.x, y: p.y, scale: p.width / CARD_WIDTH }] as const)
+  );
+
 export default React.memo(function CardTray({
   tray,
   width,
@@ -195,6 +202,7 @@ export default React.memo(function CardTray({
   showHint,
   arriving,
   selectedId,
+  enlarges,
   oneRow,
   pan,
   onPan,
@@ -225,15 +233,49 @@ export default React.memo(function CardTray({
   showHint: boolean;
   arriving: ReadonlySet<string>;
   selectedId: string | null;
+  // Whether the mouse enlarges the card it's on: not under a menu
+  enlarges: boolean;
   // Phones and tablets: every card in one row at this width, scrolled sideways by `pan`
   // (design pixels)
   oneRow: OneRow;
   pan: number;
   onPan: (pan: number) => void;
 }) {
-  const height = trayHeight(tray.items.length, width, oneRow);
+  const height = trayHeight(oneRow);
   const maxPan = oneRow ? Math.max(0, trayRowWidth(tray.items.length, oneRow) - width) : 0;
   const clampPan = (next: number) => Math.min(maxPan, Math.max(0, next));
+  const placements = layoutTray(tray, width, oneRow);
+  const cardsRef = React.useRef<Konva.Group>(null);
+  const slide = React.useRef<ReturnType<typeof newSlide> | null>(null);
+  // An event, so picking a card or scrolling mid-slide doesn't end it
+  const slideTo = React.useEffectEvent((spots: ReturnType<typeof spotsOf>) => {
+    if (!cardsRef.current) return;
+    slide.current = slide.current ?? newSlide();
+    slideCards(slide.current, cardsRef.current, spots, selectedId, pan);
+  });
+  React.useLayoutEffect(() => {
+    slideTo(spotsOf(layoutTray(tray, width, oneRow)));
+  }, [tray, width, oneRow]);
+  React.useLayoutEffect(() => {
+    if (slide.current) slide.current.pan = pan;
+  }, [pan]);
+  React.useEffect(() => () => slide.current?.stop(), []);
+  // A phone's cards aren't hovered, and a tap there would leave one enlarged
+  const hoverable = enlarges && oneRow === false && matchMedia('(hover: hover)').matches;
+  const [enlarger] = React.useState(newEnlarger);
+  React.useEffect(() => {
+    // Its card may have gone or moved
+    return () => enlarger.leave(true);
+  }, [enlarger, tray, width, hoverable]);
+  React.useEffect(() => enlarger.pick(selectedId), [enlarger, selectedId]);
+  const hoverCard = (e: Konva.KonvaEventObject<MouseEvent>) => {
+    const card = e.target.findAncestor('.card') as Konva.Group | undefined;
+    // A press keeps it, so a click to pick it doesn't make it shrink and grow again
+    if (e.evt.buttons) return;
+    const home = card && spotsOf(placements).get(card.id());
+    if (hoverable && card && home) enlarger.enter(card, home, width);
+    else enlarger.leave();
+  };
   // The card width changes as the sidebar folds; the gestures only need whether it's a row
   const isOneRow = oneRow !== false;
 
@@ -357,6 +399,8 @@ export default React.memo(function CardTray({
         name="tray"
         x={left}
         y={top}
+        onMouseMove={hoverCard}
+        onMouseLeave={() => enlarger.leave()}
         onPointerDown={(e) => {
           cancelAnimationFrame(scrollFrame.current);
           pannedBefore.current = panned.current;
@@ -431,35 +475,42 @@ export default React.memo(function CardTray({
         )}
         {/* The export takes the clip and the scroll off by these names */}
         <Group name="trayClip" clipX={0} clipY={0} clipWidth={width} clipHeight={height}>
-          <Group name="trayCards" x={-pan}>
-            {selectedLast(layoutTray(tray, width, oneRow), selectedId).map(
-              ({ item, x, y, width: cardWidth }) => (
-                <CardNode
-                  key={item.id}
-                  item={item}
-                  x={x}
-                  y={y}
-                  width={cardWidth}
-                  fontFamily={fontFamily}
-                  borderColor={item.split ? border : null}
-                  dividerColor={border}
-                  onSelect={() => {
-                    if (!panned.current) onSelect(item.id);
-                  }}
-                  onDeselect={() => {
-                    if (!panned.current) onSelect(null);
-                  }}
-                  onMenu={(menuX, menuY) => {
-                    if (!panned.current) onCardMenu(item.id, menuX, menuY);
-                  }}
-                  hidden={arriving.has(item.id)}
-                  raised={item.id === selectedId}
-                  draggable={!touchPans}
-                  dragWidth={(center) => (center.y > BOARD_HEIGHT ? cardWidth : boardCardWidth)}
-                  onDragEnd={(cardX, cardY) => onCardDrop(item.id, cardX - pan + left, cardY + top)}
-                />
-              )
-            )}
+          <Group ref={cardsRef} name="trayCards" x={-pan}>
+            {selectedLast(placements, selectedId).map(({ item, x, y, width: cardWidth }) => (
+              <CardNode
+                key={item.id}
+                item={item}
+                x={x}
+                y={y}
+                width={cardWidth}
+                fontFamily={fontFamily}
+                borderColor={item.split ? border : null}
+                dividerColor={border}
+                onSelect={() => {
+                  if (!panned.current) onSelect(item.id);
+                }}
+                onDeselect={() => {
+                  if (!panned.current) onSelect(null);
+                }}
+                onMenu={(menuX, menuY) => {
+                  if (!panned.current) onCardMenu(item.id, menuX, menuY);
+                }}
+                hidden={arriving.has(item.id)}
+                raised={item.id === selectedId}
+                draggable={!touchPans}
+                // Not to a size under the board's on its way there, to grow again
+                dragFrom={() => {
+                  const spot = enlarger.take();
+                  return spot && { ...spot, via: Math.max(cardWidth, boardCardWidth) };
+                }}
+                dragWidth={(center) => (center.y > BOARD_HEIGHT ? cardWidth : boardCardWidth)}
+                onDragEnd={(cardX, cardY) => {
+                  // Dropped in its new place, it doesn't slide there from the old one
+                  slide.current?.shown.delete(item.id);
+                  onCardDrop(item.id, cardX - pan + left, cardY + top);
+                }}
+              />
+            ))}
           </Group>
         </Group>
         {maxPan > 0 && (

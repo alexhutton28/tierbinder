@@ -3,10 +3,14 @@ import {
   MAX_TRAY_CARDS,
   defaultTray,
   importTrayCards,
+  TRAY_WIDTH,
+  imageTrayHeight,
   insertTrayCard,
+  layoutImageTray,
   layoutTray,
   moveTrayCard,
   trayDropIndex,
+  trayHeight,
 } from '../src/app/canvas/tray';
 import { typeOf } from '../src/app/graphics';
 import * as canvas from '../src/app/graphics/blank/model';
@@ -17,6 +21,7 @@ import {
   dropTarget,
   layoutCards,
   moveCard,
+  moveTier,
   nudgeCard,
   removeTier,
 } from '../src/app/graphics/tier-list/model';
@@ -94,6 +99,22 @@ describe('tier list', () => {
     named.tiers[0].name = 'Best';
     expect(names(addTier(named)!)).toEqual(['Best', 'Solid', 'Mid', 'Fraud', 'Tier 5']);
   });
+
+  it('moves a tier with its name, color and cards', () => {
+    const list = tierList('ab', 'c', '', 'd');
+    const moved = moveTier(list, 0, 2);
+    expect(rowsOf(moved)).toEqual(['c', '', 'ab', 'd']);
+    expect(moved.tiers[2]).toBe(list.tiers[0]);
+    expect(rowsOf(moveTier(list, 3, 0))).toEqual(['d', 'ab', 'c', '']);
+    expect(rowsOf(list)).toEqual(['ab', 'c', '', 'd']);
+  });
+
+  it('gives back the same board when a tier stays or has nowhere to go', () => {
+    const list = tierList('ab');
+    expect(moveTier(list, 1, 1)).toBe(list);
+    expect(moveTier(list, 0, 4)).toBe(list);
+    expect(moveTier(list, -1, 0)).toBe(list);
+  });
 });
 
 describe('blank canvas', () => {
@@ -139,6 +160,70 @@ describe('card tray', () => {
     for (const { item, x, y, width, height } of layoutTray(tray)) {
       const point = { x: x + width / 2 + 3, y: y + height / 2 };
       expect(moveTrayCard(tray, item.id, trayDropIndex(tray, item.id, point))).toBe(tray);
+    }
+  });
+
+  // 16:9 and 9:16 boards
+  const widths = [TRAY_WIDTH, 380];
+  const holding = (count: number) => ({ ...trayOf(''), items: cards(count) });
+  const counts = Array.from({ length: MAX_TRAY_CARDS }, (_, i) => i + 1);
+
+  it('keeps any number of cards inside, on screen and in the image', () => {
+    for (const width of widths) {
+      for (const count of counts) {
+        const screen = [layoutTray(holding(count), width), trayHeight()] as const;
+        const image = [
+          layoutImageTray(holding(count), width),
+          imageTrayHeight(count, width),
+        ] as const;
+        for (const [placed, tall] of [screen, image]) {
+          for (const p of placed) {
+            expect(Math.min(p.x, p.y)).toBeGreaterThanOrEqual(15);
+            expect(p.x + p.width).toBeLessThanOrEqual(width - 15 + 0.01);
+            // The image's height is rounded
+            expect(p.y + p.height).toBeLessThanOrEqual(tall - 14.5);
+          }
+        }
+      }
+    }
+  });
+
+  it('leaves a card dropped where it was in place, however many overlap', () => {
+    for (const width of widths) {
+      for (const count of counts) {
+        const tray = holding(count);
+        for (const { item, x, y, width: w, height: h } of layoutTray(tray, width)) {
+          const index = trayDropIndex(tray, item.id, { x: x + w / 2 + 1, y: y + h / 2 }, width);
+          expect(moveTrayCard(tray, item.id, index)).toBe(tray);
+        }
+      }
+    }
+  });
+
+  it('puts a card dropped on any place there, across rows too', () => {
+    for (const count of [5, 22, 23, 30, 31, MAX_TRAY_CARDS]) {
+      const tray = holding(count);
+      const placed = layoutTray(tray);
+      placed.forEach((from, i) =>
+        placed.forEach((to, j) => {
+          // Just past the middle of the card there to go after it, just short to go before
+          const side = from.y === to.y && j >= i ? 1 : -1;
+          const point = { x: to.x + to.width / 2 + side, y: to.y + to.height / 2 };
+          const moved = moveTrayCard(tray, from.item.id, trayDropIndex(tray, from.item.id, point));
+          expect(moved.items.indexOf(from.item)).toBe(j);
+        })
+      );
+    }
+  });
+
+  it('puts a new card dropped at the front of the front row there', () => {
+    for (const count of [23, 30, 31]) {
+      const tray = holding(count);
+      const front = layoutTray(tray).findLast((p) => p.x === 15)!;
+      const point = { x: 0, y: front.y + front.height / 2 };
+      const after = insertTrayCard(tray, card('new'), trayDropIndex(tray, 'new', point));
+      const at = layoutTray(after as typeof tray).find((p) => p.item.id === 'new')!;
+      expect([at.x, at.y]).toEqual([front.x, front.y]);
     }
   });
 

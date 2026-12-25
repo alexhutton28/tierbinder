@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Graphic } from '../src/app/graphics';
-import { moveCard, addTier } from '../src/app/graphics/tier-list/model';
+import { moveCard, addTier, moveTier } from '../src/app/graphics/tier-list/model';
 import { cardIds, cardsAndInk, toolSettings, toolsOnly } from '../src/app/history';
 import { canvasWith, card, tierList } from './boards';
 
@@ -14,6 +14,7 @@ describe('what undo compares', () => {
     // Even with no cards to move
     const empty = tierList();
     expect(sameCards(empty, addTier(empty)!)).toBe(false);
+    expect(sameCards(empty, moveTier(empty, 0, 1))).toBe(false);
     expect(sameCards(list, { ...list, tray: { ...list.tray, items: [card('t')] } })).toBe(false);
 
     const canvas = canvasWith(['a', 1, 1]);

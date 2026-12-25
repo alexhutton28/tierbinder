@@ -5,7 +5,6 @@ import Link from 'next/link';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { Group, Layer, Rect, Stage } from 'react-konva';
-import { PETREL_50, PETREL_950 } from './color';
 import {
   BOARD_HEIGHT,
   SHAPES,
@@ -34,6 +33,7 @@ import {
 } from './cards';
 import { isImageHost } from './imageHosts';
 import CardTray from './canvas/CardTray';
+import { outlineRings } from './canvas/outline';
 import { drawExport } from './canvas/exportImage';
 import { ARROWS, nextCard, type Direction } from './canvas/keyboard';
 import { riseIn } from './canvas/rise';
@@ -124,46 +124,6 @@ const MAX_TOAST_PROBLEMS = 4;
 // sessionStorage: a card has been in a tray
 const TRAY_HINT_KEY = 'tierbinder-tray-hint-seen';
 
-// In design pixels, but the ring and edge are never thinner on screen than `minRing` and
-// `minEdge` (on-screen pixels), so a phone's small board still shows both. A light ring
-// with a dark edge, so one of them shows on any board or card color (see Exceptions in
-// design/hutton-design-system.md).
-const OUTLINE = {
-  gap: 1.5,
-  ring: 2,
-  edge: 1,
-  radius: 5,
-  minRing: 1.5,
-  minEdge: 1,
-  ringColor: PETREL_50,
-  edgeColor: PETREL_950,
-};
-
-// Each stroke is drawn on a path centered in its own band
-function outlineRings(box: { x: number; y: number; width: number; height: number }, scale: number) {
-  const ringWidth = Math.max(OUTLINE.ring, OUTLINE.minRing / scale);
-  const edgeWidth = Math.max(OUTLINE.edge, OUTLINE.minEdge / scale);
-  const ring = (offset: number) => ({
-    x: box.x - offset,
-    y: box.y - offset,
-    width: box.width + 2 * offset,
-    height: box.height + 2 * offset,
-    cornerRadius: OUTLINE.radius + offset,
-  });
-  return [
-    {
-      ...ring(OUTLINE.gap + ringWidth + edgeWidth / 2),
-      stroke: OUTLINE.edgeColor,
-      strokeWidth: edgeWidth,
-    },
-    {
-      ...ring(OUTLINE.gap + ringWidth / 2),
-      stroke: OUTLINE.ringColor,
-      strokeWidth: ringWidth,
-    },
-  ];
-}
-
 // A card added to the tray turns it on
 function withTray(g: Graphic, tray: Tray | { error: string }): Placed<Graphic> {
   return 'error' in tray ? tray : ({ ...g, tray: { ...tray, enabled: true } } as Graphic);
@@ -179,11 +139,16 @@ const MOVE_ONE = 'Move to one:';
 const TRAY_MENU = 'tray';
 // The card menu's id while it's the board's own menu
 const BOARD_MENU = 'board';
+// The card menu's id while it's the menu of the space around the board and the card tray
+const AROUND_MENU = 'around';
+// For screen readers; a card's is its name
+const MENU_NAMES: Partial<Record<string, string>> = {
+  [TRAY_MENU]: 'Card tray',
+  [BOARD_MENU]: 'Board',
+  [AROUND_MENU]: 'Board and card tray',
+};
 
 const MENU_WIDTH = 160;
-
-// 2^-20 of the largest scale, well under a pixel at any window size
-const FIT_STEPS = 20;
 
 // In design pixels; `room` is the workspace's width in screen pixels
 function wideTrayWidth(width: number, scale: number, room: number) {
@@ -441,20 +406,21 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // Known from the first render (the editor only renders in the browser), so the board's
   // first fit already uses the wide layout
   const [wide, setWide] = React.useState(() => wideQuery().matches);
-  // Room for the card tray's two rows across the workspace. Under it, even beside the board
-  // (a phone turned sideways), the tray is one swipeable row.
+  // Touch screens scroll the sidebar as one even beside the board, so a short window
+  // doesn't lose its height to the top bar and nav. A device's pointer doesn't change
+  // during a visit.
+  const [touch] = React.useState(() => matchMedia('(pointer: coarse)').matches);
+  // Room for the card tray's overlapping cards across the workspace. Under it, even beside
+  // the board (a phone turned sideways), the tray is one swipeable row, as it is on every
+  // touch screen: with no hover to enlarge them, overlapped cards are hard to see and tap.
   const [pastB8, setPastB8] = React.useState(() => b8Query().matches);
-  const rowTray = !wide || !pastB8;
+  const rowTray = touch || !wide || !pastB8;
   React.useEffect(() => {
     const query = b8Query();
     const update = () => setPastB8(query.matches);
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, []);
-  // Touch screens scroll the sidebar as one even beside the board, so a short window
-  // doesn't lose its height to the top bar and nav. A device's pointer doesn't change
-  // during a visit.
-  const [touch] = React.useState(() => matchMedia('(pointer: coarse)').matches);
   const oneScroll = !wide || touch;
   // What the last search was for, for the message when nothing it found can be shown
   const [searchedFor, setSearchedFor] = React.useState<{ query: string; sets: string[] } | null>(
@@ -485,14 +451,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   const [poolAdds, setPoolAdds] = React.useState<Record<string, string[]>>({});
   const [tab, setTab] = React.useState<Tab>('add');
   // In the board's on-screen pixels. `dropped` is a search result dropped on the card, and
-  // where; `flyout`, while Clear Card Tray's is open, is how many cards it clears.
+  // where; `flyout` is whether Move to's is open.
   const [cardMenu, setCardMenu] = React.useState<{
     id: string;
     x: number;
     y: number;
     dropped?: { card: CardResult; point: Point };
-    flyout?: number;
-    flyoutRow?: string;
+    flyout?: boolean;
     // The board menu's target (a tier) under the pointer, if any
     target?: number;
   } | null>(null);
@@ -577,44 +542,30 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   const { shown: shownMenu, closing: menuClosing, drop: dropMenu } = useLinger(cardMenu);
   // Only in the menu it opened in: a new menu starts without it
   const menuKey = (m: { id: string; x: number; y: number }) => `${m.id} ${m.x} ${m.y}`;
-  const trayFlyout = cardMenu?.flyout ?? null;
-  const [shownTrayFlyoutState, setShownTrayFlyout] = React.useState<{
-    menu: string;
-    n: number;
-    row?: string;
-  } | null>(null);
-  if (
-    cardMenu &&
-    trayFlyout !== null &&
-    (trayFlyout !== shownTrayFlyoutState?.n ||
-      shownTrayFlyoutState.menu !== menuKey(cardMenu) ||
-      shownTrayFlyoutState.row !== cardMenu.flyoutRow)
-  ) {
-    setShownTrayFlyout({ menu: menuKey(cardMenu), n: trayFlyout, row: cardMenu.flyoutRow });
+  const moveFlyout = !!cardMenu?.flyout;
+  const [moveFlyoutMenu, setMoveFlyoutMenu] = React.useState<string | null>(null);
+  if (cardMenu && moveFlyout && moveFlyoutMenu !== menuKey(cardMenu)) {
+    setMoveFlyoutMenu(menuKey(cardMenu));
   }
-  const shownTrayFlyout =
-    shownTrayFlyoutState && shownMenu && shownTrayFlyoutState.menu === menuKey(shownMenu)
-      ? shownTrayFlyoutState.n
-      : null;
-  const shownFlyoutRow = shownTrayFlyout !== null ? shownTrayFlyoutState?.row : undefined;
-  const trayFlyoutClosing = shownTrayFlyout !== null && trayFlyout === null;
+  const shownMoveFlyout = shownMenu !== null && moveFlyoutMenu === menuKey(shownMenu);
+  const moveFlyoutClosing = shownMoveFlyout && !moveFlyout;
   React.useEffect(() => {
-    if (!trayFlyoutClosing) return;
-    const timer = setTimeout(() => setShownTrayFlyout(null), FOLD_CLEARANCE);
+    if (!moveFlyoutClosing) return;
+    const timer = setTimeout(() => setMoveFlyoutMenu(null), FOLD_CLEARANCE);
     return () => clearTimeout(timer);
-  }, [trayFlyoutClosing]);
-  const trayFlyoutRowRef = React.useRef<HTMLButtonElement>(null);
+  }, [moveFlyoutClosing]);
+  const moveRowRef = React.useRef<HTMLButtonElement>(null);
   // Set further down, where the board's size is
   const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
   // Measured from layout sizes, from the board's box, since the menu opens stretching from
   // a scale. The flyout's own offset includes its gap.
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
-    const row = trayFlyoutRowRef.current;
+    const row = moveRowRef.current;
     const anchor = row?.parentElement;
     const flyout = anchor?.querySelector<HTMLElement>('[data-flyout]');
     const box = boardBoxRef.current;
-    if (!menu || !anchor || !flyout || !box || trayFlyout === null) return;
+    if (!menu || !anchor || !flyout || !box || !moveFlyout) return;
     flyout.style.translate = '';
     const right =
       box.getBoundingClientRect().left +
@@ -641,7 +592,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     const over = Math.min(bottom - maxBottom, bottom - flyout.offsetHeight - EDGE);
     if (over > 0) flyout.style.translate = `0 ${-over}px`;
     // Placed again when the menu moves while it's open (its rows changing width)
-  }, [trayFlyout, wide, shiftedMenu?.left]);
+  }, [moveFlyout, wide, shiftedMenu?.left]);
   // Under b8 the board's foot can be near the middle of the window, and a menu reaching
   // past the page would scroll it. Measured from layout sizes, since it opens stretching
   // from a scale.
@@ -986,14 +937,26 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // Centered on the stage also while the stage widens to it, so it opens from the middle,
   // not wiped in from the left
   const trayLeft = -boardLeft - (Math.max(shownTrayWidth, width) - stageWidth) / 2;
-  // A menu wider than MENU_WIDTH moves left to end inside the board's right edge
+  // A menu wider than MENU_WIDTH moves left to end inside the board's right edge; the one
+  // around the board, inside the workspace's
   const boardRoom = stageWidth * scale;
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     if (!menu || !shownMenu) return;
     const key = menuKey(shownMenu);
     const measure = () => {
-      const left = Math.max(0, Math.min(shownMenu.x, boardRoom - menu.offsetWidth));
+      let min = 0;
+      let max = boardRoom;
+      const box = boardBoxRef.current;
+      const workspace = workspaceRef.current;
+      if (shownMenu.id === AROUND_MENU && box && workspace) {
+        const boxLeft = box.getBoundingClientRect().left;
+        const { left: start } = workspace.getBoundingClientRect();
+        min = start + EDGE - boxLeft;
+        // clientWidth, so it's clear of a scrollbar
+        max = start + workspace.clientWidth - EDGE - boxLeft;
+      }
+      const left = Math.max(min, Math.min(shownMenu.x, max - menu.offsetWidth));
       setShiftedMenu((m) => (m?.key === key && m.left === left ? m : { key, left }));
     };
     measure();
@@ -1016,7 +979,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     if (trayHintSeen) writeStored('sessionStorage', TRAY_HINT_KEY, '1');
   }, [trayHintSeen]);
   const exportTray = trayShown && includeTray;
-  // Under b8 the tray on screen is one row, scrolled sideways: trayPan in design pixels,
+  // With rowTray the tray on screen is one row, scrolled sideways: trayPan in design pixels,
   // within what the row overhangs. trayFill is the card width that fills the height the
   // board leaves while the sidebar is folded, from the fit.
   const [trayFill, setTrayFill] = React.useState(0);
@@ -1047,9 +1010,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // So a pan asked past the row's end (or a row that shrank) doesn't snap a later insert to
   // the end
   if (trayPanAsked > maxTrayPan) setTrayPan(maxTrayPan);
-  const shownTrayHeight = trayDrawn
-    ? trayHeight(trayCount, shownTrayWidth, oneRowTray) * trayOpen
-    : 0;
+  const shownTrayHeight = trayDrawn ? trayHeight(oneRowTray) * trayOpen : 0;
   // At the size a new card there would be
   const boardCardWidth = type.cardWidth?.(graphic) ?? CARD_WIDTH;
   // A full tray won't take it, so it keeps the board's size
@@ -1571,9 +1532,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       );
   }, [doc]);
 
-  // Only the one-row tray's: beside the sidebar the tray's height follows the scale, and
-  // the fit works it out for itself
-  const rowTrayHeight = rowTray ? shownTrayHeight : 0;
   // Under b8 it's measured from the page, never the workspace, whose height follows the
   // board's. A layout effect, so a frame of the tray's slide never paints at the last
   // frame's scale.
@@ -1597,30 +1555,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       const height = outer - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       const around = board.offsetHeight - box.offsetHeight;
       const tray = TRAY_GAP * trayOpen;
-      // Only the board's width counts here: the tray takes what the board leaves. Beside
-      // the sidebar, a larger scale leaves the tray less width, so more rows, so the fit
-      // mostly only gets tighter and halving finds it. The tray's shrink-to-fit steps are
-      // discrete, so it can settle a little under the largest scale that fits, never over
-      // it. Whole pixels, as trayRoom is, so the scale kept is one tested with the width
-      // drawn.
-      const roomPx = Math.floor(room);
-      const fits = (s: number) => {
-        const trayWidth = wideTrayWidth(width, s, roomPx);
-        const trayTall = trayDrawn ? trayHeight(trayCount, trayWidth) * trayOpen : 0;
-        return s * (BOARD_HEIGHT + trayTall) <= height - around - tray;
-      };
-      let next = 0;
-      if (rowTray) {
-        next = Math.min(room / width, (height - around - tray) / (BOARD_HEIGHT + rowTrayHeight));
-      } else {
-        let high = roomPx / width;
-        for (let i = 0; i < FIT_STEPS; i++) {
-          const mid = (next + high) / 2;
-          if (fits(mid)) next = mid;
-          else high = mid;
-        }
-      }
-      setTrayRoom(roomPx);
+      // Only the board's width counts here: the tray takes what the board leaves
+      const next = Math.min(
+        room / width,
+        (height - around - tray) / (BOARD_HEIGHT + shownTrayHeight)
+      );
+      // Whole pixels, so the scale settles
+      setTrayRoom(Math.floor(room));
       // A board limited by the width leaves height under it, which the tray's cards fill;
       // rounded, so the fit settles
       const widthScale = room / (width || 1);
@@ -1639,7 +1580,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     return () => {
       observer.disconnect();
     };
-  }, [wide, rowTray, trayOpen, trayDrawn, trayCount, rowTrayHeight, width, fold, searchMode]);
+  }, [wide, trayOpen, shownTrayHeight, width, fold, searchMode]);
 
   // Measured whenever the workspace or the board changes size: as the sidebar slides, the
   // board moves to stay centered even once its scale settles
@@ -1774,13 +1715,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   ];
 
   // Empty when none would change anything, and then the menu doesn't open. Labels only, so
-  // listing them runs nothing.
+  // listing them runs nothing. The tray alone is cleared from its own menu or the one
+  // around the board.
   const boardMenuItems = (target?: number) => [
     ...(target !== undefined && type.clearTarget && placesOf(graphic)[target]?.items.length
       ? ['Clear tier']
       : []),
     ...(hasContents ? ['Clear Board'] : []),
-    ...(trayCards ? ['Clear card tray'] : []),
     ...(styled ? ['Reset Board Styles'] : []),
     ...([hasContents, trayCards, styled].filter(Boolean).length > 1 ? ['Clear All'] : []),
   ];
@@ -1817,6 +1758,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     const dy = y / (scale || 1);
     return dx >= 0 && dx < width && dy >= 0 && dy < BOARD_HEIGHT;
   };
+
+  // The stage's own part of the space around the board. The tray is checked here since it
+  // takes no presses with the pen or eraser.
+  const aroundBoardAt = (x: number, y: number) =>
+    !onBoardAt(x, y) && !(trayDrawn && y >= trayTop * scale);
+
+  const openAroundMenu = (x: number, y: number) => setCardMenu({ id: AROUND_MENU, x, y });
 
   // In on-screen pixels from the stage's corner. No target from the keyboard, whose menu
   // opens at the board's corner. Returns whether it opened: not when it would be empty.
@@ -2124,13 +2072,47 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     boardLongPressed.current = false;
     if (e.evt.pointerType === 'mouse' || tool !== DEFAULT_TOOL || !onBoardPart(e)) return;
     const at = e.target.getStage()?.getPointerPosition();
-    if (!at || !onBoardAt(at.x, at.y)) return;
+    if (!at) return;
+    if (aroundBoardAt(at.x, at.y)) {
+      holdAround(e.evt, at);
+      return;
+    }
+    if (!onBoardAt(at.x, at.y)) return;
     boardPress.current = holdPress(e.evt, () => {
       // Only when it opened: a press held on an empty board is still a tap
       boardLongPressed.current = openBoardMenuRef.current(at.x, at.y);
     });
   }
+  function holdAround(e: Parameters<typeof holdPress>[0], at: Point) {
+    boardPress.current = holdPress(e, () => {
+      openAroundMenu(at.x, at.y);
+      boardLongPressed.current = true;
+    });
+  }
   React.useEffect(() => () => cancelBoardPress(), []);
+
+  // The workspace's empty space: not the board's box, whose stage has its own handlers, nor
+  // the toolbar. In the box's on-screen pixels.
+  const aroundPoint = (e: React.MouseEvent<HTMLDivElement>): Point | null => {
+    const box = boardBoxRef.current?.getBoundingClientRect();
+    if (!box || (e.target !== e.currentTarget && e.target !== boardRef.current)) return null;
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  };
+  function startAroundPress(e: React.PointerEvent<HTMLDivElement>) {
+    const at = aroundPoint(e);
+    if (!at) return;
+    cancelBoardPress();
+    boardLongPressed.current = false;
+    if (e.pointerType !== 'mouse') holdAround(e, at);
+  }
+  function onAroundContextMenu(e: React.MouseEvent<HTMLDivElement>) {
+    const at = aroundPoint(e);
+    if (!at) return;
+    e.preventDefault();
+    cancelBoardPress();
+    // Android's own, for a long press that has already opened it
+    if (!boardLongPressed.current) openAroundMenu(at.x, at.y);
+  }
 
   function pickTargetOnBoard(index: number, emptySpace: boolean) {
     // Not the tap a long press ends with
@@ -2244,6 +2226,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   const cardMenuItems = (menu: CardMenu) => {
     const { id, dropped } = menu;
     if (id === BOARD_MENU) return boardMenuItems(menu.target);
+    if (id === AROUND_MENU) {
+      return [
+        ...(hasContents ? ['Clear Board'] : []),
+        ...(trayCards ? ['Clear card tray'] : []),
+        trayShown ? 'Hide card tray' : 'Show card tray',
+      ];
+    }
     if (id === TRAY_MENU) {
       return graphic.tray.items.length ? ['Hide card tray', 'Clear card tray'] : ['Hide card tray'];
     }
@@ -2276,18 +2265,9 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     return inTray && graphic.tray.items.length > 1 ? [...items, 'Clear card tray'] : items;
   };
 
-  // Kept up to date if cards come or go meanwhile (an undo from the keyboard), and closed if
-  // its row goes
-  if (cardMenu?.flyout) {
-    const n = graphic.tray.items.length;
-    const items = cardMenuItems(cardMenu);
-    if (!items.includes(cardMenu.flyoutRow ?? '')) {
-      setCardMenu({ ...cardMenu, flyout: undefined, flyoutRow: undefined });
-    } else if (cardMenu.flyoutRow === MOVE_TO) {
-      // Move to's `flyout` is just whether it's open
-    } else if (cardMenu.flyout !== n) {
-      setCardMenu({ ...cardMenu, flyout: n });
-    }
+  // Closed if its row goes (an undo from the keyboard)
+  if (cardMenu?.flyout && !cardMenuItems(cardMenu).includes(MOVE_TO)) {
+    setCardMenu({ ...cardMenu, flyout: false });
   }
 
   const onCardMenuKey = (e: React.KeyboardEvent) => {
@@ -2318,34 +2298,23 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       e.preventDefault();
       items[e.key === 'Home' ? 0 : items.length - 1]?.focus();
     }
-    if (
-      e.key === 'ArrowRight' &&
-      target.hasAttribute('aria-haspopup') &&
-      !(cardMenu.flyout && cardMenu.flyoutRow === target.dataset.row)
-    ) {
+    if (e.key === 'ArrowRight' && target.hasAttribute('aria-haspopup') && !cardMenu.flyout) {
       e.preventDefault();
-      toggleTrayFlyout(cardMenu, target.dataset.row === MOVE_TO);
+      toggleMoveFlyout(cardMenu);
     }
     if (e.key === 'ArrowLeft' && flyout) {
       e.preventDefault();
-      setCardMenu((m) => m && { ...m, flyout: undefined, flyoutRow: undefined });
-      trayFlyoutRowRef.current?.focus();
+      setCardMenu((m) => m && { ...m, flyout: false });
+      moveRowRef.current?.focus();
     }
   };
 
-  // A second step, so a click (or Enter twice) never clears the tray by itself
-  function toggleTrayFlyout(menu: CardMenu, move = false) {
-    if (menu.flyout && menu.flyoutRow === (move ? MOVE_TO : 'Clear card tray')) {
-      setCardMenu({ ...menu, flyout: undefined, flyoutRow: undefined });
+  function toggleMoveFlyout(menu: CardMenu) {
+    if (menu.flyout) {
+      setCardMenu({ ...menu, flyout: false });
       return;
     }
-    flushSync(() =>
-      setCardMenu({
-        ...menu,
-        flyout: move ? 1 : graphic.tray.items.length,
-        flyoutRow: move ? MOVE_TO : 'Clear card tray',
-      })
-    );
+    flushSync(() => setCardMenu({ ...menu, flyout: true }));
     cardMenuRef.current?.querySelector<HTMLElement>('[data-flyout] [role=menuitem]')?.focus();
   }
 
@@ -2393,7 +2362,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     // No card picked: the board's own menu, at its corner
     if (!selected && openMenu && e.key !== 'Enter') {
       if (!openBoardMenu(boardLeft * scale + EDGE, EDGE, { keyboard: true })) {
-        announce('Nothing to clear');
+        announce('Nothing to clear on the board');
       }
       return;
     }
@@ -2511,11 +2480,22 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     if (id) revealTrayCard(id);
   });
 
-  // Hiding or clearing the tray moves what the menu was anchored to, so it goes at once
-  // rather than folding closed in the wrong place
+  // Showing, hiding or clearing the tray moves what the menu was anchored to, so it goes at
+  // once rather than folding closed in the wrong place
   function runCardMenuItem(menu: CardMenu, label: string) {
     const { id, dropped } = menu;
-    if (id === BOARD_MENU) {
+    if (label === 'Clear card tray' || label === 'Hide card tray' || label === 'Show card tray') {
+      if (label === 'Clear card tray') clearTray();
+      else showTray(label === 'Show card tray');
+      dropMenu();
+      // Its menu is gone, and focus with it
+      boardBoxRef.current?.focus({ preventScroll: true });
+      if (label === 'Hide card tray') {
+        showToast('Card Tray Hidden; Show It Again in Customize', { undo: true });
+      }
+      return;
+    }
+    if (id === BOARD_MENU || id === AROUND_MENU) {
       dropMenu();
       boardBoxRef.current?.focus({ preventScroll: true });
       if (label === 'Clear tier' && menu.target !== undefined) clearTargetFromMenu(menu.target);
@@ -2524,14 +2504,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     }
     if (label.startsWith(MOVE_ONE)) {
       moveFromMenu(id, Number(label.slice(MOVE_ONE.length)));
-      return;
-    }
-    if (label === 'Hide card tray') {
-      showTray(false);
-      dropMenu();
-      // Its menu is gone, and focus with it
-      boardBoxRef.current?.focus({ preventScroll: true });
-      showToast('Card Tray Hidden; Show It Again in Customize', { undo: true });
       return;
     }
     if (dropped) {
@@ -3691,6 +3663,8 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                   : undefined
               }
               inert={viewing !== null}
+              onPointerDown={startAroundPress}
+              onContextMenu={onAroundContextMenu}
             >
               {/* Under b8 the toolbar takes the page's width, so a board narrowed to fit its
               height share doesn't wrap the toolbar, which would narrow the board further */}
@@ -3760,21 +3734,21 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     onPointerUp={(e) => {
                       releaseAt.current = e.evt.timeStamp;
                     }}
-                    // A card's and the tray's own menus prevent this one. With the pen or
-                    // eraser, and off the board itself, the browser's shows.
+                    // A card's and the tray's own menus prevent this one. On the board with
+                    // the pen or eraser, the browser's shows.
                     onContextMenu={(e) => {
                       const pointer = e.target.getStage()?.getPointerPosition();
-                      if (
-                        e.evt.defaultPrevented ||
-                        !onBoardPart(e) ||
-                        tool !== DEFAULT_TOOL ||
-                        !pointer ||
-                        !onBoardAt(pointer.x, pointer.y)
-                      )
+                      if (e.evt.defaultPrevented || !onBoardPart(e) || !pointer) return;
+                      const around = aroundBoardAt(pointer.x, pointer.y);
+                      if (!around && (tool !== DEFAULT_TOOL || !onBoardAt(pointer.x, pointer.y)))
                         return;
                       e.evt.preventDefault();
                       cancelBoardPress();
                       if (boardLongPressed.current) return;
+                      if (around) {
+                        openAroundMenu(pointer.x, pointer.y);
+                        return;
+                      }
                       const opened = openBoardMenu(pointer.x, pointer.y);
                       // Android's own long press can come before the timer: the tap its
                       // finger ends with doesn't also pick the tier
@@ -3825,6 +3799,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         border={graphic.border}
                         fontFamily={fontFamily}
                         selectedId={selectedId}
+                        enlarges={trayShown && !cardMenu && !viewing}
                         oneRow={oneRowTray}
                         pan={trayPan}
                         boardCardWidth={boardCardWidth}
@@ -3852,11 +3827,14 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                             ))}
                           </Group>
                         ))}
+                      {/* CardTray draws the card under the mouse here, over the outline */}
+                      <Group name="enlarged" x={trayLeft} y={trayTop} listening={false} />
                     </Layer>
                   </Stage>
                   {shownMenu &&
                     (menuClosing ||
                       findCard(shownMenu.id) ||
+                      shownMenu.id === AROUND_MENU ||
                       (shownMenu.id === TRAY_MENU && trayShown) ||
                       (shownMenu.id === BOARD_MENU &&
                         boardMenuItems(shownMenu.target).length > 0)) && (
@@ -3866,19 +3844,26 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         key={`${shownMenu.id} ${shownMenu.x} ${shownMenu.y}`}
                         ref={cardMenuRef}
                         role="menu"
+                        aria-label={
+                          MENU_NAMES[shownMenu.id] ?? findCard(shownMenu.id)?.name ?? 'Card'
+                        }
                         onContextMenu={(e) => e.preventDefault()}
                         onKeyDown={onCardMenuKey}
                         className={`tierbinder-menu absolute z-10 tierbinder-popup tierbinder-list ${styles.cardMenu} flex flex-col ${menuClosing ? 'closing pointer-events-none' : ''}`}
                         style={{
-                          minWidth: Math.min(MENU_WIDTH, boardRoom),
-                          maxWidth: boardRoom,
+                          // Around the board it can be wider than a narrow board
+                          ...(shownMenu.id === AROUND_MENU
+                            ? { minWidth: MENU_WIDTH }
+                            : { minWidth: Math.min(MENU_WIDTH, boardRoom), maxWidth: boardRoom }),
                           left:
                             shiftedMenu?.key === menuKey(shownMenu)
                               ? shiftedMenu.left
                               : Math.max(0, Math.min(shownMenu.x, boardRoom - MENU_WIDTH)),
                           // In the card tray, at the board's foot, it opens upward from the
                           // pointer
-                          ...(trayShown && shownMenu.y > BOARD_HEIGHT * scale
+                          ...(trayShown &&
+                          shownMenu.id !== AROUND_MENU &&
+                          shownMenu.y > BOARD_HEIGHT * scale
                             ? { bottom: `calc(100% - ${shownMenu.y}px)` }
                             : {
                                 top:
@@ -3889,30 +3874,27 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         }}
                       >
                         {cardMenuItems(shownMenu).map((label) =>
-                          label === 'Clear card tray' || label === MOVE_TO ? (
+                          label === MOVE_TO ? (
                             <div key={label} className={styles.flyoutAnchor}>
                               <button
-                                ref={shownFlyoutRow === label ? trayFlyoutRowRef : undefined}
+                                ref={moveRowRef}
                                 role="menuitem"
                                 tabIndex={-1}
                                 aria-haspopup="menu"
-                                aria-expanded={!!shownMenu.flyout && shownMenu.flyoutRow === label}
-                                data-row={label}
+                                aria-expanded={!!shownMenu.flyout}
                                 className={`tierbinder-option ${styles.flyoutItem}`}
-                                onClick={() => toggleTrayFlyout(shownMenu, label === MOVE_TO)}
+                                onClick={() => toggleMoveFlyout(shownMenu)}
                               >
                                 <span className="min-w-0 truncate">
-                                  {titleCase(label === MOVE_TO ? moveLabel(shownMenu.id) : label)}
+                                  {titleCase(moveLabel(shownMenu.id))}
                                 </span>
                                 <span aria-hidden className={styles.menuChevron} />
                               </button>
-                              {shownTrayFlyout !== null && shownFlyoutRow === label && (
+                              {shownMoveFlyout && (
                                 <div
                                   data-flyout
                                   role="menu"
-                                  aria-label={
-                                    label === MOVE_TO ? moveLabel(shownMenu.id) : 'Clear card tray'
-                                  }
+                                  aria-label={moveLabel(shownMenu.id)}
                                   // One handler here rather than one per choice
                                   onClick={(e) => {
                                     const choice = (e.target as HTMLElement).closest<HTMLElement>(
@@ -3927,48 +3909,28 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                                     // menu
                                     e.stopPropagation();
                                     // Not a menu already closing (it stays closed)
-                                    setCardMenu(
-                                      (m) => m && { ...m, flyout: undefined, flyoutRow: undefined }
-                                    );
-                                    trayFlyoutRowRef.current?.focus();
+                                    setCardMenu((m) => m && { ...m, flyout: false });
+                                    moveRowRef.current?.focus();
                                   }}
-                                  className={`tierbinder-menu tierbinder-popup tierbinder-list ${styles.flyout} flex flex-col ${trayFlyoutClosing ? 'closing pointer-events-none' : ''}`}
+                                  className={`tierbinder-menu tierbinder-popup tierbinder-list ${styles.flyout} flex flex-col ${moveFlyoutClosing ? 'closing pointer-events-none' : ''}`}
                                 >
-                                  {label === MOVE_TO ? (
-                                    moveChoices(shownMenu.id).map((i) => (
-                                      <button
-                                        key={i}
-                                        role="menuitem"
-                                        tabIndex={-1}
-                                        className="tierbinder-option flex gap-2 items-center whitespace-nowrap"
-                                        data-target={i}
-                                      >
-                                        <Swatch
-                                          color={targets[i].color}
-                                          outlined={'outlined' in targets[i] && targets[i].outlined}
-                                        />
-                                        <span className="min-w-0 truncate">
-                                          {targets[i].name.replaceAll('\n', ' ')}
-                                        </span>
-                                      </button>
-                                    ))
-                                  ) : (
+                                  {moveChoices(shownMenu.id).map((i) => (
                                     <button
+                                      key={i}
                                       role="menuitem"
                                       tabIndex={-1}
-                                      className="tierbinder-option whitespace-nowrap"
-                                      onClick={() => {
-                                        clearTray();
-                                        dropMenu();
-                                        setCardMenu(null);
-                                        // The menu is gone: focus goes to the board, not
-                                        // lost
-                                        boardBoxRef.current?.focus({ preventScroll: true });
-                                      }}
+                                      className="tierbinder-option flex gap-2 items-center whitespace-nowrap"
+                                      data-target={i}
                                     >
-                                      {`Clear ${cardCount(shownTrayFlyout)}`}
+                                      <Swatch
+                                        color={targets[i].color}
+                                        outlined={'outlined' in targets[i] && targets[i].outlined}
+                                      />
+                                      <span className="min-w-0 truncate">
+                                        {targets[i].name.replaceAll('\n', ' ')}
+                                      </span>
                                     </button>
-                                  )}
+                                  ))}
                                 </div>
                               )}
                             </div>

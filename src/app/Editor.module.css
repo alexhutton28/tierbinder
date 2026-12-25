@@ -206,7 +206,7 @@
   position: relative;
 }
 
-/* Clear Card Tray's flyout reaches past its edge */
+/* Move to's flyout reaches past its edge */
 .cardMenu {
   overflow: visible;
 }

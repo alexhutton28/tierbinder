@@ -173,6 +173,7 @@ export default function CardNode({
   onMenu,
   onDragEnd,
   dragWidth,
+  dragFrom,
   hidden = false,
   draggable = true,
   raised = false,
@@ -196,6 +197,9 @@ export default function CardNode({
   // stage's corner, which is left of the board's when the board is centered over a wider
   // card tray, so only its `y` is the board's
   dragWidth?: (center: Point) => number;
+  // Where it's shown as a drag starts, if not in its place (the card tray's, enlarged): its
+  // corner on screen and its scale. It goes to the width `via` first, then to `dragWidth`.
+  dragFrom?: () => { corner: Point; scale: number; via: number } | null;
   // Until it comes in from the sidebar (Editor's flyIn and riseInPool)
   hidden?: boolean;
   // Off where something else starts its drags: the one-row card tray on touch screens tells
@@ -222,6 +226,11 @@ export default function CardNode({
     offset: Point;
     scale: number;
     target: number;
+    // The width it goes to before `dragWidth` decides
+    via: number | null;
+    // `offset` in its place, which `via` brings it back to, so it drops where the pointer
+    // is however big it was picked up
+    home: Point;
     frame: number;
   } | null>(null);
   const half = showsTopHalf(item, topHalf);
@@ -252,14 +261,23 @@ export default function CardNode({
     state.target = target;
     cancelAnimationFrame(state.frame);
     const from = state.scale;
+    const { via, home, offset } = state;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const duration = readDuration('--duration-drop');
-    const start = performance.now();
+    let start: number | null = null;
     const step = (now: number) => {
       const stage = node.getStage();
       if (!stage || drag.current !== state) return;
+      if (start === null) start = now;
       const t = reduce || !duration ? 1 : Math.min(1, (now - start) / duration);
-      state.scale = from + (target - from) * easeOut(t);
+      const eased = easeOut(t);
+      state.scale = from + (target - from) * eased;
+      if (via !== null) {
+        state.offset = {
+          x: offset.x + (home.x - offset.x) * eased,
+          y: offset.y + (home.y - offset.y) * eased,
+        };
+      }
       const center = dragCenter(stage);
       if (!center) return;
       node.scale({ x: state.scale, y: state.scale });
@@ -267,6 +285,11 @@ export default function CardNode({
       // The selection outline follows this event
       node.fire('dragmove', {}, true);
       if (t < 1) state.frame = requestAnimationFrame(step);
+      else if (state.via !== null) {
+        state.via = null;
+        // The pointer may be still
+        if (dragWidth) resizeTo(node, dragWidth(center));
+      }
     };
     state.frame = requestAnimationFrame(step);
   };
@@ -314,7 +337,7 @@ export default function CardNode({
       const stage = node?.getStage();
       const center = stage && dragCenter(stage);
       if (!node || !stage || !center || !drag.current) return pos;
-      if (dragWidth) resizeTo(node, dragWidth(center));
+      if (dragWidth) resizeTo(node, drag.current.via ?? dragWidth(center));
       return cornerAt(stage, center, drag.current.scale);
     },
     // A press selects at once, so the card can be dragged straight away. Konva doesn't fire
@@ -354,22 +377,44 @@ export default function CardNode({
         node.absolutePosition(corner);
         parent.getLayer()?.batchDraw();
       }
+      const place = node.getAbsolutePosition();
+      const from = dragFrom?.();
+      if (from) {
+        node.scale({ x: from.scale, y: from.scale });
+        node.absolutePosition(from.corner);
+      }
+      const startScale = from?.scale ?? scale;
       const pointer = stage?.getPointerPosition();
       if (!dragWidth || !stage || !pointer) return;
-      const corner = node.getAbsolutePosition();
       const stageScale = stage.scaleX();
+      const offsetFrom = (corner: Point, cardScale: number) => ({
+        x: ((corner.x - pointer.x) / stageScale + (CARD_WIDTH * cardScale) / 2) / cardScale,
+        y: ((corner.y - pointer.y) / stageScale + (height * cardScale) / 2) / cardScale,
+      });
+      const inPlace = offsetFrom(place, scale);
       drag.current = {
-        offset: {
-          x: ((corner.x - pointer.x) / stageScale + (CARD_WIDTH * scale) / 2) / scale,
-          y: ((corner.y - pointer.y) / stageScale + (height * scale) / 2) / scale,
-        },
-        scale,
-        target: scale,
+        offset: from ? offsetFrom(from.corner, from.scale) : inPlace,
+        home: inPlace,
+        scale: startScale,
+        // None yet, so `via` always runs
+        target: from ? 0 : startScale,
+        via: from?.via ?? null,
         frame: 0,
       };
     },
     onDragEnd: (e: Konva.KonvaEventObject<DragEvent>) => {
       const node = e.target;
+      const stage = node.getStage();
+      // Let go before it's back to size: it drops as it would have been
+      if (stage && drag.current && drag.current.via !== null) {
+        drag.current.offset = drag.current.home;
+        drag.current.scale = drag.current.via / CARD_WIDTH;
+        const center = dragCenter(stage);
+        if (center) {
+          node.scale({ x: drag.current.scale, y: drag.current.scale });
+          node.absolutePosition(cornerAt(stage, center, drag.current.scale));
+        }
+      }
       const dragScale = drag.current?.scale ?? scale;
       if (drag.current) cancelAnimationFrame(drag.current.frame);
       drag.current = null;

@@ -12,14 +12,10 @@ export type Tray = {
 
 export const MAX_TRAY_CARDS = 48;
 
-// Design pixels: a row of full-size cards makes it about as tall as a tier
+// Design pixels, above a full-size card and below it: with them it's about as tall as a tier
 const TRAY_PADDING = 15;
 // A share of a card's width
 const GAP_SHARE = 0.1;
-// How far cards shrink to stay in one row, as a share of full size, before a second row
-// starts at that size
-const MIN_ROW_SHARE = 0.75;
-const MAX_ROWS = 2;
 // Design pixels: a 16:9 board's width. In the image, under a narrower board, the tray is
 // the board's width instead.
 export const TRAY_WIDTH = 1200;
@@ -49,54 +45,101 @@ export function parseTray(value: unknown, color: string): Tray {
   };
 }
 
-// The cards' width in design pixels; false, it's the grid of up to two rows
+// In the image, how far cards shrink to stay in one row, as a share of full size, before a
+// second row starts at that size
+const MIN_ROW_SHARE = 0.75;
+const MAX_ROWS = 2;
+// On screen, how much of each card shows at least in one row, as a share of its width,
+// before they're dealt into two
+const MIN_SHOWN = 0.5;
+// The cards' width in two rows, a share of full size
+const TWO_ROW_SHARE = 0.75;
+
+// The cards' width in design pixels, in a row that scrolls; false, they all fit the tray
 export type OneRow = false | number;
 
-const widthFor = (columns: number, inner: number) =>
-  Math.min(CARD_WIDTH, inner / (columns + (columns - 1) * GAP_SHARE));
-const columnsAt = (width: number, inner: number) =>
-  Math.max(1, Math.floor((inner + width * GAP_SHARE) / (width * (1 + GAP_SHARE))));
+type Rows = { columns: number; width: number; stepX: number; stepY: number };
 
-// At TRAY_WIDTH: up to 10 cards at full size in one row, then shrinking to fit it down to
-// MIN_ROW_SHARE (14 cards), then a second row at that size (up to 28), then both rows
-// shrinking (48 are two rows of 24, about 45% of full size)
-function grid(count: number, trayWidth: number, oneRow: OneRow = false) {
-  if (oneRow) {
-    const width = oneRow;
-    return {
-      columns: Math.max(1, count),
-      rows: 1,
-      width,
-      height: (width * CARD_HEIGHT) / CARD_WIDTH,
-      gap: width * GAP_SHARE,
-    };
-  }
+const heightOf = (width: number) => (width * CARD_HEIGHT) / CARD_WIDTH;
+
+// From one card to the next, so `columns` of them end at the row's end, or a gap apart where
+// there's room
+const stepFor = (columns: number, width: number, inner: number) =>
+  Math.min(width * (1 + GAP_SHARE), (inner - width) / Math.max(1, columns - 1));
+
+// The tray keeps one height whatever it holds, so the board above never moves as cards come
+// and go. Cards stay full size in one row, overlapping past 10 (at TRAY_WIDTH) until half
+// of each shows (22). Then they're dealt into two rows, the front one covering the lower part
+// of the back one.
+function screenRows(count: number, trayWidth: number, oneRow: OneRow): Rows {
+  const all = Math.max(1, count);
+  if (oneRow) return { columns: all, width: oneRow, stepX: oneRow * (1 + GAP_SHARE), stepY: 0 };
   const inner = trayWidth - 2 * TRAY_PADDING;
+  const step = stepFor(all, CARD_WIDTH, inner);
+  if (step >= CARD_WIDTH * MIN_SHOWN) {
+    return { columns: all, width: CARD_WIDTH, stepX: step, stepY: 0 };
+  }
+  const columns = Math.ceil(all / 2);
+  const width = CARD_WIDTH * TWO_ROW_SHARE;
+  return {
+    columns,
+    width,
+    stepX: stepFor(columns, width, inner),
+    stepY: CARD_HEIGHT - heightOf(width),
+  };
+}
+
+// Every card whole, since nothing in an image can be hovered. At TRAY_WIDTH: up to 10 cards
+// at full size in one row, then shrinking to fit it down to MIN_ROW_SHARE (14 cards), then a
+// second row at that size (up to 28), then both rows shrinking (48 are two rows of 24, about
+// 45% of full size)
+function imageRows(count: number, trayWidth: number): Rows {
+  const inner = trayWidth - 2 * TRAY_PADDING;
+  const widthFor = (columns: number) =>
+    Math.min(CARD_WIDTH, inner / (columns + (columns - 1) * GAP_SHARE));
   const minWidth = CARD_WIDTH * MIN_ROW_SHARE;
   let columns = Math.max(1, count);
-  let width = widthFor(columns, inner);
+  let width = widthFor(columns);
   if (width < minWidth) {
-    columns = columnsAt(minWidth, inner);
+    columns = Math.max(
+      1,
+      Math.floor((inner + minWidth * GAP_SHARE) / (minWidth * (1 + GAP_SHARE)))
+    );
     width = minWidth;
     if (count > MAX_ROWS * columns) {
       columns = Math.ceil(count / MAX_ROWS);
-      width = widthFor(columns, inner);
+      width = widthFor(columns);
     }
   }
-  const rows = Math.max(1, Math.ceil(count / columns));
-  const height = (width * CARD_HEIGHT) / CARD_WIDTH;
   const gap = width * GAP_SHARE;
-  return { columns, rows, width, height, gap };
+  return { columns, width, stepX: width + gap, stepY: heightOf(width) + gap };
 }
 
-// Rounded to whole pixels so exports are; the padding below the cards takes the difference
-export function trayHeight(count: number, trayWidth = TRAY_WIDTH, oneRow: OneRow = false) {
-  const { rows, height, gap } = grid(count, trayWidth, oneRow);
-  return Math.round(2 * TRAY_PADDING + rows * height + (rows - 1) * gap);
+const place = (tray: Tray, { columns, width, stepX, stepY }: Rows): CardPlacement[] =>
+  tray.items.map((item, i) => ({
+    item,
+    x: TRAY_PADDING + (i % columns) * stepX,
+    y: TRAY_PADDING + Math.floor(i / columns) * stepY,
+    width,
+    height: heightOf(width),
+  }));
+
+export function trayHeight(oneRow: OneRow = false) {
+  return 2 * TRAY_PADDING + heightOf(oneRow || CARD_WIDTH);
 }
+
+export function imageTrayHeight(count: number, trayWidth: number) {
+  const { columns, width, stepY } = imageRows(count, trayWidth);
+  const rows = Math.max(1, Math.ceil(count / columns));
+  // Whole pixels, as exports are
+  return Math.round(2 * TRAY_PADDING + (rows - 1) * stepY + heightOf(width));
+}
+
+export const layoutImageTray = (tray: Tray, trayWidth: number) =>
+  place(tray, imageRows(tray.items.length, trayWidth));
 
 export function trayCardWidth(count: number, trayWidth = TRAY_WIDTH, oneRow: OneRow = false) {
-  return grid(count, trayWidth, oneRow).width;
+  return screenRows(count, trayWidth, oneRow).width;
 }
 
 // No wider than lets `visible` of them show across the tray
@@ -107,23 +150,12 @@ export function rowCardWidthFor(trayHeight: number, trayWidth: number, visible: 
 }
 
 export function trayRowWidth(count: number, cardWidth: number) {
-  const { width, gap } = grid(count, TRAY_WIDTH, cardWidth);
-  return 2 * TRAY_PADDING + count * width + Math.max(0, count - 1) * gap;
+  const { stepX } = screenRows(count, TRAY_WIDTH, cardWidth);
+  return 2 * TRAY_PADDING + (count ? cardWidth + (count - 1) * stepX : 0);
 }
 
-export function layoutTray(
-  tray: Tray,
-  trayWidth = TRAY_WIDTH,
-  oneRow: OneRow = false
-): CardPlacement[] {
-  const { columns, width, height, gap } = grid(tray.items.length, trayWidth, oneRow);
-  return tray.items.map((item, i) => ({
-    item,
-    x: TRAY_PADDING + (i % columns) * (width + gap),
-    y: TRAY_PADDING + Math.floor(i / columns) * (height + gap),
-    width,
-    height,
-  }));
+export function layoutTray(tray: Tray, trayWidth = TRAY_WIDTH, oneRow: OneRow = false) {
+  return place(tray, screenRows(tray.items.length, trayWidth, oneRow));
 }
 
 // `point` is the dropped card's center, from the tray's corner
@@ -136,13 +168,15 @@ export function trayDropIndex(
 ) {
   const placements = layoutTray(tray, trayWidth, oneRow);
   if (!placements.length) return 0;
-  // Above the first row or below the last counts as in it, so only x decides there
-  const first = placements[0];
-  const last = placements[placements.length - 1];
-  const y = Math.max(first.y, Math.min(last.y + last.height, point.y));
-  return placements
-    .filter((p) => p.item.id !== draggedId)
-    .filter((p) => p.y + p.height < y || (p.y <= y && p.x + p.width / 2 < point.x)).length;
+  // The rows overlap, so it's in the one whose middle is nearest
+  const off = (p: CardPlacement) => Math.abs(p.y + p.height / 2 - point.y);
+  const { y } = placements.reduce((near, p) => (off(p) < off(near) ? p : near));
+  const others = placements.filter((p) => p.item.id !== draggedId);
+  const before = others.filter((p) => p.y === y && p.x + p.width / 2 < point.x).length;
+  if (y === placements[0].y) return before;
+  // Where the front row starts once it's in: a card from the back row, or a new one, moves it
+  const { columns } = screenRows(others.length + 1, trayWidth, oneRow);
+  return Math.min(others.length, columns + before);
 }
 
 export function insertTrayCard(tray: Tray, item: CardItem, index = tray.items.length) {

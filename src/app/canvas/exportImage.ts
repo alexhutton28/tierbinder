@@ -1,7 +1,7 @@
 import type Konva from 'konva';
 import type { Graphic } from '../graphics';
 import { BOARD_HEIGHT, CARD_WIDTH, boardWidth, exportScale, exportSize } from './size';
-import { layoutTray, trayHeight } from './tray';
+import { imageTrayHeight, layoutImageTray } from './tray';
 
 // Konva cuts the size to a whole number: half a pixel more, so a float just short of 1080
 // is still 1080
@@ -11,7 +11,7 @@ const EXPORT_MARGIN = 0.5;
 // called, so that's done before the screen next draws.
 export function drawExport(stage: Konva.Stage, graphic: Graphic, includeTray: boolean) {
   const width = boardWidth(graphic.shape);
-  const tallTray = includeTray ? trayHeight(graphic.tray.items.length, width) : 0;
+  const tallTray = includeTray ? imageTrayHeight(graphic.tray.items.length, width) : 0;
   const size = exportSize(graphic.shape, BOARD_HEIGHT + tallTray);
   const editorOnly = stage.find('.editor');
   editorOnly.forEach((node) => node.hide());
@@ -35,13 +35,15 @@ export function drawExport(stage: Konva.Stage, graphic: Graphic, includeTray: bo
       });
       set(stage.findOne('.trayCards'), { x: 0 });
       set(stage.findOne('.trayBox'), { width, height: tallTray, cornerRadius: 0 });
-      for (const place of layoutTray(graphic.tray, width)) {
+      for (const place of layoutImageTray(graphic.tray, width)) {
         const cardScale = place.width / CARD_WIDTH;
         set(tray?.findOne(`#${place.item.id}`), {
           x: place.x,
           y: place.y,
           scaleX: cardScale,
           scaleY: cardScale,
+          // Mid-fade, changing rows
+          opacity: 1,
         });
       }
     }
