@@ -45,7 +45,7 @@ const tierList: GraphicType<TierList> = {
       labelWidth: fresh.labelWidth,
       tierCardBorders: fresh.tierCardBorders,
       // However many tiers it has: they hold its cards, which it keeps
-      tiers: list.tiers.map((t, i) => ({ ...t, ...defaultTierStyle(i, list.tiers.length) })),
+      tiers: list.tiers.map((t, i) => ({ ...t, ...defaultTierStyle(i) })),
       tray: { ...list.tray, color: fresh.tray.color },
     };
   },

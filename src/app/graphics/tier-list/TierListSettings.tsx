@@ -86,9 +86,18 @@ export default React.memo(function TierListSettings({
   // Where focus goes once the tiers change
   const focusNext = React.useRef<{ added: true } | { removed: number } | null>(null);
 
+  // The one it mounts with was for before: switching the board's type and back would select
+  // a name again
+  const lastFocus = React.useRef(focus);
   React.useEffect(() => {
-    const tier = focus?.key.match(/^tier:(\d+)$/)?.[1];
-    if (tier !== undefined) tierNameRefs.current[Number(tier)]?.focus();
+    if (!focus || focus === lastFocus.current) return;
+    lastFocus.current = focus;
+    const tier = focus.key.match(/^tier:(\d+)$/)?.[1];
+    if (tier === undefined) return;
+    // Selected, ready to type over
+    const name = tierNameRefs.current[Number(tier)];
+    name?.focus();
+    name?.select();
   }, [focus]);
 
   const count = list.tiers.length;
