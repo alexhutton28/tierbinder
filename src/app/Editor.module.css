@@ -54,7 +54,8 @@
 
   align-items: center;
 
-  /* A long press opens the menu of the space around the board, not iOS's text selection */
+  /* A long press opens our menus (the board's, a card's and the one around the board), not
+     iOS's text selection or callout */
   user-select: none;
   -webkit-touch-callout: none;
 
@@ -470,11 +471,6 @@
   @starting-style {
     opacity: 0;
   }
-}
-
-/* A long press on a card opens its menu (CardNode.tsx), not iOS's own callout */
-.boardBox {
-  -webkit-touch-callout: none;
 }
 
 /* With a card selected its outline shows where focus is */
