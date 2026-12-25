@@ -11,6 +11,8 @@
   background: var(--tb-top);
 
   @variant beside {
+    /* Under the resize handle (ui/SidebarHandle.tsx), or it covers half its line */
+    z-index: 5;
     background: var(--tb-bar);
     border-right: var(--tb-line-width) solid var(--tb-line);
   }
