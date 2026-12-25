@@ -202,6 +202,11 @@ function load(src: string) {
   });
 }
 
+// Only if the board has asked for it: never starts a load, nor retries a failed one
+export function requestedImage(url: string) {
+  return images.get(url);
+}
+
 export function loadImage(url: string) {
   let image = images.get(url);
   if (!image) {

@@ -21,7 +21,6 @@ import {
 const tierList: GraphicType<TierList> = {
   kind: 'tier-list',
   label: 'Tier List',
-  icon: '/tier-list.svg',
   targetNoun: 'tier',
   create: defaultTierList,
   parse: parseTierList,

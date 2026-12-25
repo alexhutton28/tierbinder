@@ -176,7 +176,7 @@ body {
   --tb-number-field: 64px;
 
   /* Until the main nav is measured: Editor.tsx then sets it to fit the nav */
-  --tb-sidebar-default: 400px;
+  --tb-sidebar-default: 363px;
 
   /* Chosen by eye (see Exceptions) */
   --tb-sidebar-min: 250px;
@@ -503,7 +503,7 @@ textarea.tierbinder-field {
 }
 
 .tierbinder-list.dropdown .tierbinder-option {
-  padding-inline: var(--spacing-3);
+  padding-inline: var(--option-inset, var(--spacing-3));
 }
 
 .tierbinder-page :focus-visible {

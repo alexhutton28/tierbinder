@@ -11,8 +11,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
 // Pikachu"), with no option selected; picking any option ends it. `swatchOnly` shows only
 // the chosen option's swatch, the names left to the tooltip and screen readers.
 
-// `icon` is a 16px SVG in public/, drawn in the text color
-type Look = { color?: string; outlined?: boolean; shape?: 'square' | 'card'; icon?: string };
+type Look = { color?: string; outlined?: boolean; shape?: 'square' | 'card' };
 type After = { ratio?: string };
 
 export default function Dropdown<T extends string | number>({
@@ -108,7 +107,7 @@ export default function Dropdown<T extends string | number>({
                 : hint
           }
           variant={swatchOnly ? 'icon' : variant}
-          className={`flex gap-2 items-center max-w-full ${prop ? 'w-full' : ''} ${options.some((o) => o.ratio) ? styles.tagged : ''} ${swatchOnly ? styles.swatchOnly : ''} ${buttonClassName}`}
+          className={`flex gap-2 items-center max-w-full ${prop ? `w-full ${styles.setting}` : ''} ${options.some((o) => o.ratio) ? styles.tagged : ''} ${swatchOnly ? styles.swatchOnly : ''} ${buttonClassName}`}
           onClick={() => setOpen((o) => !o)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -153,7 +152,7 @@ export default function Dropdown<T extends string | number>({
             role="listbox"
             aria-labelledby={labelId}
             onKeyDown={onListKey}
-            className={`tierbinder-menu dropdown tierbinder-popup tierbinder-list tierbinder-anchored flex flex-col ${closing ? 'closing pointer-events-none' : ''}`}
+            className={`tierbinder-menu dropdown tierbinder-popup tierbinder-list tierbinder-anchored flex flex-col ${prop ? styles.settingList : ''} ${closing ? 'closing pointer-events-none' : ''}`}
           >
             {options.map((option, i) => (
               <button
@@ -183,15 +182,7 @@ export default function Dropdown<T extends string | number>({
   );
 }
 
-export function Swatch({ color, outlined, shape = 'square', icon }: Look) {
-  if (icon)
-    return (
-      <span
-        aria-hidden
-        className={styles.icon}
-        style={{ maskImage: `url('${icon}')` } as React.CSSProperties}
-      />
-    );
+export function Swatch({ color, outlined, shape = 'square' }: Look) {
   return color ? (
     <span aria-hidden className={styles.swatchBox}>
       <span

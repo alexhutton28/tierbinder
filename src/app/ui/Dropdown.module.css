@@ -28,13 +28,14 @@
   box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-muted);
 }
 
-/* Dropdown.tsx sets its image */
-.icon {
-  flex: none;
-  width: var(--tb-icon);
-  height: var(--tb-icon);
-  background: currentcolor;
-  mask: center / contain no-repeat;
+/* A setting's words start where a text field's do, not a button's, and its options' under
+   them: the list's 4px inset takes up the rest */
+button.setting {
+  padding-inline: var(--spacing-3);
+}
+
+.settingList {
+  --option-inset: var(--spacing-2);
 }
 
 /* Hovered or open, the button is the tag's own color, so the tag steps up to stay a step

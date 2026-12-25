@@ -10,6 +10,7 @@ const VARIANTS = {
   tool: styles.tool,
   icon: styles.icon,
   quiet: `${styles.icon} ${styles.quiet}`,
+  quietText: styles.quietText,
   text: styles.text,
   tertiary: styles.tertiary,
 };
