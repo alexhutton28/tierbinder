@@ -586,18 +586,37 @@
   }
 }
 
-/* Bindey under b8, first in the main nav's row and still there when it folds to a bar */
 .foldButton {
-  position: relative;
-  width: var(--tb-control-height);
-  height: var(--tb-control-height);
+  flex: none;
 }
 
 @media (pointer: coarse) {
+  .foldButton {
+    position: relative;
+  }
+
   .foldButton::after {
     position: absolute;
     inset: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2);
     content: '';
+  }
+}
+
+.foldIcon {
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  background: currentcolor;
+  mask: url('/chevron-down.svg') center / contain no-repeat;
+  transition: rotate var(--duration-move) var(--ease-spring);
+}
+
+.foldIconUp {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foldIcon {
+    transition: none;
   }
 }
 

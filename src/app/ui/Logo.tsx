@@ -6,10 +6,6 @@ const BINDER_SRC = '/bindey/bindey.svg';
 export const LOGO_HEIGHT = 25;
 export const LOGO_MARK_WIDTH = (56 * LOGO_HEIGHT) / 66;
 
-export function LogoName() {
-  return <span className={styles.name}>TierBinder</span>;
-}
-
 // `markless` keeps the mark's room, for the Bindey button that stands over it (ui/Bindey.tsx)
 export function Logo({ markless = false }: { markless?: boolean }) {
   return (
@@ -19,7 +15,7 @@ export function Logo({ markless = false }: { markless?: boolean }) {
       ) : (
         <Image src={BINDER_SRC} alt="" width={LOGO_MARK_WIDTH} height={LOGO_HEIGHT} />
       )}
-      <LogoName />
+      <span className={styles.name}>TierBinder</span>
     </span>
   );
 }

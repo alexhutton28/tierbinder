@@ -100,7 +100,7 @@ import { useTooltips } from './ui/tooltip';
 import { launchFlights, wholeOnScreen } from './ui/flights';
 import { titleCase, cardCount } from './text';
 import Bindey from './ui/Bindey';
-import { Logo, LogoName, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
+import { Logo, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 const STORAGE_KEY = 'tierbinder-doc';
 const SAVE_FAILED = "Couldn't Save Changes on This Device";
@@ -740,8 +740,8 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       // the bar's height instead of popping down to it
       const button = head.querySelector<HTMLElement>(`.${styles.foldButton}`);
       const row = Math.max(LOGO_HEIGHT, button?.offsetHeight ?? 0);
-      // Bindey rises by half the difference as it folds, so he's already where the bar's
-      // row centers him at the end
+      // The button rises by half the difference as it folds, so it's already where the
+      // bar's row centers it at the end
       const navRow =
         head.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       setFoldHeights({
@@ -855,14 +855,14 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   }, [footHidden]);
   const toggleSidebar = () => {
     if (!wide) {
-      const bindeyButton = sideHeadRef.current?.querySelector<HTMLElement>(`.${styles.foldButton}`);
-      if (!sidebarFolded && bindeyButton) {
-        // As below, but on Bindey: he's still there once it's folded, and a press or focus on
-        // the board would end a search
+      const foldButton = sideHeadRef.current?.querySelector<HTMLElement>(`.${styles.foldButton}`);
+      if (!sidebarFolded && foldButton) {
+        // As below, but on the fold button: it's still there once it's folded, and a press or
+        // focus on the board would end a search
         if (sideRef.current?.contains(document.activeElement)) {
-          bindeyButton.focus({ preventScroll: true });
+          foldButton.focus({ preventScroll: true });
         }
-        bindeyButton.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        foldButton.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       }
       foldSidebar();
       return;
@@ -2964,22 +2964,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     </header>
   );
 
-  const bindey = (
-    <Bindey
-      napping={wide ? sidebarHidden : sidebarFolded}
-      className={wide ? styles.bindeyFixed : styles.foldButton}
-      inert={viewing !== null}
-      // One name; aria-expanded says which way it is
-      aria-label="Sidebar"
-      title={`${(wide ? sidebarHidden : sidebarFolded) ? 'Show' : 'Hide'} sidebar (${SIDEBAR_SHORTCUT()})`}
-      aria-keyshortcuts="Control+\ Meta+\"
-      aria-controls={wide ? 'sidebar-column' : 'sidebar'}
-      onClick={toggleSidebar}
-      // `translate`, which nothing transitions
-      style={fold > 0 && !folded ? { translate: `0 ${-foldHeights.shift * fold}px` } : undefined}
-    />
-  );
-
   return (
     // On narrow screens the column dissolves (Editor.module.css): the header stays at the
     // top, then the board, then the sidebar
@@ -2991,7 +2975,19 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
         {/* For screen readers' heading list: the logo is an image, and hides with the
         sidebar */}
         <h1 className="sr-only">TierBinder</h1>
-        {wide && bindey}
+        {wide && (
+          <Bindey
+            napping={sidebarHidden}
+            className={styles.bindeyFixed}
+            inert={viewing !== null}
+            // One name; aria-expanded says which way it is
+            aria-label="Sidebar"
+            title={`${sidebarHidden ? 'Show' : 'Hide'} sidebar (${SIDEBAR_SHORTCUT()})`}
+            aria-keyshortcuts="Control+\ Meta+\"
+            aria-controls="sidebar-column"
+            onClick={toggleSidebar}
+          />
+        )}
         <div role="status" className="sr-only">
           {boardNews && <p key={boardNews.n}>{boardNews.text}</p>}
         </div>
@@ -3074,11 +3070,10 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     if (folded && !(e.target as Element).closest('button')) foldSidebar();
                   }}
                 >
-                  {!wide && bindey}
                   {/* The nav stays mounted, hidden */}
                   {folded && (
                     <div className={`${styles.foldedBrand} flex flex-1 min-w-0`}>
-                      <LogoName />
+                      <Logo />
                     </div>
                   )}
                   <div
@@ -3107,6 +3102,32 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                       onFullWidth={fitSidebarToNav}
                     />
                   </div>
+                  {!wide && (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      className={styles.foldButton}
+                      // One name; aria-expanded says which way it is
+                      aria-label="Sidebar"
+                      aria-controls="sidebar"
+                      title={`${sidebarFolded ? 'Expand' : 'Collapse'} sidebar (${SIDEBAR_SHORTCUT()})`}
+                      aria-keyshortcuts="Control+\ Meta+\"
+                      aria-expanded={!sidebarFolded}
+                      onClick={toggleSidebar}
+                      // `translate`, which the button doesn't transition, unlike its
+                      // pressed `transform`
+                      style={
+                        fold > 0 && !folded
+                          ? { translate: `0 ${-foldHeights.shift * fold}px` }
+                          : undefined
+                      }
+                    >
+                      <span
+                        aria-hidden
+                        className={`${styles.foldIcon} ${sidebarFolded ? styles.foldIconUp : ''}`}
+                      />
+                    </Button>
+                  )}
                 </div>
 
                 {/* The panels stay mounted, so tabbing away keeps a search or import text.
