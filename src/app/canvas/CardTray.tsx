@@ -373,6 +373,9 @@ export default React.memo(function CardTray({
         onTap={(e) => {
           if (panned.current) e.cancelBubble = true;
         }}
+        onDblTap={(e) => {
+          if (panned.current) e.cancelBubble = true;
+        }}
         onWheel={(e) => {
           if (!maxPan) return;
           cancelAnimationFrame(scrollFrame.current);

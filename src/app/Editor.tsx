@@ -2055,6 +2055,21 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     showToast('Split Card Made', { undo: true });
   }
 
+  function viewCard(id: string) {
+    const item = findCard(id);
+    if (item) setViewing({ id, faces: item.split ? [faceOf(item), item.split] : [faceOf(item)] });
+  }
+
+  // A double click or tap on a card. Not while a split is being made, when a click picks the
+  // bottom half, or when its second press was held and opened the menu, or closed one.
+  function viewBoardCard(target: Konva.Node) {
+    const id = target.findAncestor('.card', true)?.id();
+    if (!id || splittingHere || cardMenu || menuAtPress.current) return;
+    // Its two clicks can leave the card deselected
+    setSelectedId(id);
+    viewCard(id);
+  }
+
   type CardMenu = NonNullable<typeof cardMenu>;
   const addToTarget = ({ dropped }: CardMenu) =>
     dropped && dropped.point.y > BOARD_HEIGHT ? 'Add to card tray' : `Add to ${type.targetNoun}`;
@@ -2522,10 +2537,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       if (label === addToTarget(menu)) applyPlaced(dropAt(toItem(dropped.card), dropped.point));
       return;
     }
-    if (label === 'View') {
-      const item = findCard(id);
-      if (item) setViewing({ id, faces: item.split ? [faceOf(item), item.split] : [faceOf(item)] });
-    }
+    if (label === 'View') viewCard(id);
     if (label === 'Remove card') removeCard(id);
     if (label === 'Replace top half') startPicking(id, 'top');
     if (label === 'Make split card' || label === 'Replace bottom half') startPicking(id, 'bottom');
@@ -3771,6 +3783,10 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                       if (e.evt.button === 0) pickBoardCard(e.target);
                     }}
                     onTap={(e) => pickBoardCard(e.target)}
+                    onDblClick={(e) => {
+                      if (e.evt.button === 0) viewBoardCard(e.target);
+                    }}
+                    onDblTap={(e) => viewBoardCard(e.target)}
                     // A card menu a long press opened closes once the finger drags the card
                     // on
                     onDragStart={() => setCardMenu(null)}
