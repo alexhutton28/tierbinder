@@ -52,6 +52,10 @@
 
   align-items: center;
 
+  /* A long press opens the menu of the space around the board, not iOS's text selection */
+  user-select: none;
+  -webkit-touch-callout: none;
+
   @variant beside {
     justify-content: center;
     transition: padding-left var(--duration-move) var(--ease-slide);
