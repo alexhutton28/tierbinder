@@ -599,7 +599,9 @@
 
   .foldButton::after {
     position: absolute;
-    inset: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2);
+
+    /* Measured from inside the button's line */
+    inset: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2 - var(--tb-line-width));
     content: '';
   }
 }
