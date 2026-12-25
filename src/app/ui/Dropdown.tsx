@@ -11,8 +11,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
 // Pikachu"), with no option selected; picking any option ends it. `swatchOnly` shows only
 // the chosen option's swatch, the names left to the tooltip and screen readers.
 
-// `icon` is a 16px SVG in public/, drawn in the text color
-type Look = { color?: string; outlined?: boolean; shape?: 'square' | 'card'; icon?: string };
+type Look = { color?: string; outlined?: boolean; shape?: 'square' | 'card' };
 type After = { ratio?: string };
 
 export default function Dropdown<T extends string | number>({
@@ -183,15 +182,7 @@ export default function Dropdown<T extends string | number>({
   );
 }
 
-export function Swatch({ color, outlined, shape = 'square', icon }: Look) {
-  if (icon)
-    return (
-      <span
-        aria-hidden
-        className={styles.icon}
-        style={{ maskImage: `url('${icon}')` } as React.CSSProperties}
-      />
-    );
+export function Swatch({ color, outlined, shape = 'square' }: Look) {
   return color ? (
     <span aria-hidden className={styles.swatchBox}>
       <span

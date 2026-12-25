@@ -18,7 +18,6 @@ import {
 const blank: GraphicType<BlankCanvas> = {
   kind: 'blank',
   label: 'Blank Canvas',
-  icon: '/blank-canvas.svg',
   targetNoun: 'canvas',
   create: defaultBlankCanvas,
   parse: parseBlankCanvas,

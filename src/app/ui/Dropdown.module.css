@@ -28,15 +28,6 @@
   box-shadow: inset 0 0 0 var(--tb-line-width) var(--tb-muted);
 }
 
-/* Dropdown.tsx sets its image */
-.icon {
-  flex: none;
-  width: var(--tb-icon);
-  height: var(--tb-icon);
-  background: currentcolor;
-  mask: center / contain no-repeat;
-}
-
 /* Hovered or open, the button is the tag's own color, so the tag steps up to stay a step
    off it */
 .tagged[aria-expanded='true'] {

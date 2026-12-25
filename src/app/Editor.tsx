@@ -3417,7 +3417,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         options={GRAPHIC_TYPES.map((t) => ({
                           value: t.kind,
                           label: t.label,
-                          icon: t.icon,
                         }))}
                         onChange={(kind) => {
                           if (kind !== doc.kind) showBoard(kind);
