@@ -25,24 +25,112 @@ textarea.name {
   mask: url('/x.svg') center / contain no-repeat;
 }
 
-/* As wide as its x, so the x ends the row at the panel's edge, as the swatch starts it.
-   Element and class, to outweigh Button's square icon button. */
+/* As wide as their icons, so the handle starts the row at the panel's edge and the x ends
+   it there. Element and class, to outweigh Button's square icon button. */
+button.handle,
 button.remove {
+  position: relative;
+  isolation: isolate;
   width: var(--tb-icon);
   aspect-ratio: auto;
 }
 
-/* 44px tall, reaching across the gap before them and the panel's padding after them, but
-   not over the name field */
-@media (pointer: coarse) {
-  .remove {
-    position: relative;
+/* A finger on it drags the tier instead of scrolling the sidebar */
+button.handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+button.handle:disabled {
+  cursor: default;
+}
+
+/* They light up (and show focus) as a square around the icon, into the space beside it:
+   the button itself is a narrow strip */
+button.handle::before,
+button.remove::before {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: -1;
+  width: var(--tb-control-height-small);
+  aspect-ratio: 1;
+  border-radius: var(--tb-radius);
+  transition: background-color var(--duration-hover) ease-out;
+  translate: -50% -50%;
+  content: '';
+}
+
+button.handle:focus-visible,
+button.remove:focus-visible {
+  outline: none;
+}
+
+button.handle:focus-visible::before,
+button.remove:focus-visible::before {
+  outline: var(--tb-focus-width) solid var(--tb-focus);
+}
+
+@media (hover: hover) {
+  button.handle:hover:not(:disabled),
+  button.remove:hover:not(:disabled) {
+    background: none;
   }
 
+  button.handle:hover:not(:disabled)::before,
+  button.remove:hover:not(:disabled)::before {
+    background: var(--tb-control-hover);
+  }
+}
+
+/* 44px tall, reaching across the panel's padding on one side and the gap on the other, but
+   not over the swatch or the name field */
+@media (pointer: coarse) {
+  .handle::after,
   .remove::after {
     position: absolute;
     inset-block: calc((var(--tb-control-height) - var(--tb-touch-target)) / 2);
     inset-inline: calc(-1 * var(--spacing-3));
     content: '';
   }
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+/* The rows a dragged tier passes slide out of its way; it follows the pointer */
+.rows[data-dragging] .row {
+  transition: transform var(--duration-move) var(--ease-spring);
+}
+
+.rows[data-dragging] .row[data-dragged] {
+  position: relative;
+  z-index: 1;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rows[data-dragging] .row {
+    transition: none;
+  }
+}
+
+.handleIcon {
+  flex: none;
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  background: currentcolor;
+  mask: url('/grip.svg') center / contain no-repeat;
+}
+
+[data-dragged] button.handle {
+  color: var(--tb-text);
+  cursor: grabbing;
+}
+
+[data-dragged] button.handle::before {
+  background: var(--tb-control-hover);
 }

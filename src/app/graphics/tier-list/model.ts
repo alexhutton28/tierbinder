@@ -239,6 +239,16 @@ export function removeTier(list: TierList, index: number) {
   };
 }
 
+// `to` is its place once moved. The same list when nothing moves.
+export function moveTier(list: TierList, from: number, to: number): TierList {
+  const count = list.tiers.length;
+  if (from === to || from < 0 || to < 0 || from >= count || to >= count) return list;
+  const tiers = [...list.tiers];
+  const [tier] = tiers.splice(from, 1);
+  tiers.splice(to, 0, tier);
+  return { ...list, tiers };
+}
+
 // Its cards go to the end of the card tray, as many as fit; the rest are dropped. Null when
 // it's already empty.
 export function clearTier(list: TierList, index: number) {
