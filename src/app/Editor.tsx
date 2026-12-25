@@ -3105,14 +3105,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                   {!wide && (
                     <Button
                       type="button"
-                      variant="quiet"
+                      variant="quietText"
                       className={styles.foldButton}
-                      // One name; aria-expanded says which way it is
-                      aria-label="Sidebar"
+                      // The name says which way it is, as the word does
+                      aria-label={`${sidebarFolded ? 'Show' : 'Hide'} sidebar`}
                       aria-controls="sidebar"
-                      title={`${sidebarFolded ? 'Expand' : 'Collapse'} sidebar (${SIDEBAR_SHORTCUT()})`}
+                      title={`${sidebarFolded ? 'Show' : 'Hide'} sidebar (${SIDEBAR_SHORTCUT()})`}
                       aria-keyshortcuts="Control+\ Meta+\"
-                      aria-expanded={!sidebarFolded}
                       onClick={toggleSidebar}
                       // `translate`, which the button doesn't transition, unlike its
                       // pressed `transform`
@@ -3126,6 +3125,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         aria-hidden
                         className={`${styles.foldIcon} ${sidebarFolded ? styles.foldIconUp : ''}`}
                       />
+                      {sidebarFolded ? 'Show' : 'Hide'}
                     </Button>
                   )}
                 </div>

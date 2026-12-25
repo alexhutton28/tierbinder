@@ -58,6 +58,15 @@
   color: var(--tb-muted);
 }
 
+.quietText {
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  padding-inline: var(--spacing-3);
+  border-color: transparent;
+  color: var(--tb-muted);
+}
+
 .text {
   display: inline-flex;
   gap: var(--spacing-2);
@@ -145,6 +154,11 @@
   }
 
   .quiet:hover:not(:disabled) {
+    color: var(--tb-text);
+  }
+
+  .quietText:hover:not(:disabled) {
+    background: none;
     color: var(--tb-text);
   }
 
