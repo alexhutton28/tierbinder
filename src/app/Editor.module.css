@@ -571,6 +571,8 @@
 }
 
 .foldedBrand {
+  /* As far in as in the top bar, past the bar's own padding */
+  padding-inline-start: calc(var(--spacing-4) - var(--spacing-3));
   animation: folded-brand var(--duration-fade) ease-out;
 }
 
