@@ -107,7 +107,7 @@ export default function Dropdown<T extends string | number>({
                 : hint
           }
           variant={swatchOnly ? 'icon' : variant}
-          className={`flex gap-2 items-center max-w-full ${prop ? 'w-full' : ''} ${options.some((o) => o.ratio) ? styles.tagged : ''} ${swatchOnly ? styles.swatchOnly : ''} ${buttonClassName}`}
+          className={`flex gap-2 items-center max-w-full ${prop ? `w-full ${styles.setting}` : ''} ${options.some((o) => o.ratio) ? styles.tagged : ''} ${swatchOnly ? styles.swatchOnly : ''} ${buttonClassName}`}
           onClick={() => setOpen((o) => !o)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -152,7 +152,7 @@ export default function Dropdown<T extends string | number>({
             role="listbox"
             aria-labelledby={labelId}
             onKeyDown={onListKey}
-            className={`tierbinder-menu dropdown tierbinder-popup tierbinder-list tierbinder-anchored flex flex-col ${closing ? 'closing pointer-events-none' : ''}`}
+            className={`tierbinder-menu dropdown tierbinder-popup tierbinder-list tierbinder-anchored flex flex-col ${prop ? styles.settingList : ''} ${closing ? 'closing pointer-events-none' : ''}`}
           >
             {options.map((option, i) => (
               <button

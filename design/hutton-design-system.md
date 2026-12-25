@@ -122,7 +122,7 @@ Seven steps, from 2px to 128px, the HuttonDesign default. Tailwind's numbered sp
 | `space-7`      | 128px |
 | `space-button` | 12px  |
 
-- `space-button` is the one exception to the steps: the side padding of buttons, where 8px is too tight and 16px too wide. It is for buttons only.
+- `space-button` is the one exception to the steps: the side padding of buttons, where 8px is too tight and 16px too wide. It is for buttons only: a setting's dropdown (Type, Shape) has a text field's 8px, so their words line up, its options' too.
 - Padding, margins, gaps and offsets use a step, in classes (`gap-3`) and in CSS (`var(--spacing-3)`). A size between steps rounds to the nearest one; there are no arbitrary spacing values such as `mt-[12px]`.
 - Widths and heights are component sizes, not spacing. Each one is named once and reused (see No magic numbers in section 12), and most should come from the layout instead of a fixed number.
 - An offset that has to equal a component size uses that size's name, not a copy of its value.
@@ -384,7 +384,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
-- **December 25, 2026 · v1.72:** From `b8` up Bindey hides and shows the sidebar, in place of the sidebar icon ([#129](https://github.com/alexhutton28/tierbinder/issues/129)). He stays in one spot with room of his own, naps while the sidebar is away and wakes with a startled hop; added `duration-bindey`. Ctrl+\ slides the sidebar both ways (hiding slid, but showing was at once), and folds the sidebar below `b8` too. On touch screens beside the board the top bar no longer scrolls away. The board type dropdown has no icons.
+- **December 25, 2026 · v1.72:** From `b8` up Bindey hides and shows the sidebar, in place of the sidebar icon ([#129](https://github.com/alexhutton28/tierbinder/issues/129)). He stays in one spot with room of his own, naps while the sidebar is away and wakes with a startled hop; added `duration-bindey`. Ctrl+\ slides the sidebar both ways (hiding slid, but showing was at once), and folds the sidebar below `b8` too. On touch screens beside the board the top bar no longer scrolls away. The board type dropdown has no icons, and the setting dropdowns' words start 8px in, as text fields' do (was 12px).
 - **December 24, 2026 · v1.71:** The card tray keeps one height however many cards it holds, so the board no longer moves or resizes as cards leave it. Cards overlap instead of shrinking, in one row and then two, slide closed when one leaves, and enlarge under the mouse. Touch screens of any size, tablets beside the sidebar included, have the phone's swipeable row of full-size cards instead. The image still shows every card whole.
 - **December 24, 2026 · v1.70:** Tiers can be moved: each tier's row in Customize starts with a handle (six dots, 16px wide, 8px before the swatch) that drags it up or down, the other rows sliding out of its way on the spring, or moves it a place at a time with the arrow keys. A tier keeps its name, color and cards as it moves. The handle and the remove `x` light up as a 24px square around the icon (the `x` lit up as a narrow strip).
 - **December 24, 2026 · v1.69:** Right-clicking the space around the board opens a menu: Clear Board, Clear Card Tray, and Show or Hide Card Tray. Clear Card Tray is a plain row in every menu (it opened a flyout holding "Clear N Cards"), and the board's own menu no longer has it.

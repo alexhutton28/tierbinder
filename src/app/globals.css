@@ -503,7 +503,7 @@ textarea.tierbinder-field {
 }
 
 .tierbinder-list.dropdown .tierbinder-option {
-  padding-inline: var(--spacing-3);
+  padding-inline: var(--option-inset, var(--spacing-3));
 }
 
 .tierbinder-page :focus-visible {
