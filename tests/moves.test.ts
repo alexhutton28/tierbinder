@@ -97,7 +97,15 @@ describe('tier list', () => {
     expect(names(addTier(tierList())!)).toEqual(['S', 'A', 'B', 'C', 'D']);
     const named = tierList();
     named.tiers[0].name = 'Best';
-    expect(names(addTier(named)!)).toEqual(['Best', 'Solid', 'Mid', 'Fraud', 'Tier 5']);
+    expect(names(addTier(named)!)).toEqual(['Best', 'A', 'B', 'C', 'Tier 5']);
+  });
+
+  it('starts new lists as S, A, B, C, and counts an old board’s words as unnamed', () => {
+    const names = (list: ReturnType<typeof tierList>) => list.tiers.map((t) => t.name);
+    expect(names(tierList())).toEqual(['S', 'A', 'B', 'C']);
+    const old = tierList();
+    ['Goated', 'Solid', 'Mid', 'Fraud'].forEach((name, i) => (old.tiers[i].name = name));
+    expect(names(addTier(old)!)).toEqual(['S', 'A', 'B', 'C', 'D']);
   });
 
   it('moves a tier with its name, color and cards', () => {

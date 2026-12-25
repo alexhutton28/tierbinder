@@ -3443,7 +3443,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                                 spellCheck={false}
                                 className="tierbinder-field font-mono"
                                 placeholder={
-                                  'Pikachu ex SSP 57\n# Goated\nMew ex MEW 151\nAlakazam\n# Solid\nDragapult ex TWM 130'
+                                  'Pikachu ex SSP 57\n# S\nMew ex MEW 151\nAlakazam\n# A\nDragapult ex TWM 130'
                                 }
                                 value={importText}
                                 onChange={(e) => setImportText(e.target.value)}

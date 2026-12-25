@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.71 · December 24, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.72 · December 25, 2026 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
@@ -382,6 +382,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
+- **December 25, 2026 · v1.72:** New tier lists start with S, A, B, C (were Goated, Solid, Mid, Fraud), so a fifth tier is just D and nothing is renamed; a board still on the old names becomes letters when a tier is added, as before. Double-clicking a tier's label selects its name in Customize, ready to type over (it was only focused). The bulk import example uses the new names.
 - **December 24, 2026 · v1.71:** The card tray keeps one height however many cards it holds, so the board no longer moves or resizes as cards leave it. Cards overlap instead of shrinking, in one row and then two, slide closed when one leaves, and enlarge under the mouse. Touch screens of any size, tablets beside the sidebar included, have the phone's swipeable row of full-size cards instead. The image still shows every card whole.
 - **December 24, 2026 · v1.70:** Tiers can be moved: each tier's row in Customize starts with a handle (six dots, 16px wide, 8px before the swatch) that drags it up or down, the other rows sliding out of its way on the spring, or moves it a place at a time with the arrow keys. A tier keeps its name, color and cards as it moves. The handle and the remove `x` light up as a 24px square around the icon (the `x` lit up as a narrow strip).
 - **December 24, 2026 · v1.69:** Right-clicking the space around the board opens a menu: Clear Board, Clear Card Tray, and Show or Hide Card Tray. Clear Card Tray is a plain row in every menu (it opened a flyout holding "Clear N Cards"), and the board's own menu no longer has it.

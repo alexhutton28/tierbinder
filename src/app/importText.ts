@@ -5,7 +5,7 @@
 // named as a tier is to that tier, and the others fill and rename the rest. Each other line is a card, in deck-list form with an optional count:
 //
 //   Pikachu ex SSP 57   <- before any #: the card tray (the canvas on a blank canvas)
-//   # Goated
+//   # S
 //   Mew ex MEW 151
 //   1 Dipplin TWM 18
 //   Alakazam            <- name only: the newest regular print of exactly that name, if any

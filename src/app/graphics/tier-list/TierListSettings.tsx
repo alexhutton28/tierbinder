@@ -88,7 +88,11 @@ export default React.memo(function TierListSettings({
 
   React.useEffect(() => {
     const tier = focus?.key.match(/^tier:(\d+)$/)?.[1];
-    if (tier !== undefined) tierNameRefs.current[Number(tier)]?.focus();
+    if (tier === undefined) return;
+    // Selected, ready to type over
+    const name = tierNameRefs.current[Number(tier)];
+    name?.focus();
+    name?.select();
   }, [focus]);
 
   const count = list.tiers.length;

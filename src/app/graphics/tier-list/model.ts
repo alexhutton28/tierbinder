@@ -58,11 +58,13 @@ const cardsAreaWidth = (list: TierList) => boardWidth(list.shape) - cardsLeft(li
 export const SEPARATOR_WIDTH = 3;
 
 export const DEFAULT_TIERS: [string, string][] = [
-  ['Goated', '#f0392b'],
-  ['Solid', '#f78c1e'],
-  ['Mid', '#ffcb2e'],
-  ['Fraud', '#3cc65a'],
+  ['S', '#f0392b'],
+  ['A', '#f78c1e'],
+  ['B', '#ffcb2e'],
+  ['C', '#3cc65a'],
 ];
+// A new list's names before December 25, 2026: a board still holding them counts as unnamed
+const OLD_DEFAULT_NAMES = ['Goated', 'Solid', 'Mid', 'Fraud'];
 // Blue, purple, pink and gray: board colors, not the palette's, but for Petrel 400
 const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', PETREL_400];
 // The eighth tier's gray before the color pass (#9), a shade from Petrel 400
@@ -70,17 +72,15 @@ const ADDED_TIER_COLORS = ['#2e9df7', '#8b5cf6', '#f25fa5', PETREL_400];
 const OLD_EIGHTH_TIER_COLOR = '#8a9aa5';
 export const TIER_COLORS = [...DEFAULT_TIERS.map(([, color]) => color), ...ADDED_TIER_COLORS];
 
-// For lists with more tiers than a new one's, whose words only go so far
 const LETTER_TIERS = ['S', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
-export function defaultTierStyle(index: number, count: number) {
-  const name = count > DEFAULT_TIERS.length ? LETTER_TIERS[index] : DEFAULT_TIERS[index][0];
-  return { name, color: TIER_COLORS[index] };
+export function defaultTierStyle(index: number) {
+  return { name: LETTER_TIERS[index], color: TIER_COLORS[index] };
 }
 
-// Each still has its place's word or letter
+// Each still has its place's letter, or an old board's word
 const unnamed = (tiers: Tier[]) =>
-  tiers.every((t, i) => t.name === DEFAULT_TIERS[i]?.[0] || t.name === LETTER_TIERS[i]);
+  tiers.every((t, i) => t.name === LETTER_TIERS[i] || t.name === OLD_DEFAULT_NAMES[i]);
 
 export function tierHeight(list: TierList) {
   return BOARD_HEIGHT / list.tiers.length;
@@ -194,9 +194,9 @@ export function addBeside(list: TierList, id: string, item: CardItem) {
   return insertCard(list, item, tierIndex, index + 1);
 }
 
-// While no tier has been named, they all take the names of a list that long, so a fifth
-// tier turns Goated, Solid, Mid, Fraud into S, A, B, C, D; otherwise the others keep
-// theirs. A tier given a `name` (an import's) leaves the others be. Null when the list is
+// While no tier has been named, they all take their place's letter, so a fifth tier is D
+// (and an old board's Goated, Solid, Mid, Fraud become S, A, B, C); otherwise the others
+// keep theirs. A tier given a `name` (an import's) leaves the others be. Null when the list is
 // full.
 export function addTier(list: TierList, name?: string): TierList | null {
   const count = list.tiers.length + 1;
@@ -209,7 +209,7 @@ export function addTier(list: TierList, name?: string): TierList | null {
       ...list,
       tiers: [...list.tiers, { ...tier, name: '' }].map((t, i) => ({
         ...t,
-        name: defaultTierStyle(i, count).name,
+        name: defaultTierStyle(i).name,
       })),
     };
   }
