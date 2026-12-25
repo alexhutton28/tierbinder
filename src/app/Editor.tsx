@@ -55,6 +55,7 @@ import {
 } from './canvas/tray';
 import { currentGraphic, newDoc, parseSaved, type TierBinderDoc } from './document';
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
+import { joinCards, mapEveryCard, separateCard } from './splits';
 import { DEFAULT_TIERS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
 import { cardNews, describeBoard, placesOf } from './boardText';
@@ -161,11 +162,6 @@ function outlineRings(box: { x: number; y: number; width: number; height: number
       strokeWidth: ringWidth,
     },
   ];
-}
-
-// Null removes the card
-function mapEveryCard(g: Graphic, change: (item: CardItem) => CardItem | null): Graphic {
-  return { ...typeOf(g.kind).mapCards(g, change), tray: mapTray(g.tray, change) } as Graphic;
 }
 
 // A card added to the tray turns it on
@@ -2015,11 +2011,13 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       setTab('add');
       setImporting(false);
       setSidebarHidden(false);
+      setQuery(name);
     });
     setPicking({ id, part });
-    setQuery(name);
     searchInputRef.current?.scrollIntoView({ block: 'center' });
     searchInputRef.current?.focus();
+    // So typing replaces the name
+    searchInputRef.current?.select();
     search(name);
   }
 
@@ -2031,6 +2029,54 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
     pickingCard !== undefined &&
     !pickingCard.split &&
     targets.length > 1;
+
+  // While a split is being made, a card on the board can be its bottom half. Not with the
+  // Add to picker, which says so, out of sight: a split left behind would take a card only
+  // meant to be selected.
+  const splittingHere = splitPicker && tab === 'add' && !sidebarCollapsed && !presenting;
+  const menuAtPress = React.useRef(false);
+  // The last press's release, its event's timeStamp: Konva times a double click from one
+  // release to the next
+  const releaseAt = React.useRef(0);
+  // When a click or tap last joined two cards. The rest of a double click it began does
+  // nothing: the card it was on has gone, so it would press what took its place.
+  const joinedAt = React.useRef(-Infinity);
+  const pressAfterJoin = React.useRef(false);
+
+  // On the click, not the press, which may be starting a drag. Not the tap ending a long
+  // press, which opened a menu, or a press that closed one.
+  function pickBoardCard(target: Konva.Node) {
+    const id = target.findAncestor('.card', true)?.id();
+    if (id && !cardMenu && !menuAtPress.current) joinToSplit(id);
+  }
+
+  function joinToSplit(id: string) {
+    if (!splittingHere || !picking || id === picking.id) return;
+    setSelectedId(picking.id);
+    if (findCard(id)?.split) {
+      showToast('Already a Split Card');
+      return;
+    }
+    joinedAt.current = releaseAt.current;
+    setGraphic((g) => joinCards(g, picking.id, id));
+    setPicking(null);
+    showToast('Split Card Made', { undo: true });
+  }
+
+  function viewCard(id: string) {
+    const item = findCard(id);
+    if (item) setViewing({ id, faces: item.split ? [faceOf(item), item.split] : [faceOf(item)] });
+  }
+
+  // A double click or tap on a card. Not while a split is being made, when a click picks the
+  // bottom half, or when its second press was held and opened the menu, or closed one.
+  function viewBoardCard(target: Konva.Node) {
+    const id = target.findAncestor('.card', true)?.id();
+    if (!id || splittingHere || cardMenu || menuAtPress.current) return;
+    // Its two clicks can leave the card deselected
+    setSelectedId(id);
+    viewCard(id);
+  }
 
   type CardMenu = NonNullable<typeof cardMenu>;
   const addToTarget = ({ dropped }: CardMenu) =>
@@ -2052,8 +2098,6 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
 
   // Before the press deselected it
   const pressSelection = React.useRef<string | null>(null);
-  // Its event's timeStamp: Konva times a double click from one release to the next
-  const releaseAt = React.useRef(0);
   // The card the last click on a tier or the tray moved or deselected, and when that click
   // was let go. Within Konva's double click window of it, the double click it began does
   // nothing more: it doesn't open Add Cards, and its second press, which can land on the
@@ -2062,7 +2106,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   // Set as a press begins
   const reselectBlocked = React.useRef<string | null>(null);
   const selectCard = (id: string | null) => {
-    if (id && reselectBlocked.current === id) return;
+    if (pressAfterJoin.current || (id && reselectBlocked.current === id)) return;
     setSelectedId(id);
   };
 
@@ -2359,6 +2403,10 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       return;
     }
     const id = selected.item.id;
+    if (e.key === 'Enter' && splittingHere && id !== picking?.id) {
+      joinToSplit(id);
+      return;
+    }
     if (openMenu) {
       setCardMenu({
         id,
@@ -2495,17 +2543,14 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
       if (label === addToTarget(menu)) applyPlaced(dropAt(toItem(dropped.card), dropped.point));
       return;
     }
-    if (label === 'View') {
-      const item = findCard(id);
-      if (item) setViewing({ id, faces: item.split ? [faceOf(item), item.split] : [faceOf(item)] });
-    }
+    if (label === 'View') viewCard(id);
     if (label === 'Remove card') removeCard(id);
     if (label === 'Replace top half') startPicking(id, 'top');
     if (label === 'Make split card' || label === 'Replace bottom half') startPicking(id, 'bottom');
     if (label === 'Swap halves') {
       updateCard(id, (i) => (i.split ? { ...i, ...i.split, split: faceOf(i) } : i));
     }
-    if (label === 'Unsplit') updateCard(id, (i) => ({ ...i, split: undefined }));
+    if (label === 'Unsplit') applyPlaced(separateCard(graphic, id));
   }
 
   // Hides cards just added until `start` brings them in, once React has drawn them (the next
@@ -2932,7 +2977,8 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   const showAddTo = (!picking || splitPicker) && targets.length > 1;
   const addToPicker = (swatchOnly: boolean) => (
     <Dropdown
-      swatchOnly={swatchOnly}
+      // The blank canvas has no color to show
+      swatchOnly={swatchOnly && (splitPicker || targets[targetIndex]?.color !== undefined)}
       label="Add to"
       hideLabel
       chevron={false}
@@ -3277,7 +3323,9 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                           colors={tickColors}
                           onChange={changeSearchOptions}
                         />
-                        {showAddTo && addToPicker(false)}
+                        {/* A set's name needs the room, so the tier's swatch says where
+                            results go */}
+                        {showAddTo && addToPicker(searchOptions.sets.length > 0 && !splitPicker)}
                       </div>
                       {searchShown && shownResults.length > 0 && (
                         <div className="ml-auto">
@@ -3356,7 +3404,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     {/* Making a split card shows only on the Add to picker; this says it */}
                     <p role="status" className="sr-only">
                       {splitPicker && pickingCard
-                        ? `Splitting ${pickingCard.name}: pick the bottom card from the results, or a tier to cancel.`
+                        ? `Splitting ${pickingCard.name}: pick the bottom card from the results, or press Enter on a card on the board or in the card tray. Pick a tier to cancel.`
                         : ''}
                     </p>
                     {/* The skeleton and results are visual; this says what they show */}
@@ -3692,7 +3740,11 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     // Before the press below can deselect it. Not while a replacement is
                     // being picked, which keeps its card selected.
                     onPointerDown={(e) => {
-                      pressSelection.current = selectedShown && !picking ? selectedId : null;
+                      menuAtPress.current = cardMenu !== null;
+                      pressAfterJoin.current =
+                        e.evt.timeStamp - joinedAt.current <= Konva.dblClickWindow;
+                      pressSelection.current =
+                        selectedShown && !picking && !pressAfterJoin.current ? selectedId : null;
                       // Before the card's own press selects it. Only a mouse's main button,
                       // so a right-click, a long press or a tap still selects.
                       const pick = lastPick.current;
@@ -3736,6 +3788,14 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                         setSelectedId(null);
                       }
                     }}
+                    onClick={(e) => {
+                      if (e.evt.button === 0) pickBoardCard(e.target);
+                    }}
+                    onTap={(e) => pickBoardCard(e.target)}
+                    onDblClick={(e) => {
+                      if (e.evt.button === 0) viewBoardCard(e.target);
+                    }}
+                    onDblTap={(e) => viewBoardCard(e.target)}
                     // A card menu a long press opened closes once the finger drags the card
                     // on
                     onDragStart={() => setCardMenu(null)}

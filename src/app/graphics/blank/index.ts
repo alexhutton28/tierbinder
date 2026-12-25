@@ -3,6 +3,7 @@ import BlankCanvasView from './BlankCanvasView';
 import BlankSettings, { BlankBoardSettings } from './BlankSettings';
 import BlankToolbar from './BlankToolbar';
 import {
+  addBeside,
   addCard,
   defaultBlankCanvas,
   dropCard,
@@ -54,6 +55,7 @@ const blank: GraphicType<BlankCanvas> = {
   reshape: (canvas, shape) => setCardShape(canvas, { shape }),
   targets: () => [{ name: 'Canvas' }],
   addCard: (canvas, item) => addCard(canvas, item),
+  addBeside,
   dropCard,
   nudgeCard,
   // Groups don't mean anything on a blank canvas

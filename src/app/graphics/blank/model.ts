@@ -131,6 +131,18 @@ export function addCard(canvas: BlankCanvas, item: CardItem): BlankCanvas {
   return { ...canvas, items: [...canvas.items, { ...item, ...nextSpot(canvas, item) }] };
 }
 
+// To its right, or its left where there's no room; over it only on a board too narrow for both
+export function addBeside(canvas: BlankCanvas, id: string, item: CardItem): BlankCanvas {
+  const at = canvas.items.findIndex((i) => i.id === id);
+  if (at < 0) return canvas;
+  const { x, y } = canvas.items[at];
+  const step = canvas.cardWidth + GAP_X;
+  const right = x + step + canvas.cardWidth <= boardWidth(canvas.shape);
+  const items = [...canvas.items];
+  items.splice(at + 1, 0, { ...item, ...clamp(canvas, item, right ? x + step : x - step, y) });
+  return { ...canvas, items };
+}
+
 export function dropCard(canvas: BlankCanvas, item: CardItem, point: Point): BlankCanvas {
   const box = boxOf(canvas, item);
   const spot = clamp(canvas, item, point.x - box.width / 2, point.y - box.height / 2);

@@ -84,7 +84,7 @@ export default function Dropdown<T extends string | number>({
 
   return (
     <div
-      className={`min-w-0 ${prop ? 'tierbinder-prop' : swatchOnly ? 'flex' : 'flex gap-3 items-center'}`}
+      className={`min-w-0 ${prop ? 'tierbinder-prop' : swatchOnly ? 'flex flex-none' : 'flex gap-3 items-center'}`}
     >
       <span
         id={labelId}
