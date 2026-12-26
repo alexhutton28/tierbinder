@@ -23,8 +23,30 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-5);
+  gap: var(--spacing-4);
   align-items: center;
-  justify-content: center;
+  place-self: center;
   padding: var(--spacing-4);
+  text-align: center;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-3);
+}
+
+.line {
+  color: var(--tb-muted);
+}
+
+/* Apart from Bindey and his message, which read as one */
+.action {
+  align-self: stretch;
+  margin-top: var(--spacing-4);
+
+  @variant b7 {
+    align-self: center;
+  }
 }

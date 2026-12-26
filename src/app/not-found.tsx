@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FrameMessage } from './Frame';
 import styles from './not-found.module.css';
 import { SITE_NAME } from './site';
 import buttonStyles from './ui/Button.module.css';
@@ -28,19 +27,16 @@ export default function NotFound() {
           width={BINDEY_WIDTH}
           height={BINDEY_HEIGHT}
         />
-        <FrameMessage
-          title="Page Not Found"
-          actions={
-            <Link
-              href="/"
-              className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.large}`}
-            >
-              Go to TierBinder
-            </Link>
-          }
+        <div className={styles.message}>
+          <h1 className="tierbinder-heading">Page Not Found</h1>
+          <p className={styles.line}>This page didn&apos;t make the list.</p>
+        </div>
+        <Link
+          href="/"
+          className={`${buttonStyles.button} ${buttonStyles.primary} ${buttonStyles.large} ${styles.action}`}
         >
-          This page didn&apos;t make the list.
-        </FrameMessage>
+          Go to TierBinder
+        </Link>
       </div>
     </div>
   );
