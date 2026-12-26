@@ -21,6 +21,7 @@ import {
   faceOf,
   loadImage,
   mapLimit,
+  newId,
   proxied,
   resolveCard,
   resultKey,
@@ -2482,6 +2483,17 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     if (id) revealTrayCard(id);
   });
 
+  // The original stays selected. The copy can land far off (a full grid's goes to the end of
+  // the card tray), so the one-row tray shows it and screen readers hear where it went.
+  function duplicateFromMenu(id: string) {
+    const copyId = newId();
+    const placed = duplicateCard(graphic, id, copyId);
+    applyPlaced(placed);
+    if ('error' in placed || placed === graphic) return;
+    pendingReveal.current = copyId;
+    announce(cardNews(placed, copyId));
+  }
+
   // Showing, hiding or clearing the tray moves what the menu was anchored to, so it goes at
   // once rather than folding closed in the wrong place
   function runCardMenuItem(menu: CardMenu, label: string) {
@@ -2518,7 +2530,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       return;
     }
     if (label === 'View') viewCard(id);
-    if (label === 'Duplicate card') applyPlaced(duplicateCard(graphic, id));
+    if (label === 'Duplicate card') duplicateFromMenu(id);
     if (label === 'Remove card') removeCard(id);
     if (label === 'Replace top half') startPicking(id, 'top');
     if (label === 'Make split card' || label === 'Replace bottom half') startPicking(id, 'bottom');

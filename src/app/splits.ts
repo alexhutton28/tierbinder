@@ -46,13 +46,14 @@ export function separateCard(g: Graphic, id: string): Placed<Graphic> {
   return placeBeside(apart, id, bottom);
 }
 
-// A copy with its own id, next to it; a split card's copy is split too, with both halves
-export function duplicateCard(g: Graphic, id: string): Placed<Graphic> {
+// A copy with its own id (`copyId`), next to it; a split card's copy is split too, with both
+// halves
+export function duplicateCard(g: Graphic, id: string, copyId = newId()): Placed<Graphic> {
   const item = findCard(g, id);
   if (!item) return g;
   const copy: CardItem = {
     ...faceOf(item),
-    id: newId(),
+    id: copyId,
     kind: 'card',
     ...(item.split && { split: faceOf(item.split) }),
   };

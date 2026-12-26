@@ -131,7 +131,7 @@ export type GraphicType<G extends { kind: string }> = {
   // Alt+arrows; `small` with Shift. The graphic as it was where the card can't go further,
   // or null for down past the board's foot, where the editor takes it into the card tray.
   nudgeCard: (graphic: G, id: string, direction: Direction, small: boolean) => G | null;
-  // Next to the card with this id, as a split card's halves come apart
+  // Next to the card with this id: Unsplit's bottom half, Duplicate Card's copy
   addBeside: (graphic: G, id: string, item: CardItem) => Placed<G>;
   // `point` is the pointer's
   dropCard: (graphic: G, item: CardItem, point: Point) => Placed<G>;
