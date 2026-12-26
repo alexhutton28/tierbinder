@@ -1,11 +1,13 @@
 import type { Metadata, ResolvingMetadata } from 'next';
 import { boardPage, type BoardPage, type Game } from './games';
 
-// This and LAUNCHED are what to change when it moves to its real domain
-// (docs/notes/launch.md)
-export const SITE_URL = 'https://tierbinder.big-a.fun';
+// Where it lives (docs/notes/launch.md). The bare tierbinder.com redirects here in Vercel.
+export const SITE_URL = 'https://www.tierbinder.com';
 
-// Off until the real domain: pages carry `noindex`. Only production is ever indexed.
+// Addresses it used to live at, which redirect permanently to SITE_URL (next.config.ts)
+export const OLD_HOSTS = ['tierbinder.big-a.fun', 'tierbinder.vercel.app'];
+
+// Off until Alex decides to be listed: pages carry `noindex`. Only production is ever indexed.
 export const LAUNCHED = false;
 export const INDEXED = LAUNCHED && process.env.VERCEL_ENV === 'production';
 
