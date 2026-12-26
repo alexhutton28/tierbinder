@@ -3075,12 +3075,11 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
                     if (folded && !(e.target as Element).closest('button')) foldSidebar();
                   }}
                 >
-                  {/* The nav stays mounted, hidden */}
-                  {folded && (
-                    <div className={`${styles.foldedBrand} flex flex-1 min-w-0`}>
-                      <Logo />
-                    </div>
-                  )}
+                  {/* Both stay mounted, hidden, so the logo's mark has loaded before it's
+                  first shown, rather than popping in after the name */}
+                  <div className={`${styles.foldedBrand} flex flex-1 min-w-0`} hidden={!folded}>
+                    <Logo />
+                  </div>
                   <div
                     className="flex-1 min-w-0"
                     hidden={folded}
