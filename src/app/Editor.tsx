@@ -55,7 +55,7 @@ import {
 } from './canvas/tray';
 import { currentGraphic, newDoc, parseSaved, showing, type TierBinderDoc } from './document';
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
-import { joinCards, mapEveryCard, separateCard } from './splits';
+import { duplicateCard, joinCards, mapEveryCard, separateCard } from './splits';
 import { DEFAULT_TIER_COLORS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
 import { besideInPlace, cardNews, describeBoard, keyPlaces, placesOf } from './boardText';
@@ -2239,11 +2239,12 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     const choices = moveChoices(id);
     const move =
       choices.length === 1 ? [`${MOVE_ONE}${choices[0]}`] : choices.length ? [MOVE_TO] : [];
-    if (presenting) return ['View', ...move, 'Remove card'];
+    if (presenting) return ['View', ...move, 'Duplicate card', 'Remove card'];
     const items = split
       ? [
           'View',
           ...move,
+          'Duplicate card',
           'Remove card',
           'Replace top half',
           'Replace bottom half',
@@ -2251,7 +2252,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
           'Unsplit',
         ]
       : // Replace Card is out for now; a split card's halves can still be replaced
-        ['View', ...move, 'Remove card', 'Make split card'];
+        ['View', ...move, 'Duplicate card', 'Remove card', 'Make split card'];
     // Not the tray's only card, where Remove Card does the same
     const inTray = trayPlacements.some((p) => p.item.id === id);
     return inTray && graphic.tray.items.length > 1 ? [...items, 'Clear card tray'] : items;
@@ -2517,6 +2518,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       return;
     }
     if (label === 'View') viewCard(id);
+    if (label === 'Duplicate card') applyPlaced(duplicateCard(graphic, id));
     if (label === 'Remove card') removeCard(id);
     if (label === 'Replace top half') startPicking(id, 'top');
     if (label === 'Make split card' || label === 'Replace bottom half') startPicking(id, 'bottom');

@@ -29,14 +29,32 @@ export function joinCards(g: Graphic, id: string, bottomId: string): Graphic {
   });
 }
 
+// Next to the card with this id: on the board where the graphic puts it, in the tray just after
+function placeBeside(g: Graphic, id: string, item: CardItem): Placed<Graphic> {
+  const trayIndex = g.tray.items.findIndex((i) => i.id === id);
+  if (trayIndex < 0) return typeOf(g.kind).addBeside(g, id, item);
+  const tray: Tray | { error: string } = insertTrayCard(g.tray, item, trayIndex + 1);
+  return 'error' in tray ? tray : { ...g, tray };
+}
+
 // Its bottom half becomes a card of its own, next to it
 export function separateCard(g: Graphic, id: string): Placed<Graphic> {
   const face = findCard(g, id)?.split;
   if (!face) return g;
   const bottom: CardItem = { id: newId(), kind: 'card', ...face };
   const apart = mapEveryCard(g, (i) => (i.id === id ? { ...i, split: undefined } : i));
-  const trayIndex = apart.tray.items.findIndex((i) => i.id === id);
-  if (trayIndex < 0) return typeOf(g.kind).addBeside(apart, id, bottom);
-  const tray: Tray | { error: string } = insertTrayCard(apart.tray, bottom, trayIndex + 1);
-  return 'error' in tray ? tray : { ...apart, tray };
+  return placeBeside(apart, id, bottom);
+}
+
+// A copy with its own id, next to it; a split card's copy is split too, with both halves
+export function duplicateCard(g: Graphic, id: string): Placed<Graphic> {
+  const item = findCard(g, id);
+  if (!item) return g;
+  const copy: CardItem = {
+    ...faceOf(item),
+    id: newId(),
+    kind: 'card',
+    ...(item.split && { split: faceOf(item.split) }),
+  };
+  return placeBeside(g, id, copy);
 }
