@@ -18,9 +18,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(DEPLOY_URL),
   ...pageMetadata(SITE_NAME, SITE_DESCRIPTION, '/'),
   applicationName: SITE_NAME,
-  // Google may show the share image large in results and Discover
+  // Search engines may show the share image large in results
   robots: INDEXED
-    ? { index: true, follow: true, googleBot: { 'max-image-preview': 'large' } }
+    ? { index: true, follow: true, 'max-image-preview': 'large' }
     : { index: false, follow: false },
 };
 
