@@ -115,7 +115,7 @@ function tierGap(count: number, width: number, area: number) {
   return Math.min(gap, (area - width * count) / (count - 1));
 }
 
-export type TierPlacement = CardPlacement & { tierIndex: number };
+export type TierPlacement = CardPlacement & { targetIndex: number };
 
 export function layoutCards(list: TierList): TierPlacement[] {
   const rowHeight = tierHeight(list);
@@ -128,7 +128,7 @@ export function layoutCards(list: TierList): TierPlacement[] {
     const y = tierIndex * rowHeight + (rowHeight - height) / 2;
     return tier.items.map((item, i) => ({
       item,
-      tierIndex,
+      targetIndex: tierIndex,
       x: left + i * (width + gap),
       y,
       width,
@@ -145,7 +145,7 @@ export function tierAt(list: TierList, y: number) {
 export function dropTarget(list: TierList, draggedId: string, x: number, y: number) {
   const tierIndex = tierAt(list, y);
   const others = layoutCards(list).filter(
-    (p) => p.tierIndex === tierIndex && p.item.id !== draggedId
+    (p) => p.targetIndex === tierIndex && p.item.id !== draggedId
   );
   const index = others.filter((p) => p.x + p.width / 2 < x).length;
   return { tierIndex, index };

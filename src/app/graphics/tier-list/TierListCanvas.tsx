@@ -7,6 +7,7 @@ import CardNode from '../../canvas/CardNode';
 import { PETREL_50, PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300 } from '../../color';
 import { readDuration } from '../../ui/motion';
 import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
+import { textWidth } from '../../canvas/textWidth';
 import { selectedLast, type CanvasProps } from '../types';
 import {
   CARDS_PADDING,
@@ -85,7 +86,7 @@ export default React.memo(function TierListCanvas({
             listening={false}
           />
         ))}
-        {selectedLast(placements, selectedId).map(({ item, tierIndex, x, y, width, height }) => (
+        {selectedLast(placements, selectedId).map(({ item, targetIndex, x, y, width, height }) => (
           <CardNode
             key={item.id}
             item={item}
@@ -94,9 +95,9 @@ export default React.memo(function TierListCanvas({
             width={width}
             fontFamily={fontFamily}
             borderColor={
-              list.tierCardBorders ? list.tiers[tierIndex].color : item.split ? list.border : null
+              list.tierCardBorders ? list.tiers[targetIndex].color : item.split ? list.border : null
             }
-            dividerColor={list.tierCardBorders ? list.tiers[tierIndex].color : list.border}
+            dividerColor={list.tierCardBorders ? list.tiers[targetIndex].color : list.border}
             onSelect={() => onSelect(item.id)}
             onDeselect={() => onSelect(null)}
             onMenu={(menuX, menuY) => onCardMenu(item.id, menuX, menuY)}
@@ -372,14 +373,6 @@ function useFade(ref: React.RefObject<Konva.Node | null>, shown: boolean, token:
     tween.play();
     return () => tween.destroy();
   }, [ref, shown, token]);
-}
-
-// On-screen pixels
-function textWidth(text: string, fontFamily: string, size: number) {
-  measureContext ??= document.createElement('canvas').getContext('2d');
-  if (!measureContext) return 0;
-  measureContext.font = `${size}px ${fontFamily}`;
-  return measureContext.measureText(text).width;
 }
 
 const LABEL_PADDING = 6;

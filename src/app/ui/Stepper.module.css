@@ -1,0 +1,38 @@
+.stepper {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+
+/* Room for two digits, so the plus stays put under the pointer as the number changes */
+.value {
+  min-width: 2ch;
+  color: var(--tb-text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* `:not(:disabled)` to outweigh Button's hover and press, which leave out only `:disabled` */
+.stepper button[aria-disabled='true']:not(:disabled) {
+  opacity: 0.5;
+  background: none;
+  transform: none;
+  cursor: default;
+}
+
+.icon {
+  width: var(--tb-icon);
+  height: var(--tb-icon);
+  background: currentcolor;
+  mask: url('/plus.svg') center / contain no-repeat;
+}
+
+.minus {
+  mask-image: url('/minus.svg');
+}
+
+@media (pointer: coarse) {
+  .stepper button {
+    height: var(--tb-touch-target);
+  }
+}

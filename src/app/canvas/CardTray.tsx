@@ -21,6 +21,7 @@ import {
   type OneRow,
   type Tray,
 } from './tray';
+import { textWidth } from './textWidth';
 
 // Dark text needs more strength to read on a light tray (about 3:1 on Petrel 100) than
 // white does on a dark one
@@ -32,15 +33,6 @@ const ICON_GRID = 24;
 // 1px at 16px, as every icon's is
 const ICON_LINE = 1.5;
 const HINT_ICON_GAP = 4;
-
-let measureContext: CanvasRenderingContext2D | null = null;
-
-function textWidth(text: string, fontSize: number, fontFamily: string) {
-  measureContext ??= document.createElement('canvas').getContext('2d');
-  if (!measureContext) return 0;
-  measureContext.font = `${fontSize}px ${fontFamily}`;
-  return measureContext.measureText(text).width;
-}
 
 // Named `editor`: left out of exports
 function TrayHint({
@@ -59,7 +51,7 @@ function TrayHint({
   const color = dark ? HINT_DARK : HINT_LIGHT;
   const fontSize = TRAY_HINT_SIZE / (scale || 1);
   const gap = HINT_ICON_GAP / (scale || 1);
-  const textW = textWidth(TRAY_HINT, fontSize, fontFamily);
+  const textW = textWidth(TRAY_HINT, fontFamily, fontSize);
   const left = (width - (fontSize + gap + textW)) / 2;
   const icon = fontSize / ICON_GRID;
   return (

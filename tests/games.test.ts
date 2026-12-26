@@ -1,6 +1,8 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import nextConfig from '../next.config';
-import { GAMES, POKEMON, gameAt } from '../src/app/games';
+import { GRAPHIC_TYPES } from '../src/app/graphics';
+import { newDoc, showing } from '../src/app/document';
+import { GAMES, POKEMON, boardKindAt, boardPages, gameAt } from '../src/app/games';
 import { isShareHash, readShareHash, shareLink } from '../src/app/share';
 import { tierList } from './boards';
 
@@ -22,6 +24,32 @@ describe('game pages', () => {
     expect(gameAt('/pokemon-tcg')).toBe(POKEMON);
     expect(gameAt('/pokemon-tcg/')).toBe(POKEMON);
     expect(gameAt('/somewhere')).toBeUndefined();
+  });
+
+  // Links to these are shared, so an address that changes needs a redirect
+  it('gives each kind of board its own address and title', () => {
+    const pages = boardPages(POKEMON);
+    expect(pages.map((p) => [p.kind, p.path])).toEqual([
+      ['tier-list', '/pokemon-tcg/tier-list'],
+      ['grid', '/pokemon-tcg/grid'],
+      ['blank', '/pokemon-tcg/canvas'],
+    ]);
+    expect(pages.map((p) => p.kind)).toEqual(GRAPHIC_TYPES.map((t) => t.kind));
+    expect(new Set(pages.map((p) => p.title)).size).toBe(pages.length);
+    for (const { kind, path } of pages) {
+      expect(boardKindAt(POKEMON, `${path}/`)).toBe(kind);
+      expect(gameAt(path)).toBe(POKEMON);
+    }
+    expect(boardKindAt(POKEMON, '/pokemon-tcg')).toBeUndefined();
+    expect(gameAt('/pokemon-tcg/nothing')).toBeUndefined();
+  });
+
+  it('opens a kind of board without touching the others', () => {
+    const doc = newDoc();
+    const grid = showing(doc, 'grid');
+    expect(grid.kind).toBe('grid');
+    expect(grid.graphics['tier-list']).toBe(doc.graphics['tier-list']);
+    expect(showing(showing(grid, 'tier-list'), 'grid').graphics.grid).toBe(grid.graphics.grid);
   });
 
   // A permanent redirect stays in browsers, so / could never become a page of its own

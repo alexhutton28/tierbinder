@@ -1,5 +1,5 @@
 import type { Metadata, ResolvingMetadata } from 'next';
-import type { Game } from './games';
+import { boardPage, type BoardPage, type Game } from './games';
 
 // This and LAUNCHED are what to change when it moves to its real domain
 // (docs/notes/launch.md)
@@ -27,17 +27,30 @@ export function pageMetadata(title: string, description: string, path: string): 
   };
 }
 
+export const pageTitle = (title: string) => `${title} | ${SITE_NAME}`;
+
 // A page's own share card replaces the layout's whole, so its image is passed on
-export async function gameMetadata(game: Game, parent: ResolvingMetadata): Promise<Metadata> {
+async function withCard(
+  { title, description, path }: { title: string; description: string; path: string },
+  canonical: string,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
   const { openGraph, twitter } = await parent;
-  const page = pageMetadata(`${game.title} | ${SITE_NAME}`, game.description, game.path);
+  const page = pageMetadata(pageTitle(title), description, path);
   return {
     ...page,
     openGraph: { ...page.openGraph, images: openGraph?.images },
     twitter: { ...page.twitter, images: twitter?.images },
-    alternates: { canonical: `${SITE_URL}${game.path}` },
+    alternates: { canonical: `${SITE_URL}${canonical}` },
   };
 }
+
+export const boardMetadata = (page: BoardPage, parent: ResolvingMetadata) =>
+  withCard(page, page.path, parent);
+
+// A game's own address starts as a tier list, so searches are given that page instead
+export const gameMetadata = (game: Game, parent: ResolvingMetadata) =>
+  withCard(game, boardPage(game, 'tier-list').path, parent);
 
 // Petrel 950, for the browser bar and the manifest, which can't read the CSS tokens
 export const THEME_COLOR = '#12171A';

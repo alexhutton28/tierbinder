@@ -18,6 +18,12 @@ export function currentGraphic(doc: TierBinderDoc): Graphic {
   return doc.graphics[doc.kind]!;
 }
 
+export function showing(doc: TierBinderDoc, kind: GraphicKind): TierBinderDoc {
+  if (doc.kind === kind) return doc;
+  const graphics = { ...doc.graphics, [kind]: doc.graphics[kind] ?? typeOf(kind).create() };
+  return { ...doc, kind, graphics };
+}
+
 export function parseGraphic(value: unknown): Graphic | null {
   const kind = (value as { kind?: string } | null | undefined)?.kind;
   const type = kind ? typeOf(kind as GraphicKind) : undefined;
