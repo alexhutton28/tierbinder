@@ -1,12 +1,18 @@
 'use client';
 
 import { useEffect } from 'react';
-import { gameAt, POKEMON } from './games';
+import { gameAt } from './games';
 import MessagePage from './MessagePage';
 import Button from './ui/Button';
 
 function startNew() {
-  const { storageKey } = gameAt(location.pathname) ?? POKEMON;
+  const game = gameAt(location.pathname);
+  // A page with no board of its own mustn't set a game's aside
+  if (game) setAside(game.storageKey);
+  location.reload();
+}
+
+function setAside(storageKey: string) {
   const backupKey = `${storageKey}-backup`;
   try {
     const saved = localStorage.getItem(storageKey);
@@ -19,7 +25,6 @@ function startNew() {
   } catch {
     // Storage blocked: the page couldn't have read a board either, so reloading is enough
   }
-  location.reload();
 }
 
 // If the saved board is what breaks the editor, every reload would break again, so Start a
