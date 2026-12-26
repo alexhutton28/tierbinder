@@ -1,6 +1,14 @@
 import { DEFAULT_SEARCH, type SearchOptions } from '../searchOptions';
-import { fallbackSetCards, lookupFallback, searchFallback } from './fallback';
-import { isPreview, lookupPreview, previewSetCards, searchPreviews } from './previews';
+import { compactName, planSearch } from '../cardNames';
+import { CARD_SETS } from '../sets';
+import { fallbackSetCards, lookupFallback, savedNames, searchFallback } from './fallback';
+import {
+  isPreview,
+  lookupPreview,
+  PREVIEW_NAMES,
+  previewSetCards,
+  searchPreviews,
+} from './previews';
 import * as tcgdex from './tcgdex';
 import type { CardResult, Found } from './tcgdex';
 
@@ -80,16 +88,86 @@ export async function searchCards(
   }
   const onlyPreviews = options.sets.length > 0 && options.sets.every(isPreview);
   const inSets = (card: Found) => !options.sets.length || options.sets.includes(card.set);
-  const previews = searchPreviews(query);
-  const { answer, fallback } = onlyPreviews
-    ? { answer: [], fallback: false }
-    : await orFallback(
-        () => tcgdex.searchCards(query),
-        () => searchFallback(query),
-        (cards) => cards.some(inSets) || previews.some(inSets)
-      );
+
+  const plan = planSearch(query, await cardNames());
+  const matches = plan?.matches ?? (() => false);
+  // No name reads like "TWM 130", so it's a set and number
+  if (!plan?.asTyped) {
+    const byNumber = await searchByNumber(query);
+    if (byNumber) {
+      const results = arranged([{ ...byNumber.card, date: '' }].filter(inSets), options);
+      return { results, fallback: byNumber.fallback };
+    }
+  }
+
+  let previews = searchPreviews(matches);
+  const ask = (spellings: string[]) =>
+    // An empty name would list every card
+    onlyPreviews || !spellings[0]
+      ? { answer: [], fallback: false }
+      : orFallback(
+          () => tcgdex.searchCards(spellings),
+          () => searchFallback(matches),
+          (cards) => cards.some(inSets) || previews.some(inSets)
+        );
+
+  // As typed too, for cards newer than the saved names
+  const typed = asTypedSpellings(query);
+  let { answer, fallback } = await ask(
+    plan?.asTyped
+      ? [
+          ...plan.spellings,
+          ...typed.filter((t) => !plan.spellings.some((s) => t.toLowerCase().includes(s))),
+        ]
+      : typed
+  );
+  if (plan && !plan.asTyped && !fallback) {
+    if (answer.length) {
+      // Found as typed, so the previews' guesses don't belong
+      previews = [];
+    } else {
+      ({ answer, fallback } = await ask(plan.spellings));
+      answer = answer.filter((card) => matches(card.name));
+    }
+  }
   const found = [...answer, ...previews];
   return { results: arranged(found.filter(inSets), options), fallback };
+}
+
+let names: Promise<string[]> | undefined;
+function cardNames(): Promise<string[]> {
+  names ??= savedNames().then(
+    (saved) => [...new Set([...saved, ...PREVIEW_NAMES])],
+    (e) => {
+      // Searches still work as typed without them
+      console.error('The saved names failed to load:', e);
+      names = undefined;
+      return [];
+    }
+  );
+  return names;
+}
+
+// Phones type ’, and TCGdex has some names with each. A | would separate names.
+function asTypedSpellings(query: string) {
+  const plain = query.replaceAll('|', ' ').replaceAll('’', "'").trim();
+  return [...new Set([plain, plain.replaceAll("'", '’')])];
+}
+
+const SET_CODES = new Set(CARD_SETS.map((set) => set.code));
+// "TWM 130", "TWM 130/167" or, as bulk import has it, "Dragapult ex TWM 130"
+const BY_NUMBER = /^(?:(.+)\s)?([A-Z0-9.-]{1,8})\s+([A-Z]*\d[A-Z0-9-]*)(?:\/[A-Z0-9]+)?$/i;
+
+async function searchByNumber(query: string) {
+  const [, name = '', set = '', number = ''] = query.match(BY_NUMBER) ?? [];
+  const code = set.toUpperCase();
+  if (!SET_CODES.has(code) || !tcgdex.isCardRef(code, number)) return null;
+  // "charizard ex 6" isn't card 6 of the set EX, even though that's a Charizard
+  if (name && code === 'EX' && set !== code) return null;
+  const { card, fallback } = await lookupCard(code, number.toUpperCase());
+  // Nor is "Charizard EX 4" card 4, a different Pokémon
+  if (!card || !compactName(card.name).includes(compactName(name))) return null;
+  return { card, fallback };
 }
 
 function arranged(results: Found[], options: SearchOptions): CardResult[] {

@@ -12,17 +12,26 @@
 //   Dragapult ex TWM 130 / Pidgeot ex   <- a split card: top / bottom
 
 import type { CardItem } from './cards';
+import { CARD_SETS } from './sets';
 
-export type ImportCard = { name: string; set?: string; number?: string };
+// `sure` is false where the set may be the end of the name, so the card must have the name too
+export type ImportCard = { name: string; set?: string; number?: string; sure?: false };
 export type ImportLine = ImportCard & { line: number; split?: ImportCard };
 export type ImportGroup = { name?: string; cards: ImportLine[] };
 export type ResolvedGroup = { name?: string; items: CardItem[] };
 
-const WITH_SET = /^(.+?)\s+([A-Z][A-Z0-9-]{1,7})\s+([A-Za-z0-9-]{1,8})$/;
+const WITH_SET = /^(.+?)\s+([A-Z][A-Z0-9-]{1,7})\s+([A-Za-z0-9-]{1,8})(\/[A-Za-z0-9]+)?$/;
+const SET_CODES = new Set(CARD_SETS.map((set) => set.code));
 
 function parseCard(text: string): ImportCard {
   const match = text.trim().match(WITH_SET);
-  return match ? { name: match[1], set: match[2], number: match[3] } : { name: text.trim() };
+  if (!match) return { name: text.trim() };
+  const [, name, set, number, total] = match;
+  // "Umbreon VMAX 215/203" has no set
+  if (total && !SET_CODES.has(set)) return { name: text.trim() };
+  // Nor, most likely, has "Charizard EX 12/106", though EX is Expedition's code
+  const sure = !total && set !== 'EX';
+  return { name, set, number, ...(!sure && { sure }) };
 }
 
 // `tray` is the cards before the first `#`
