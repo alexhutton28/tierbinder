@@ -63,27 +63,3 @@
   color: var(--tb-muted);
   text-align: center;
 }
-
-.message {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  align-items: center;
-  max-width: var(--tb-dialog-width);
-  text-align: center;
-}
-
-.actions {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: var(--spacing-3);
-  width: 100%;
-  margin-top: var(--spacing-3);
-
-  @variant b7 {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-}
