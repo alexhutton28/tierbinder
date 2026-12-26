@@ -4,6 +4,7 @@ import { GRAPHIC_TYPES } from '../src/app/graphics';
 import { newDoc, showing } from '../src/app/document';
 import { GAMES, POKEMON, boardKindAt, boardPages, gameAt } from '../src/app/games';
 import { isShareHash, readShareHash, shareLink } from '../src/app/share';
+import { OLD_HOSTS, SITE_URL } from '../src/app/site';
 import { tierList } from './boards';
 
 afterAll(() => vi.unstubAllGlobals());
@@ -54,8 +55,35 @@ describe('game pages', () => {
 
   // A permanent redirect stays in browsers, so / could never become a page of its own
   it('sends the old address to Pokémon, for now', async () => {
-    const [home] = (await nextConfig.redirects?.()) ?? [];
+    const home = (await nextConfig.redirects?.())?.find(({ source }) => source === '/');
     expect(home).toEqual({ source: '/', destination: '/pokemon-tcg', permanent: false });
+  });
+
+  // Next matches a `has` value as new RegExp(`^${value}$`) against the host
+  it('moves only the old addresses to the real one, for good', async () => {
+    const redirects = (await nextConfig.redirects?.()) ?? [];
+    const movedFrom = (host: string) =>
+      redirects.filter(({ has }) =>
+        has?.some((item) => item.type === 'host' && new RegExp(`^${item.value}$`).test(host))
+      );
+    for (const host of OLD_HOSTS) {
+      expect(movedFrom(host)).toEqual([
+        expect.objectContaining({
+          source: '/:path*',
+          destination: `${SITE_URL}/:path*`,
+          permanent: true,
+        }),
+      ]);
+    }
+    for (const host of [
+      new URL(SITE_URL).host,
+      'tierbinder.com',
+      'tierbinder-git-main-alex-huttons-projects.vercel.app',
+      'tierbinder-abc123-alex-huttons-projects.vercel.app',
+      'tierbinderxbig-a.fun',
+    ]) {
+      expect(movedFrom(host)).toEqual([]);
+    }
   });
 
   it('puts the game’s page in its share links', async () => {
