@@ -56,6 +56,18 @@ describe('matching card names', () => {
     ]);
   });
 
+  it('keeps to names with the apostrophe typed, while there are any', () => {
+    const names = ["N's Zoroark ex", 'N’s Reshiram', 'Transceiver', "Farfetch'd"];
+    const found = (query: string) => {
+      const plan = planSearch(query, names);
+      return names.filter((name) => plan?.matches(name));
+    };
+    expect(found("n's")).toEqual(["N's Zoroark ex", 'N’s Reshiram']);
+    expect(found('N’s')).toEqual(["N's Zoroark ex", 'N’s Reshiram']);
+    expect(planSearch("n's", names)?.spellings).toEqual(["n's", 'n’s']);
+    expect(found("trans'ceiver")).toEqual(['Transceiver']);
+  });
+
   it('needs a word of the name for each word typed', () => {
     expect(matching('mewtwo mew')).toEqual(['Mew & Mewtwo-GX']);
   });
@@ -106,6 +118,7 @@ describe('the default print of a loosely typed name', () => {
   it('takes -EX for the older cards, however they’re spelled', () => {
     const found = [print('Charizard ex', 'PAF'), print('Charizard EX', 'EVO')];
     expect(defaultPrint(found, 'Charizard-EX')?.set).toBe('EVO');
+    expect(defaultPrint(found, 'charizard-ex')?.set).toBe('EVO');
     expect(defaultPrint(found, 'Charizard ex')?.set).toBe('PAF');
   });
 
@@ -158,6 +171,14 @@ describe('the search route’s source', () => {
   it('doesn’t show another card when the name before the number is wrong', async () => {
     answers = (path) => (path === '/sets/sv06/130' ? dragapult : []);
     expect(await search('Pikachu TWM 130')).toEqual([]);
+  });
+
+  it('takes ex after a name for the card, not the set EX', async () => {
+    const charizard = { ...dragapult, id: 'ecard1-6', localId: '6', name: 'Charizard' };
+    answers = (path) => (path.startsWith('/sets/ecard1/6') ? charizard : []);
+    expect(await search('charizard ex 6')).toEqual([]);
+    expect(await search('Charizard EX 6')).toEqual(['Charizard EX 6']);
+    expect(await search('ex 6')).toEqual(['Charizard EX 6']);
   });
 
   it('reads the name before a number as loosely as any other', async () => {

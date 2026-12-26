@@ -162,8 +162,10 @@ async function searchByNumber(query: string) {
   const [, name = '', set = '', number = ''] = query.match(BY_NUMBER) ?? [];
   const code = set.toUpperCase();
   if (!SET_CODES.has(code) || !tcgdex.isCardRef(code, number)) return null;
+  // "charizard ex 6" isn't card 6 of the set EX, even though that's a Charizard
+  if (name && code === 'EX' && set !== code) return null;
   const { card, fallback } = await lookupCard(code, number.toUpperCase());
-  // "Charizard ex 4" isn't card 4 of the set EX
+  // Nor is "Charizard EX 4" card 4, a different Pokémon
   if (!card || !compactName(card.name).includes(compactName(name))) return null;
   return { card, fallback };
 }

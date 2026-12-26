@@ -25,6 +25,7 @@ function foldMapped(text: string) {
 }
 
 export const foldName = (text: string) => foldMapped(text).folded.trimEnd();
+const straight = (text: string) => text.toLowerCase().replaceAll('’', "'");
 export const compactName = (text: string) => foldName(text).replaceAll(' ', '');
 
 export type SearchPlan = {
@@ -147,6 +148,15 @@ const MAX_GUESSES = 24;
 export function planSearch(query: string, names: string[]): SearchPlan | null {
   const typed = foldName(query);
   if (!typed) return null;
+
+  // Without its apostrophe, "n's" is also in Transceiver
+  const literal = straight(query).trim();
+  if (literal.includes("'")) {
+    const matches = (name: string) => straight(name).includes(literal);
+    const spellings = [literal, literal.replaceAll("'", '’')];
+    if (names.some(matches)) return { matches, asTyped: true, spellings };
+  }
+
   const folded = names.map(foldName);
   const plan = planFor(typed, names, folded);
   if (plan) return plan;

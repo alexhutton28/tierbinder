@@ -82,6 +82,12 @@ export function toItem(card: CardResult): CardItem {
 async function resolveFace(card: ImportCard): Promise<CardFace | null> {
   if (card.set && card.number) {
     const found = await fetchCard(card.set, card.number);
+    if (card.sure === false) {
+      // Not searched for by name either: that's missing its end if the set was part of it
+      const named =
+        isJapanese(card.name) || compactName(found?.name ?? '').includes(compactName(card.name));
+      return found && named ? toFace(found) : null;
+    }
     if (found) return toFace(found);
   }
   // A failed search reports the card as not found, as an empty one does
@@ -114,7 +120,7 @@ export function defaultPrint(found: CardResult[], name: string): CardResult | un
   const exact = found.filter((r) => plainName(r.name) === plainName(name));
   const alike = found.filter((r) => compactName(r.name) === typed);
   // -EX is how the XY era's cards are printed, but TCGdex spells some "Charizard EX"
-  const older = name.trim().endsWith('-EX') ? alike.filter((r) => r.name.endsWith('EX')) : [];
+  const older = /-ex$/i.test(name.trim()) ? alike.filter((r) => r.name.endsWith('EX')) : [];
   const spelled = older.length ? older : alike;
   // The search also corrects typos and reorders words, which an import shouldn't take as the
   // card meant. A Japanese name finds cards by their English ones.
