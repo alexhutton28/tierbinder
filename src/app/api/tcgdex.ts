@@ -130,8 +130,9 @@ export async function lookupCard(code: string, number: string): Promise<CardResu
 
 export type Found = CardResult & { date: string };
 
-export async function searchCards(query: string): Promise<Found[]> {
-  const params = new URLSearchParams({ name: query });
+// Cards whose names hold any of the spellings, as TCGdex spells them: it ignores only case
+export async function searchCards(spellings: string[]): Promise<Found[]> {
+  const params = new URLSearchParams({ name: spellings.join('|') });
   const cards = (await get<BriefCard[]>(`/cards?${params}`)) ?? [];
   const setIds = [...new Set(cards.map(setOf))];
   const sets = new Map(

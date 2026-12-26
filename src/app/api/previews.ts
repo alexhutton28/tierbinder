@@ -28,11 +28,14 @@ function toFound(code: string, [number, name, , id]: PreviewCard): Found {
 
 export const isPreview = (code: string) => code.toUpperCase() in sets;
 
-export function searchPreviews(query: string): Found[] {
-  const q = query.toLowerCase();
+export const PREVIEW_NAMES = Object.values(cards).flatMap((list) =>
+  list.flatMap(([, name, japanese]) => [name, japanese])
+);
+
+export function searchPreviews(matches: (name: string) => boolean): Found[] {
   return Object.entries(cards).flatMap(([code, list]) =>
     list
-      .filter(([, name, japanese]) => name.toLowerCase().includes(q) || japanese.includes(query))
+      .filter(([, name, japanese]) => matches(name) || matches(japanese))
       .map((card) => toFound(code, card))
   );
 }

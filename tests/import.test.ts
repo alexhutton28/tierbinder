@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { defaultPrint, type CardResult } from '../src/app/cards';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defaultPrint, resolveCard, type CardResult } from '../src/app/cards';
 import { importCards } from '../src/app/graphics/tier-list/model';
 import { typeOf } from '../src/app/graphics';
 import { parseImport } from '../src/app/importText';
@@ -41,6 +41,12 @@ describe('bulk import text', () => {
         { name: 'Two\nLines', cards: [] },
       ],
     });
+  });
+
+  it('reads a number with its set’s size, as printed', () => {
+    expect(parseImport('Dragapult ex TWM 130/167').tray).toEqual([
+      { name: 'Dragapult ex', set: 'TWM', number: '130', sure: false, line: 1 },
+    ]);
   });
 
   it('doesn’t take part of a name for a set', () => {
@@ -143,6 +149,59 @@ describe('a card imported by name alone', () => {
   it('is the newest print containing it when none has exactly that name', () => {
     expect(defaultPrint(results, 'Chariz')).toMatchObject({ set: 'ASC' });
     expect(defaultPrint([], 'Charizard')).toBeUndefined();
+  });
+});
+
+describe('a card imported by set and number', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const cards: Record<string, string> = {
+    'EX 6': 'Charizard',
+    'EX 12': 'Feraligatr',
+    'EX 54': 'Meganium',
+    'TWM 130': 'Dragapult ex',
+    'SVE 1': 'Grass Energy',
+    'M7 30': 'Mega Absol Z ex',
+  };
+  // Name searches find the plain Pokémon, as TCGdex does for a shortened name
+  const imported = async (line: string) => {
+    vi.stubGlobal('fetch', async (url: string) => {
+      const { pathname, searchParams: q } = new URL(url, 'https://example.com');
+      const found = (name: string, set: string, number: string) => ({ name, set, number });
+      if (pathname === '/api/search') {
+        const query = q.get('q')!;
+        const plain = ['Umbreon', 'Charizard', 'Mewtwo', 'Dragapult ex'].includes(query);
+        return Response.json({ results: plain ? [found(query, 'PRE', '1')] : [] });
+      }
+      const [set, number] = [q.get('set')!, q.get('number')!];
+      const name = cards[`${set} ${number}`];
+      return name ? Response.json(found(name, set, number)) : new Response(null, { status: 404 });
+    });
+    const card = await resolveCard(parseImport(line).tray[0]);
+    return card && `${card.name} ${card.set} ${card.number}`;
+  };
+
+  it.each([
+    'Umbreon VMAX 215/203',
+    'Charizard GX 9/68',
+    'Mewtwo VSTAR 86/78',
+    'Charizard EX 12/106',
+    'Mewtwo EX 54/99',
+    'Charizard EX 12',
+    'Charizard EX 200',
+  ])('doesn’t import another card for %s', async (line) => {
+    expect(await imported(line)).toBeNull();
+  });
+
+  it.each([
+    ['Dragapult ex TWM 130/167', 'Dragapult ex TWM 130'],
+    ['Charizard EX 6/165', 'Charizard EX 6'],
+    ['Mega Absol Z ex M7 30/080', 'Mega Absol Z ex M7 30'],
+    // A deck list's name for a card may not be TCGdex's
+    ['Basic Grass Energy SVE 1', 'Grass Energy SVE 1'],
+    ['Dragapult ex TWM 999', 'Dragapult ex PRE 1'],
+  ])('imports %s', async (line, card) => {
+    expect(await imported(line)).toBe(card);
   });
 });
 
