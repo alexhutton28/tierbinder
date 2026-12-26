@@ -2,8 +2,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import nextConfig from '../next.config';
 import { GRAPHIC_TYPES } from '../src/app/graphics';
 import { newDoc, showing } from '../src/app/document';
-import { GAMES, POKEMON, boardKindAt, boardPages, gameAt } from '../src/app/games';
+import { GAMES, POKEMON, boardKindAt, boardPage, boardPages, gameAt } from '../src/app/games';
 import { isShareHash, readShareHash, shareLink } from '../src/app/share';
+import { SITE_DESCRIPTION, SITE_URL, scriptJson, structuredData } from '../src/app/site';
 import { tierList } from './boards';
 
 afterAll(() => vi.unstubAllGlobals());
@@ -64,5 +65,35 @@ describe('game pages', () => {
     expect(url.pathname).toBe('/pokemon-tcg');
     expect(isShareHash(url.hash)).toBe(true);
     expect(await readShareHash(url.hash)).not.toBeNull();
+  });
+});
+
+describe('search listings', () => {
+  // Google cuts a description off past about 160 characters
+  it('describes every page in what a search result shows', () => {
+    const pages = GAMES.flatMap((game) => [game, ...boardPages(game)]);
+    for (const { description } of [{ description: SITE_DESCRIPTION }, ...pages]) {
+      expect(description.length).toBeGreaterThan(70);
+      expect(description.length).toBeLessThanOrEqual(160);
+      expect(description).not.toContain('%');
+    }
+  });
+
+  it('names the page’s canonical address in its structured data', () => {
+    const page = boardPage(POKEMON, 'grid');
+    const [site, app] = structuredData(page)['@graph'];
+    expect(site).toMatchObject({ '@type': 'WebSite', name: 'TierBinder', url: `${SITE_URL}/` });
+    expect(app).toMatchObject({
+      '@type': 'WebApplication',
+      name: page.title,
+      url: `${SITE_URL}/pokemon-tcg/grid`,
+      isAccessibleForFree: true,
+    });
+  });
+
+  it('keeps structured data from closing its script tag', () => {
+    const text = scriptJson({ name: '</script><script>alert(1)</script>' });
+    expect(text).not.toContain('<');
+    expect(JSON.parse(text)).toEqual({ name: '</script><script>alert(1)</script>' });
   });
 });

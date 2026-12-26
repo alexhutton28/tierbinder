@@ -1,7 +1,7 @@
 # TierBinder
 
-Alex Hutton's TCG graphics tool, live at tierbinder.big-a.fun and kept out of search with
-`noindex` until it has its real domain (`LAUNCHED` in `site.ts`, see `docs/notes/launch.md`).
+Alex Hutton's TCG graphics tool, live at tierbinder.big-a.fun and listed in search on
+production only (`LAUNCHED` in `site.ts`; previews keep `noindex`, see `docs/notes/launch.md`).
 The goal is to be the best TCG tier list maker; other graphics are a bonus. It moved here from big-a-website, whose issues and PRs old
 commits link to. Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS v4, Konva,
 deployed on Vercel's Hobby plan.

@@ -1,8 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { Frame, FrameLine } from './Frame';
-import type { Game } from './games';
+import { boardKindAt, boardPage, gameAt, type Game } from './games';
 import styles from './Loader.module.css';
 import type { Pool } from './pools';
 
@@ -14,10 +15,20 @@ export default function Loader(props: { game: Game; newestPool: Pool | null }) {
   return <Editor {...props} />;
 }
 
+// The page's title, as the editor's h1 says it, so the server's HTML has it for crawlers
+function pageHeading(pathname: string) {
+  const game = gameAt(pathname);
+  if (!game) return 'TierBinder';
+  const kind = boardKindAt(game, pathname);
+  return kind ? boardPage(game, kind).title : game.title;
+}
+
 // `error`: offline, or a deploy replaced the chunk since the page loaded
 function Loading({ error }: { error?: Error | null }) {
+  const pathname = usePathname();
   return (
     <Frame>
+      <h1 className="sr-only">{pageHeading(pathname)}</h1>
       {error ? (
         <FrameLine>Couldn&apos;t Load TierBinder; Reload the Page</FrameLine>
       ) : (

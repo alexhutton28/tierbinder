@@ -15,7 +15,8 @@ export const POKEMON: Game = {
   name: 'Pokémon TCG',
   path: '/pokemon-tcg',
   title: 'Pokémon TCG Tier List Maker',
-  description: 'Make Pokémon TCG tier lists and graphics.',
+  description:
+    'Make Pokémon TCG tier lists and graphics with any card, from Base Set to the newest Japanese set. Free, with no sign-up: export an image or share a link.',
   // From before games had pages: another key would lose everyone's boards
   storageKey: 'tierbinder-doc',
 };
@@ -23,25 +24,30 @@ export const POKEMON: Game = {
 export const GAMES = [POKEMON];
 
 // Each kind of board's address under its game's, in the type dropdown's order. A shared
-// address outlives a rename here: redirect the old one in next.config.ts.
+// address outlives a rename here: redirect the old one in next.config.ts. Descriptions are
+// what search results show under the title, so each stays under 160 characters
+// (docs/notes/launch.md).
 const BOARDS: { kind: GraphicKind; slug: string; title: string; description: string }[] = [
   {
     kind: 'tier-list',
     slug: 'tier-list',
     title: 'Tier List Maker',
-    description: 'Make and share % tier lists.',
+    description:
+      'Make a % tier list with any card, from Base Set to the newest set. Drag cards into your own tiers, then export an image or share a link.',
   },
   {
     kind: 'grid',
     slug: 'grid',
     title: 'Grid Maker',
-    description: 'Make a grid of % cards, like your year in decks.',
+    description:
+      'Make a grid of % cards, like your year in decks or a binder page. Search any card, fill the slots, then export an image or share a link.',
   },
   {
     kind: 'blank',
     slug: 'canvas',
     title: 'Graphics Maker',
-    description: 'Arrange % cards and draw on a blank canvas.',
+    description:
+      'Arrange % cards and draw on a blank canvas, for deck lists, collages and more. Place any card anywhere, then export an image or share a link.',
   },
 ];
 

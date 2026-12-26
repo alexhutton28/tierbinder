@@ -5,8 +5,9 @@ import { boardPage, type BoardPage, type Game } from './games';
 // (docs/notes/launch.md)
 export const SITE_URL = 'https://tierbinder.big-a.fun';
 
-// Off until the real domain: pages carry `noindex`. Only production is ever indexed.
-export const LAUNCHED = false;
+// Listed in search on the real domain. Off, every page carries `noindex`. Only production is
+// ever indexed, so preview deployments stay out.
+export const LAUNCHED = true;
 export const INDEXED = LAUNCHED && process.env.VERCEL_ENV === 'production';
 
 // A preview deployment's own address, so its share card can be checked before it ships
@@ -16,7 +17,8 @@ export const DEPLOY_URL =
     : SITE_URL;
 
 export const SITE_NAME = 'TierBinder';
-export const SITE_DESCRIPTION = 'Make TCG tier lists and graphics.';
+export const SITE_DESCRIPTION =
+  'Make trading card game tier lists and graphics with any card. Free, with no sign-up: drag cards into tiers, then export an image or share a link.';
 
 export function pageMetadata(title: string, description: string, path: string): Metadata {
   return {
@@ -51,6 +53,43 @@ export const boardMetadata = (page: BoardPage, parent: ResolvingMetadata) =>
 // A game's own address starts as a tier list, so searches are given that page instead
 export const gameMetadata = (game: Game, parent: ResolvingMetadata) =>
   withCard(game, boardPage(game, 'tier-list').path, parent);
+
+// What search engines read as the site's name and as a free web app (schema.org JSON-LD),
+// for the page at `path`; JsonLd.tsx writes it into the page
+export function structuredData({
+  title,
+  description,
+  path,
+}: {
+  title: string;
+  description: string;
+  path: string;
+}) {
+  const site = `${SITE_URL}/`;
+  const url = `${SITE_URL}${path}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', '@id': `${site}#website`, name: SITE_NAME, url: site },
+      {
+        '@type': 'WebApplication',
+        '@id': `${url}#app`,
+        name: title,
+        url,
+        description,
+        applicationCategory: 'DesignApplication',
+        operatingSystem: 'Any',
+        browserRequirements: 'Requires JavaScript',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+        isPartOf: { '@id': `${site}#website` },
+      },
+    ],
+  };
+}
+
+// JSON inside a <script>: `<` escaped, so no text in it can close the tag
+export const scriptJson = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
 
 // Petrel 950, for the browser bar and the manifest, which can't read the CSS tokens
 export const THEME_COLOR = '#12171A';

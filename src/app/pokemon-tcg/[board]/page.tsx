@@ -1,5 +1,6 @@
 import type { ResolvingMetadata } from 'next';
 import { POKEMON, boardPages } from '../../games';
+import JsonLd from '../../JsonLd';
 import { boardMetadata } from '../../site';
 
 type Props = { params: Promise<{ board: string }> };
@@ -8,14 +9,15 @@ type Props = { params: Promise<{ board: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => boardPages(POKEMON).map(({ slug }) => ({ board: slug }));
 
-export async function generateMetadata({ params }: Props, parent: ResolvingMetadata) {
+const pageFor = async ({ params }: Props) => {
   const { board } = await params;
-  return boardMetadata(
-    boardPages(POKEMON).find(({ slug }) => slug === board)!,
-    parent
-  );
+  return boardPages(POKEMON).find(({ slug }) => slug === board)!;
+};
+
+export async function generateMetadata(props: Props, parent: ResolvingMetadata) {
+  return boardMetadata(await pageFor(props), parent);
 }
 
-export default function Page() {
-  return null;
+export default async function Page(props: Props) {
+  return <JsonLd page={await pageFor(props)} />;
 }
