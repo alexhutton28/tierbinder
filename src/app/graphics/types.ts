@@ -104,6 +104,9 @@ export type GraphicType<G extends { kind: string }> = {
   // Left, right, Home and End go through the whole board's cards in order rather than one
   // place's (the grid, whose slots hold one each)
   onePlace?: true;
+  // The card menu has Duplicate Card, for its cards and the card tray's (the grid only, as Alex
+  // asked: not tier lists or the blank canvas)
+  duplicates?: true;
   // Null removes the card
   mapCards: (graphic: G, change: (item: CardItem) => CardItem | null) => G;
   // Clear Board: cards and ink gone, styles (names, colors, card size) kept

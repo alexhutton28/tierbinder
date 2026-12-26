@@ -2240,12 +2240,13 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     const choices = moveChoices(id);
     const move =
       choices.length === 1 ? [`${MOVE_ONE}${choices[0]}`] : choices.length ? [MOVE_TO] : [];
-    if (presenting) return ['View', ...move, 'Duplicate card', 'Remove card'];
+    const duplicate = type.duplicates ? ['Duplicate card'] : [];
+    if (presenting) return ['View', ...move, ...duplicate, 'Remove card'];
     const items = split
       ? [
           'View',
           ...move,
-          'Duplicate card',
+          ...duplicate,
           'Remove card',
           'Replace top half',
           'Replace bottom half',
@@ -2253,7 +2254,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
           'Unsplit',
         ]
       : // Replace Card is out for now; a split card's halves can still be replaced
-        ['View', ...move, 'Duplicate card', 'Remove card', 'Make split card'];
+        ['View', ...move, ...duplicate, 'Remove card', 'Make split card'];
     // Not the tray's only card, where Remove Card does the same
     const inTray = trayPlacements.some((p) => p.item.id === id);
     return inTray && graphic.tray.items.length > 1 ? [...items, 'Clear card tray'] : items;
