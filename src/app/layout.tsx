@@ -6,8 +6,7 @@ import Measure from './Measure';
 import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL, THEME_COLOR } from './site';
 import { LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
-// No share image yet: Alex is making one; it goes in as opengraph-image.png beside this
-// file
+// The share image is opengraph-image.png beside this file, which Next adds the tags for
 export const metadata: Metadata = {
   metadataBase: new URL(DEPLOY_URL),
   title: SITE_NAME,
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
   },
-  twitter: { card: 'summary', title: SITE_NAME, description: SITE_DESCRIPTION },
+  twitter: { card: 'summary_large_image', title: SITE_NAME, description: SITE_DESCRIPTION },
   robots: INDEXED ? { index: true, follow: true } : { index: false, follow: false },
 };
 
