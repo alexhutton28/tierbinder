@@ -21,9 +21,8 @@ export default function MessagePage({
   return (
     <div className={`tierbinder-page text-body ${styles.page}`}>
       <header className={styles.top}>
-        {/* Not a Link: when the app itself has crashed, it's already at this address, so a
-        Link would do nothing */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        {/* Not a Link: / leads back to the page that crashed, so a Link would leave the error
+        showing */}
         <a href="/">
           <Logo />
         </a>

@@ -43,6 +43,7 @@ Follow `design/hutton-design-system.md` using the `hutton-design` skill. Use the
 How each part works lives in `docs/notes/`. Read the notes for what you're changing before changing it: they hold decisions and browser workarounds the code doesn't explain. Paths are in `src/app/`.
 
 - `files.md`: what each file does (`Editor.tsx`, `ui/`, `canvas/`, `api/`, `document.ts`, `cards.ts`, `share.ts` and the rest), and where interface styles go.
+- `games.md`: each game's page, address and saved boards, and adding a game.
 - `graphic-types.md`: the `GraphicType` interface the editor talks to, toasts, and adding a graphic type.
 - `board.md`: the board's size, shapes, export, scaling and editor-only layers, and split cards.
 - `tier-list.md` and `blank-canvas.md`: each graphic's own rules.

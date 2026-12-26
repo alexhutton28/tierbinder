@@ -1,3 +1,6 @@
+import type { Metadata, ResolvingMetadata } from 'next';
+import type { Game } from './games';
+
 // This and LAUNCHED are what to change when it moves to its real domain
 // (docs/notes/launch.md)
 export const SITE_URL = 'https://tierbinder.big-a.fun';
@@ -14,6 +17,27 @@ export const DEPLOY_URL =
 
 export const SITE_NAME = 'TierBinder';
 export const SITE_DESCRIPTION = 'Make TCG tier lists and graphics.';
+
+export function pageMetadata(title: string, description: string, path: string): Metadata {
+  return {
+    title,
+    description,
+    openGraph: { type: 'website', url: path, siteName: SITE_NAME, title, description },
+    twitter: { card: 'summary_large_image', title, description },
+  };
+}
+
+// A page's own share card replaces the layout's whole, so its image is passed on
+export async function gameMetadata(game: Game, parent: ResolvingMetadata): Promise<Metadata> {
+  const { openGraph, twitter } = await parent;
+  const page = pageMetadata(`${game.title} | ${SITE_NAME}`, game.description, game.path);
+  return {
+    ...page,
+    openGraph: { ...page.openGraph, images: openGraph?.images },
+    twitter: { ...page.twitter, images: twitter?.images },
+    alternates: { canonical: `${SITE_URL}${game.path}` },
+  };
+}
 
 // Petrel 950, for the browser bar and the manifest, which can't read the CSS tokens
 export const THEME_COLOR = '#12171A';
