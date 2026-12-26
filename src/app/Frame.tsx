@@ -14,21 +14,19 @@ export function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-// `alert`: screen readers read the heading and line at once, but not the buttons
+// Screen readers read the heading and line at once, but not the buttons
 export function FrameMessage({
   title,
   children,
   actions,
-  alert = false,
 }: {
   title: string;
   children?: ReactNode;
   actions?: ReactNode;
-  alert?: boolean;
 }) {
   return (
     <div className={styles.message}>
-      <div role={alert ? 'alert' : undefined} className="contents">
+      <div role="alert" className="contents">
         <h1 className="tierbinder-heading">{title}</h1>
         {children && <p className={styles.line}>{children}</p>}
       </div>

@@ -32,7 +32,6 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   return (
     <Frame>
       <FrameMessage
-        alert
         title="Something Went Wrong"
         actions={
           <>
