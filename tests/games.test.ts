@@ -26,8 +26,21 @@ describe('game pages', () => {
 
   // A permanent redirect stays in browsers, so / could never become a page of its own
   it('sends the old address to Pokémon, for now', async () => {
-    const [home] = (await nextConfig.redirects?.()) ?? [];
-    expect(home).toEqual({ source: '/', destination: '/pokemon-tcg', permanent: false });
+    const redirects = await nextConfig.redirects?.();
+    expect(redirects).toContainEqual({
+      source: '/',
+      destination: '/pokemon-tcg',
+      permanent: false,
+    });
+  });
+
+  it('sends the short address to Pokémon', async () => {
+    const redirects = await nextConfig.redirects?.();
+    expect(redirects).toContainEqual({
+      source: '/ptcg',
+      destination: '/pokemon-tcg',
+      permanent: false,
+    });
   });
 
   it('puts the game’s page in its share links', async () => {
