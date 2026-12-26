@@ -5,8 +5,9 @@ import { boardPage, type BoardPage, type Game } from './games';
 // (docs/notes/launch.md)
 export const SITE_URL = 'https://tierbinder.big-a.fun';
 
-// Off until the real domain: pages carry `noindex`. Only production is ever indexed.
-export const LAUNCHED = false;
+// Listed in search on the real domain. Off, every page carries `noindex`. Only production is
+// ever indexed, so preview deployments stay out.
+export const LAUNCHED = true;
 export const INDEXED = LAUNCHED && process.env.VERCEL_ENV === 'production';
 
 // A preview deployment's own address, so its share card can be checked before it ships
