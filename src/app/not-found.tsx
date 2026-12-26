@@ -13,7 +13,7 @@ const BINDEY_WIDTH = (LOGO_MARK_WIDTH / LOGO_HEIGHT) * BINDEY_HEIGHT;
 
 export default function NotFound() {
   return (
-    <div className={`tierbinder-page ${styles.page}`}>
+    <div className={`tierbinder-page text-body ${styles.page}`}>
       <header className={styles.top}>
         <Link href="/">
           <Logo />

@@ -4,7 +4,7 @@ import { Logo } from './ui/Logo';
 
 export function Frame({ children }: { children: ReactNode }) {
   return (
-    <div className={`tierbinder-page ${styles.page}`}>
+    <div className={`tierbinder-page text-body ${styles.page}`}>
       <div className={styles.top}>
         <Logo />
       </div>
