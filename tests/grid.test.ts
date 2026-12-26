@@ -17,7 +17,7 @@ import {
   type Grid,
 } from '../src/app/graphics/grid/model';
 import { cardsAndInk } from '../src/app/history';
-import { separateCard } from '../src/app/splits';
+import { duplicateCard, separateCard } from '../src/app/splits';
 import { card, cards, gridOf, slotsOf, throughJson } from './boards';
 
 const names = (grid: Grid) => grid.slots.map((s) => s.name);
@@ -157,6 +157,18 @@ describe('cards on a grid', () => {
     const full = split('abc', MAX_TRAY_CARDS);
     expect(full.apart).toHaveProperty('error');
     expect(full.grid.slots[0].item!.split).toMatchObject({ name, image });
+  });
+
+  it('duplicates a card into the next empty slot, then the card tray', () => {
+    const grid = gridOf('ab', 3);
+    grid.slots[0].item!.split = { name: 'Card z', image: card('z').image };
+    const copied = duplicateCard(grid, 'a') as Grid;
+    expect(copied.slots[2].item).toMatchObject({ name: 'Card a', split: { name: 'Card z' } });
+    expect(copied.slots[2].item!.id).not.toBe('a');
+    const toTray = duplicateCard(copied, 'b') as Grid;
+    expect(toTray.tray).toMatchObject({ enabled: true, items: [{ name: 'Card b' }] });
+    const full = { ...copied, tray: { ...copied.tray, items: cards(MAX_TRAY_CARDS) } };
+    expect(duplicateCard(full, 'a')).toHaveProperty('error');
   });
 });
 

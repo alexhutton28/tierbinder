@@ -3,7 +3,7 @@ import type { CardItem } from '../src/app/cards';
 import { MAX_TRAY_CARDS } from '../src/app/canvas/tray';
 import type { BlankCanvas } from '../src/app/graphics/blank/model';
 import type { TierList } from '../src/app/graphics/tier-list/model';
-import { joinCards, separateCard } from '../src/app/splits';
+import { duplicateCard, joinCards, separateCard } from '../src/app/splits';
 import { canvasWith, card, cards, rowsOf, tierList } from './boards';
 
 const names = (items: CardItem[]) =>
@@ -60,5 +60,49 @@ describe('split cards', () => {
     const apart = separateCard({ ...list, tray: tray(1) }, 's') as TierList;
     expect(names(apart.tray.items)).toEqual(['Card s', 'Card x', 'Card c0']);
     expect(separateCard({ ...list, tray: tray(MAX_TRAY_CARDS - 1) }, 's')).toHaveProperty('error');
+  });
+});
+
+describe('duplicating a card', () => {
+  it('puts a copy with its own id right after it in the tier', () => {
+    const copied = duplicateCard(tierList('ab', 'c'), 'a') as TierList;
+    expect(names(copied.tiers[0].items)).toEqual(['Card a', 'Card a', 'Card b']);
+    const [a, copy] = copied.tiers[0].items;
+    expect(copy.id).not.toBe(a.id);
+    expect(copy).toEqual({ ...a, id: copy.id });
+  });
+
+  it('copies both halves of a split card, as a split card', () => {
+    const joined = joinCards(tierList('ab', 'c'), 'a', 'c');
+    const copied = duplicateCard(joined, 'a') as TierList;
+    expect(names(copied.tiers[0].items)).toEqual(['Card a/Card c', 'Card a/Card c', 'Card b']);
+    const [split, copy] = copied.tiers[0].items;
+    expect(copy.split).toEqual(split.split);
+    expect(copy.split).not.toBe(split.split);
+    // Taking the copy apart leaves the original split
+    const apart = separateCard(copied, copy.id) as TierList;
+    expect(names(apart.tiers[0].items)).toEqual(['Card a/Card c', 'Card a', 'Card c', 'Card b']);
+  });
+
+  it('puts a copy beside it on a canvas', () => {
+    const copied = duplicateCard(canvasWith(['a', 100, 50]), 'a') as BlankCanvas;
+    expect(copied.items.map((i) => [i.name, i.x, i.y])).toEqual([
+      ['Card a', 100, 50],
+      ['Card a', 217, 50],
+    ]);
+  });
+
+  it('puts a tray card’s copy after it, unless the tray is full', () => {
+    const list = tierList();
+    const split = { ...card('s'), split: card('x') };
+    const tray = (count: number) => ({ ...list.tray, items: [split, ...cards(count)] });
+    const copied = duplicateCard({ ...list, tray: tray(1) }, 's') as TierList;
+    expect(names(copied.tray.items)).toEqual(['Card s/Card x', 'Card s/Card x', 'Card c0']);
+    expect(duplicateCard({ ...list, tray: tray(MAX_TRAY_CARDS - 1) }, 's')).toHaveProperty('error');
+  });
+
+  it('leaves the board be for a card that isn’t there', () => {
+    const list = tierList('a');
+    expect(duplicateCard(list, 'missing')).toBe(list);
   });
 });

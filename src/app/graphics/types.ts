@@ -104,6 +104,9 @@ export type GraphicType<G extends { kind: string }> = {
   // Left, right, Home and End go through the whole board's cards in order rather than one
   // place's (the grid, whose slots hold one each)
   onePlace?: true;
+  // The card menu has Duplicate Card, for its cards and the card tray's (the grid only, as Alex
+  // asked: not tier lists or the blank canvas)
+  duplicates?: true;
   // Null removes the card
   mapCards: (graphic: G, change: (item: CardItem) => CardItem | null) => G;
   // Clear Board: cards and ink gone, styles (names, colors, card size) kept
@@ -131,7 +134,7 @@ export type GraphicType<G extends { kind: string }> = {
   // Alt+arrows; `small` with Shift. The graphic as it was where the card can't go further,
   // or null for down past the board's foot, where the editor takes it into the card tray.
   nudgeCard: (graphic: G, id: string, direction: Direction, small: boolean) => G | null;
-  // Next to the card with this id, as a split card's halves come apart
+  // Next to the card with this id: Unsplit's bottom half, Duplicate Card's copy
   addBeside: (graphic: G, id: string, item: CardItem) => Placed<G>;
   // `point` is the pointer's
   dropCard: (graphic: G, item: CardItem, point: Point) => Placed<G>;

@@ -35,6 +35,7 @@ const grid: GraphicType<Grid> = {
     g.slots.map((s, i) => ({ name: slotName(s.name, i), items: s.item ? [s.item] : [] })),
   title: shownTitle,
   onePlace: true,
+  duplicates: true,
   mapCards: (g, change) => ({
     ...g,
     slots: g.slots.map((s) => (s.item ? { ...s, item: change(s.item) } : s)),
