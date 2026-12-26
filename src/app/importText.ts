@@ -18,7 +18,7 @@ export type ImportLine = ImportCard & { line: number; split?: ImportCard };
 export type ImportGroup = { name?: string; cards: ImportLine[] };
 export type ResolvedGroup = { name?: string; items: CardItem[] };
 
-const WITH_SET = /^(.+?)\s+([A-Z][A-Z0-9-]{1,7})\s+([A-Za-z0-9-]{1,8})$/;
+const WITH_SET = /^(.+?)\s+([A-Z][A-Z0-9-]{1,7})\s+([A-Za-z0-9-]{1,8})(?:\/[A-Za-z0-9]+)?$/;
 
 function parseCard(text: string): ImportCard {
   const match = text.trim().match(WITH_SET);

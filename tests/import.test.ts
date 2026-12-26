@@ -43,6 +43,12 @@ describe('bulk import text', () => {
     });
   });
 
+  it('reads a number with its set’s size, as printed', () => {
+    expect(parseImport('Dragapult ex TWM 130/167').tray).toEqual([
+      { name: 'Dragapult ex', set: 'TWM', number: '130', line: 1 },
+    ]);
+  });
+
   it('doesn’t take part of a name for a set', () => {
     expect(parseImport('Mr. Mime\nMewtwo VMAX').tray).toEqual([
       { name: 'Mr. Mime', line: 1 },

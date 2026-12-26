@@ -1,3 +1,4 @@
+import { compactName, isJapanese } from './cardNames';
 import type { ImportCard, ImportLine } from './importText';
 import { isImageHost, isProxyOnly } from './imageHosts';
 import { DEFAULT_SEARCH, toParams, type SearchOptions } from './searchOptions';
@@ -103,13 +104,22 @@ const SPECIAL_SETS = new Set(['30C', 'CEL']);
 const plainName = (name: string) => name.trim().toLowerCase().replaceAll('’', "'");
 
 // Search matches part of a name, so "Charizard" also finds Mega Charizard Y ex: only cards
-// with exactly the name count while there are any.
+// with exactly the name count while there are any, then those that differ
+// only in punctuation or accents.
 // Within a set, alt arts are numbered after the regular card, so the lowest number in the
 // newest set is its usual print. Special sets, previewed Japanese sets and subset numbers
 // (CC21, TG05, SV103) are skipped while a regular print exists.
 export function defaultPrint(found: CardResult[], name: string): CardResult | undefined {
+  const typed = compactName(name);
   const exact = found.filter((r) => plainName(r.name) === plainName(name));
-  const all = exact.length ? exact : found;
+  const alike = found.filter((r) => compactName(r.name) === typed);
+  // -EX is how the XY era's cards are printed, but TCGdex spells some "Charizard EX"
+  const older = name.trim().endsWith('-EX') ? alike.filter((r) => r.name.endsWith('EX')) : [];
+  const spelled = older.length ? older : alike;
+  // The search also corrects typos and reorders words, which an import shouldn't take as the
+  // card meant. A Japanese name finds cards by their English ones.
+  const partly = found.filter((r) => isJapanese(name) || compactName(r.name).includes(typed));
+  const all = exact.length ? exact : spelled.length ? spelled : partly;
   const regular = all.filter(
     (r) => !SPECIAL_SETS.has(r.set) && !PREVIEW_CODES.has(r.set) && /^\d+$/.test(r.number)
   );

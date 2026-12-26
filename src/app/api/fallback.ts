@@ -1,8 +1,8 @@
 // fallback-cards.json is TCGdex's English cards as `npm run tcgdex:sets` last saw them,
 // with their pictures on CardCorpus (cardcorpus.com). Nothing here calls CardCorpus, and
-// sets released since the file was made are missing. It's about a megabyte, so the API only
-// loads it once TCGdex has failed. The build reads it too, for the first featured pool
-// (newestPool.ts).
+// sets released since the file was made are missing. It's about a megabyte, so the API loads
+// it on the first name search (for the names, which searches are matched to) or once TCGdex
+// has failed. The build reads it too, for the first featured pool (newestPool.ts).
 import SETS from './tcgdex-sets.json';
 import type { CardResult, Found } from './tcgdex';
 
@@ -44,12 +44,16 @@ async function cardsOf(
   });
 }
 
-export function searchFallback(query: string): Promise<Found[]> {
-  const q = query.toLowerCase();
+export function searchFallback(matches: (name: string) => boolean): Promise<Found[]> {
   return cardsOf(
     () => true,
-    ([, name]) => name.toLowerCase().includes(q)
+    ([, name]) => matches(name)
   );
+}
+
+export async function savedNames(): Promise<string[]> {
+  const cards = await fallbackCards();
+  return Object.values(cards).flatMap((list) => list.map(([, name]) => name));
 }
 
 // A code's subsets too
