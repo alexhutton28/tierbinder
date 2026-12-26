@@ -92,6 +92,7 @@ import Dropdown, { Swatch } from './ui/Dropdown';
 import RadioBar, { panelId, tabId } from './ui/RadioBar';
 import SearchFilters from './ui/SearchFilters';
 import Credits from './ui/Credits';
+import type { Game } from './games';
 import SidebarHandle from './ui/SidebarHandle';
 import styles from './Editor.module.css';
 import { FOLD_CLEARANCE, readDuration } from './ui/motion';
@@ -102,7 +103,6 @@ import { titleCase, cardCount } from './text';
 import Bindey from './ui/Bindey';
 import { Logo, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
-const STORAGE_KEY = 'tierbinder-doc';
 const SAVE_FAILED = "Couldn't Save Changes on This Device";
 type WorkKind = 'export' | 'copy' | 'share' | 'link';
 const DONE_WORDS: Record<WorkKind, string> = {
@@ -281,9 +281,9 @@ function canShareImages() {
   }
 }
 
-function loadSaved() {
+function loadSaved(storageKey: string) {
   try {
-    return parseSaved(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')) ?? newDoc();
+    return parseSaved(JSON.parse(localStorage.getItem(storageKey) ?? 'null')) ?? newDoc();
   } catch {
     return newDoc();
   }
@@ -307,10 +307,10 @@ const SCROLL_WAIT = 800;
 
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
 
-export default function Editor({ newestPool }: { newestPool: Pool | null }) {
+export default function Editor({ game, newestPool }: { game: Game; newestPool: Pool | null }) {
   useInputModality();
   useTooltips();
-  const [doc, setDoc] = React.useState<TierBinderDoc>(loadSaved);
+  const [doc, setDoc] = React.useState<TierBinderDoc>(() => loadSaved(game.storageKey));
   // For work that finishes after an await (bulk import)
   const docRef = React.useRef(doc);
   React.useEffect(() => {
@@ -1500,7 +1500,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
   const saveFailed = React.useRef(false);
   React.useEffect(() => {
     const failedBefore = saveFailed.current;
-    saveFailed.current = !writeStored('localStorage', STORAGE_KEY, JSON.stringify(doc));
+    saveFailed.current = !writeStored('localStorage', game.storageKey, JSON.stringify(doc));
     if (saveFailed.current && !failedBefore)
       setToast((t) =>
         t && !t.closing
@@ -1513,7 +1513,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
               stay: false,
             }
       );
-  }, [doc]);
+  }, [doc, game.storageKey]);
 
   // Under b8 it's measured from the page, never the workspace, whose height follows the
   // board's. A layout effect, so a frame of the tray's slide never paints at the last
@@ -2963,7 +2963,7 @@ export default function Editor({ newestPool }: { newestPool: Pool | null }) {
           : undefined
       }
     >
-      <Link href="/" className={styles.brand}>
+      <Link href={game.path} className={styles.brand}>
         <Logo markless={wide} />
       </Link>
     </header>

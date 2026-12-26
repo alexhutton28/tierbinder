@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { Frame, FrameLine } from './Frame';
+import type { Game } from './games';
 import styles from './Loader.module.css';
 import type { Pool } from './pools';
 
@@ -9,8 +10,8 @@ import type { Pool } from './pools';
 // first render
 const Editor = dynamic(() => import('./Editor'), { ssr: false, loading: Loading });
 
-export default function Loader({ newestPool }: { newestPool: Pool | null }) {
-  return <Editor newestPool={newestPool} />;
+export default function Loader(props: { game: Game; newestPool: Pool | null }) {
+  return <Editor {...props} />;
 }
 
 // `error`: offline, or a deploy replaced the chunk since the page loaded

@@ -3,24 +3,21 @@ import type { CSSProperties, ReactNode } from 'react';
 import { figtree, inter } from './fonts';
 import './globals.css';
 import Measure from './Measure';
-import { DEPLOY_URL, INDEXED, SITE_DESCRIPTION, SITE_NAME, SITE_URL, THEME_COLOR } from './site';
+import {
+  DEPLOY_URL,
+  INDEXED,
+  pageMetadata,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  THEME_COLOR,
+} from './site';
 import { LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 // The share image is opengraph-image.png beside this file, which Next adds the tags for
 export const metadata: Metadata = {
   metadataBase: new URL(DEPLOY_URL),
-  title: SITE_NAME,
-  description: SITE_DESCRIPTION,
+  ...pageMetadata(SITE_NAME, SITE_DESCRIPTION, '/'),
   applicationName: SITE_NAME,
-  alternates: { canonical: SITE_URL },
-  openGraph: {
-    type: 'website',
-    url: '/',
-    siteName: SITE_NAME,
-    title: SITE_NAME,
-    description: SITE_DESCRIPTION,
-  },
-  twitter: { card: 'summary_large_image', title: SITE_NAME, description: SITE_DESCRIPTION },
   robots: INDEXED ? { index: true, follow: true } : { index: false, follow: false },
 };
 

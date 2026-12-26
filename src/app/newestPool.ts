@@ -1,4 +1,4 @@
-// Read by page.tsx as the site is built, never by the browser: the card files are over a
+// Read by the Pokémon page as the site is built, never by the browser: the card files are over a
 // megabyte
 import { fallbackSetCards } from './api/fallback';
 import { previewSetCards } from './api/previews';
