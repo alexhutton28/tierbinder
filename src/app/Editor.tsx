@@ -53,12 +53,12 @@ import {
   trayDropIndex,
   type Tray,
 } from './canvas/tray';
-import { currentGraphic, newDoc, parseSaved, type TierBinderDoc } from './document';
+import { currentGraphic, newDoc, parseSaved, showing, type TierBinderDoc } from './document';
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
 import { joinCards, mapEveryCard, separateCard } from './splits';
 import { DEFAULT_TIER_COLORS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
-import { cardNews, describeBoard, placesOf } from './boardText';
+import { besideInPlace, cardNews, describeBoard, keyPlaces, placesOf } from './boardText';
 import {
   HISTORY_LIMIT,
   NO_HISTORY,
@@ -68,7 +68,7 @@ import {
   toolSettings,
   toolsOnly,
 } from './history';
-import type { Pool } from './pools';
+import { freshItems, loadableCards, type Pool } from './pools';
 import { useStableHandlers } from './canvas/stableHandlers';
 import { warmCards } from './canvas/warmCards';
 import { parseImport } from './importText';
@@ -92,7 +92,8 @@ import Dropdown, { Swatch } from './ui/Dropdown';
 import RadioBar, { panelId, tabId } from './ui/RadioBar';
 import SearchFilters from './ui/SearchFilters';
 import Credits from './ui/Credits';
-import type { Game } from './games';
+import { boardKindAt, boardPage, type BoardPage, type Game } from './games';
+import { pageTitle } from './site';
 import SidebarHandle from './ui/SidebarHandle';
 import styles from './Editor.module.css';
 import { FOLD_CLEARANCE, readDuration } from './ui/motion';
@@ -132,6 +133,9 @@ function withTray(g: Graphic, tray: Tray | { error: string }): Placed<Graphic> {
 }
 
 const removedMessage = (n: number) => `Removed ${cardCount(n)} From the Card Tray`;
+
+const IMPORT_EXAMPLE =
+  'Pikachu ex SSP 57\n# S\nMew ex MEW 151\nAlakazam\n# A\nDragapult ex TWM 130';
 
 // The row opening a flyout of the places a card can go (shown as moveLabel)
 const MOVE_TO = 'Move to';
@@ -289,6 +293,26 @@ function loadSaved(storageKey: string) {
   }
 }
 
+function openingDoc(game: Game) {
+  const saved = loadSaved(game.storageKey);
+  return showing(saved, boardKindAt(game, window.location.pathname) ?? saved.kind);
+}
+
+// Replaced, not pushed: Back leaves TierBinder rather than going through every type looked
+// at. Next keeps its own state in step with replaceState, but not the title: it writes the
+// loaded page's own, sometimes after this has run, so the title's put back when it does.
+function showAddress({ path, title }: BoardPage) {
+  const { pathname, search, hash } = window.location;
+  if (pathname !== path) history.replaceState(null, '', path + search + hash);
+  const setTitle = () => {
+    if (document.title !== pageTitle(title)) document.title = pageTitle(title);
+  };
+  setTitle();
+  const observer = new MutationObserver(setTitle);
+  observer.observe(document.head, { childList: true, characterData: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 const TABS = [
   { value: 'add', label: 'Add Cards', icon: 'add-card', color: 'var(--color-tier-fraud)' },
   { value: 'customize', label: 'Customize', icon: 'sliders', color: 'var(--color-tier-mid)' },
@@ -310,13 +334,15 @@ const RESULT_SIZE_KEY = 'tierbinder-result-size';
 export default function Editor({ game, newestPool }: { game: Game; newestPool: Pool | null }) {
   useInputModality();
   useTooltips();
-  const [doc, setDoc] = React.useState<TierBinderDoc>(() => loadSaved(game.storageKey));
+  const [doc, setDoc] = React.useState<TierBinderDoc>(() => openingDoc(game));
   // For work that finishes after an await (bulk import)
   const docRef = React.useRef(doc);
   React.useEffect(() => {
     docRef.current = doc;
   });
   const graphic = currentGraphic(doc);
+  // So the address bar always has a link to this kind of board
+  React.useEffect(() => showAddress(boardPage(game, doc.kind)), [game, doc.kind]);
   const type = typeOf(graphic.kind);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [scale, setScale] = React.useState(1);
@@ -531,11 +557,15 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     };
     window.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKey, true);
-    window.addEventListener('scroll', close, true);
+    // Not its own flyout's, which scrolls when it's long
+    const onScroll = (e: Event) => {
+      if (!(e.target instanceof Node && resultMenuRef.current?.contains(e.target))) close();
+    };
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [resultMenu]);
   const { shown: shownMenu, closing: menuClosing, drop: dropMenu } = useLinger(cardMenu);
@@ -1148,7 +1178,11 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   // A new tier list's colors on a board without them
   const targetColors = boardTargets.flatMap((t) => (t.color ? [t.color] : []));
   const tickColors = targetColors.length ? targetColors : DEFAULT_TIER_COLORS;
-  const targetIndex = Math.min(target, targets.length - 1);
+  // Where a card added there would go, so it says Feb once Jan is taken
+  const targetIndex =
+    type.openTarget && target < boardTargets.length
+      ? type.openTarget(graphic, target)
+      : Math.min(target, targets.length - 1);
   // The Add to choice follows its target's id to its new place as the others come and go,
   // takes the one now in its place if it's gone, and the card tray stays the card tray
   const targetIds = boardTargets.map((t) => t.id ?? '');
@@ -1281,11 +1315,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   }, [stepHistory]);
 
   function showBoard(kind: GraphicKind) {
-    setDoc((d) =>
-      d.graphics[kind]
-        ? { ...d, kind }
-        : { ...d, kind, graphics: { ...d.graphics, [kind]: typeOf(kind).create() } }
-    );
+    setDoc((d) => showing(d, kind));
     setSelectedId(null);
     setCardMenu(null);
     setPicking(null);
@@ -1297,16 +1327,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   // board: a step undo can take back
   function openShared(shared: Graphic) {
     if (docRef.current.kind !== shared.kind)
-      flushSync(() =>
-        setDoc((d) => ({
-          ...d,
-          kind: shared.kind,
-          graphics: {
-            ...d.graphics,
-            [shared.kind]: d.graphics[shared.kind] ?? typeOf(shared.kind).create(),
-          },
-        }))
-      );
+      flushSync(() => setDoc((d) => showing(d, shared.kind)));
     setDoc((d) => ({ ...d, graphics: { ...d.graphics, [shared.kind]: shared } }));
     setSelectedId(null);
     setCardMenu(null);
@@ -1588,7 +1609,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     const box = boardBoxRef.current;
     const family = box && getComputedStyle(box).getPropertyValue('--font-inter').trim();
     if (!family) return;
-    document.fonts.load(`900 30px ${family}`).then(() => setFontFamily(family));
+    // Both weights: canvas text drawn before its font loads isn't drawn again
+    Promise.allSettled(
+      [500, 900].map((weight) => document.fonts.load(`${weight} 30px ${family}`))
+    ).then(() => setFontFamily(family));
     const figtree = box && getComputedStyle(box).getPropertyValue('--font-figtree').trim();
     if (figtree) document.fonts.load(`400 14px ${figtree}`).then(() => setInterfaceFont(figtree));
   }, []);
@@ -2097,9 +2121,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     if (!id || !place) return;
     const inTrayNow = trayPlacements.some((p) => p.item.id === id);
     const toTray = index === boardTargets.length;
-    const ownPlace = toTray
-      ? inTrayNow
-      : !inTrayNow && 'tierIndex' in place && place.tierIndex === index;
+    const ownPlace = toTray ? inTrayNow : !inTrayNow && place.targetIndex === index;
     // A press on its own tier deselects it, as pressing the board's empty space does, so
     // tapping a card and then beside it doesn't reorder it
     if (ownPlace) {
@@ -2179,7 +2201,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const moveChoices = (id: string) => {
     const inTrayNow = trayPlacements.some((p) => p.item.id === id);
     const place = placements.find((p) => p.item.id === id);
-    const ownTier = !inTrayNow && place && 'tierIndex' in place ? place.tierIndex : -1;
+    const ownTier = inTrayNow ? undefined : place?.targetIndex;
     return targets
       .map((_, i) => i)
       .filter((i) =>
@@ -2315,7 +2337,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       // Not the page's Delete, which would leave nothing picked: the next card in its place
       // (or the one before) takes the selection, so the arrows go on from there
       e.stopPropagation();
-      const items = placesOf(graphic).find((p) =>
+      const items = keyPlaces(graphic).find((p) =>
         p.items.some((i) => i.id === selected.item.id)
       )?.items;
       const at = items?.findIndex((i) => i.id === selected.item.id) ?? -1;
@@ -2355,7 +2377,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       return;
     }
     if (e.key === 'Home' || e.key === 'End') {
-      const place = placesOf(graphic).find((p) => p.items.some((i) => i.id === id));
+      const place = keyPlaces(graphic).find((p) => p.items.some((i) => i.id === id));
       const items = place?.items.filter((i) => !arriving.has(i.id)) ?? [];
       const to = e.key === 'Home' ? items[0] : items.at(-1);
       if (to) pickByKey(to.id);
@@ -2366,10 +2388,19 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       nudgeSelected(selected, direction, e.shiftKey);
       return;
     }
-    const places = placesOf(graphic);
+    const places = keyPlaces(graphic);
     const placeOf = (cardId: string) =>
       places.findIndex((p) => p.items.some((i) => i.id === cardId));
-    const next = nextCard(shown, placeOf, id, direction);
+    const sideways = direction === 'left' || direction === 'right';
+    const next =
+      type.onePlace && sideways
+        ? besideInPlace(
+            graphic,
+            id,
+            direction,
+            shown.map((p) => p.item.id)
+          )
+        : nextCard(shown, placeOf, id, direction);
     if (next) pickByKey(next);
     // At the end of a row it stays, saying so again
     else announce(cardNews(graphic, id));
@@ -2627,32 +2658,22 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   function addPool(pool: Pool) {
     // Adding ends a split being made, as the result menu's choices do
     if (splitPicker) setPicking(null);
-    const cards = loadablePoolCards(pool);
+    const cards = loadableCards(pool, failedPoolCards);
     if (!cards.length) {
       showToast("Couldn't Load This Pool");
       return;
     }
-    const key = (face: CardFace) => `${face.set} ${face.number}`;
-    const have = new Set(
-      [...boardPlacements.map((p) => p.item), ...graphic.tray.items].flatMap((item) =>
-        [item, ...(item.split ? [item.split] : [])].map(key)
-      )
-    );
-    const fresh = cards.filter((card) => !have.has(key(card)));
-    const items = fresh.map(toItem);
+    const items = freshItems(cards, [...boardPlacements.map((p) => p.item), ...graphic.tray.items]);
     const placed = importTrayCards(graphic.tray, items);
     const added = items.slice(0, placed.tray.items.length - graphic.tray.items.length);
     // From this render's board, as applyPlaced is
     if (added.length) setGraphic(() => ({ ...graphic, tray: placed.tray }));
     // Nothing new, but some of its cards are in a hidden tray: show it, so the click shows
     // where they are
-    else if (
-      !graphic.tray.enabled &&
-      graphic.tray.items.some((item) => cards.some((c) => key(c) === key(item)))
-    ) {
+    else if (!graphic.tray.enabled && freshItems(cards, graphic.tray.items).length < cards.length) {
       showTray(true);
     }
-    const already = cards.length - fresh.length;
+    const already = cards.length - items.length;
     const failed = pool.cards.length - cards.length;
     showToast(
       [
@@ -2670,8 +2691,6 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     riseInPool(added.map((item) => item.id));
   }
 
-  const loadablePoolCards = (pool: Pool) =>
-    pool.cards.filter((card) => !failedPoolCards.has(resultKey(card)));
   const poolsInTray = usePoolsInTray(poolAdds, graphic.kind, trayShown ? graphic.tray.items : null);
 
   function pickPool(pool: Pool) {
@@ -2963,7 +2982,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
           : undefined
       }
     >
-      <Link href={game.path} className={styles.brand}>
+      <Link href={boardPage(game, doc.kind).path} className={styles.brand}>
         <Logo markless={wide} />
       </Link>
     </header>
@@ -3339,6 +3358,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
 
                   {!searchShown && (
                     <FeaturedPools
+                      kind={graphic.kind}
                       newest={newestPool}
                       failed={failedPoolCards}
                       inTray={poolsInTray}
@@ -3380,9 +3400,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                                 autoCapitalize="off"
                                 spellCheck={false}
                                 className="tierbinder-field font-mono"
-                                placeholder={
-                                  'Pikachu ex SSP 57\n# S\nMew ex MEW 151\nAlakazam\n# A\nDragapult ex TWM 130'
-                                }
+                                placeholder={type.importExample ?? IMPORT_EXAMPLE}
                                 value={importText}
                                 onChange={(e) => setImportText(e.target.value)}
                               />
@@ -3612,7 +3630,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
               >
                 {/* For screen readers, to whom the canvas is one image */}
                 <div className="sr-only">
-                  <h2>{type.label}</h2>
+                  <h2>{[type.label, type.title?.(graphic).trim()].filter(Boolean).join(': ')}</h2>
                   <p id="board-keys">
                     Arrow keys pick a card, Alt and the arrow keys move it, Enter opens its menu,
                     Delete removes it; with no card picked, the menu key or Shift+F10 opens the

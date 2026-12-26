@@ -1,5 +1,7 @@
 // Each game has its own page, with its own cards and saved boards (docs/notes/games.md)
 
+import type { GraphicKind } from './graphics';
+
 export type Game = {
   name: string;
   path: string;
@@ -20,5 +22,47 @@ export const POKEMON: Game = {
 
 export const GAMES = [POKEMON];
 
+// Each kind of board's address under its game's, in the type dropdown's order. A shared
+// address outlives a rename here: redirect the old one in next.config.ts.
+const BOARDS: { kind: GraphicKind; slug: string; title: string; description: string }[] = [
+  {
+    kind: 'tier-list',
+    slug: 'tier-list',
+    title: 'Tier List Maker',
+    description: 'Make and share % tier lists.',
+  },
+  {
+    kind: 'grid',
+    slug: 'grid',
+    title: 'Grid Maker',
+    description: 'Make a grid of % cards, like your year in decks.',
+  },
+  {
+    kind: 'blank',
+    slug: 'canvas',
+    title: 'Graphics Maker',
+    description: 'Arrange % cards and draw on a blank canvas.',
+  },
+];
+
+export const boardPages = (game: Game) =>
+  BOARDS.map(({ kind, slug, title, description }) => ({
+    kind,
+    slug,
+    path: `${game.path}/${slug}`,
+    title: `${game.name} ${title}`,
+    description: description.replace('%', game.name),
+  }));
+export type BoardPage = ReturnType<typeof boardPages>[number];
+
+export const boardPage = (game: Game, kind: GraphicKind) =>
+  boardPages(game).find((page) => page.kind === kind)!;
+
+const trimmed = (pathname: string) => pathname.replace(/\/$/, '');
+
+// Undefined on the game's own address, which opens the kind showing last
+export const boardKindAt = (game: Game, pathname: string) =>
+  boardPages(game).find(({ path }) => path === trimmed(pathname))?.kind;
+
 export const gameAt = (pathname: string) =>
-  GAMES.find(({ path }) => path === pathname.replace(/\/$/, ''));
+  GAMES.find((game) => game.path === trimmed(pathname) || boardKindAt(game, pathname));

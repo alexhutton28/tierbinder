@@ -46,7 +46,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - `games.md`: each game's page, address and saved boards, and adding a game.
 - `graphic-types.md`: the `GraphicType` interface the editor talks to, toasts, and adding a graphic type.
 - `board.md`: the board's size, shapes, export, scaling and editor-only layers, and split cards.
-- `tier-list.md` and `blank-canvas.md`: each graphic's own rules.
+- `tier-list.md`, `grid.md` and `blank-canvas.md`: each graphic's own rules.
 - `card-tray.md`: the card tray under the board.
 - `editing.md`: selecting cards, the card menu, View, the Add Cards tab and search, the keyboard on the board, Clear, undo, the window and sidebar layout, and hiding the sidebar.
 - `flying-in.md`: how cards added from the sidebar come in: a search result flies, a pool rises into the card tray.

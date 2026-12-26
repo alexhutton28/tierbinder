@@ -5,7 +5,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
 import { CARD_IMAGE_CORS, proxied, resultKey, type CardItem, type CardResult } from '../cards';
 import styles from '../Editor.module.css';
 import type { GraphicKind } from '../graphics';
-import { FEATURED_POOLS, POOL_PREVIEW_CARDS, type Pool } from '../pools';
+import { FEATURED_POOLS, POOL_PREVIEW_CARDS, loadableCards, poolsFor, type Pool } from '../pools';
 
 const ACTIONS = {
   filter: { label: 'Filter', aria: 'filter search to this set' },
@@ -42,13 +42,15 @@ export function usePoolsInTray(
 }
 
 export default React.memo(function FeaturedPools({
+  kind,
   newest,
   failed,
   inTray,
   onPick,
   onBroken,
 }: {
-  // The newest set's, which comes first
+  kind: GraphicKind;
+  // The newest set's
   newest: Pool | null;
   // The `resultKey`s of cards whose image won't load
   failed: ReadonlySet<string>;
@@ -61,10 +63,10 @@ export default React.memo(function FeaturedPools({
   return (
     <div className="flex flex-col gap-3">
       <h3 className="tierbinder-heading">Featured Card Pools</h3>
-      {[...(newest ? [newest] : []), ...FEATURED_POOLS].map((pool) => {
+      {poolsFor(kind, newest).map((pool) => {
         const action = pool.filter ? 'filter' : inTray.has(pool.name) ? 'remove' : 'add';
-        const preview = pool.cards
-          .filter((card) => !failed.has(resultKey(card)))
+        const preview = loadableCards(pool, failed)
+          .filter((card) => !card.split)
           .slice(0, POOL_PREVIEW_CARDS);
         return (
           <button

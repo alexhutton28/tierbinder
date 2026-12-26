@@ -12,7 +12,15 @@ import type { Direction } from '../canvas/keyboard';
 export type Point = { x: number; y: number };
 
 // The top-left corner and the box the card takes, in drawing order (later cards on top)
-export type CardPlacement = { item: CardItem; x: number; y: number; width: number; height: number };
+export type CardPlacement = {
+  item: CardItem;
+  // The one of `targets` it's in, where they're places (tiers, slots)
+  targetIndex?: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
 
 // The changed graphic, or why the card couldn't go there
 export type Placed<G> = G | { error: string };
@@ -80,7 +88,7 @@ export type GraphicType<G extends { kind: string }> = {
   // Rows in the Customize tab's Style section, after its own sections
   BoardSettings: React.ComponentType<SettingsProps<G>>;
   // Sections of the Customize tab, after Board: each a `flex flex-col gap-3` div with its
-  // heading first, controls before toggles
+  // heading first, controls before toggles but for a toggle that shows the controls under it
   Settings: React.ComponentType<SettingsProps<G>>;
   Toolbar?: React.ComponentType<ToolbarProps<G>>;
   // Saved with the board, but left be by undo (the pen's color)
@@ -91,6 +99,11 @@ export type GraphicType<G extends { kind: string }> = {
   // For screen readers, to whom the canvas is one image. `note` is for anything else there
   // (ink).
   describe: (graphic: G) => { name: string; items: CardItem[]; note?: string }[];
+  // Words on the board besides its places' names, for screen readers
+  title?: (graphic: G) => string;
+  // Left, right, Home and End go through the whole board's cards in order rather than one
+  // place's (the grid, whose slots hold one each)
+  onePlace?: true;
   // Null removes the card
   mapCards: (graphic: G, change: (item: CardItem) => CardItem | null) => G;
   // Clear Board: cards and ink gone, styles (names, colors, card size) kept
@@ -108,6 +121,9 @@ export type GraphicType<G extends { kind: string }> = {
   targetAt?: (graphic: G, point: Point) => number;
   // The cards go to the end of the card tray. Null when the target is empty.
   clearTarget?: (graphic: G, index: number) => { graphic: G; moved: number; left: number } | null;
+  // Where `addCard` would put a card, for targets that fill up (the grid's slots). The Add
+  // to choice shows it.
+  openTarget?: (graphic: G, index: number) => number;
   addCard: (graphic: G, item: CardItem, target: number) => Placed<G>;
   // Without it (the blank canvas, whose targets have no place), clicking does nothing more
   // than pick the target
@@ -116,11 +132,13 @@ export type GraphicType<G extends { kind: string }> = {
   // or null for down past the board's foot, where the editor takes it into the card tray.
   nudgeCard: (graphic: G, id: string, direction: Direction, small: boolean) => G | null;
   // Next to the card with this id, as a split card's halves come apart
-  addBeside: (graphic: G, id: string, item: CardItem) => G;
+  addBeside: (graphic: G, id: string, item: CardItem) => Placed<G>;
   // `point` is the pointer's
   dropCard: (graphic: G, item: CardItem, point: Point) => Placed<G>;
   // Where import's cards before the first `#` go
   ungroupedImport: 'tray' | 'board';
+  // Bulk import's placeholder, if not a tier list's
+  importExample?: string;
   importCards: (graphic: G, groups: ResolvedGroup[]) => { graphic: G; errors: string[] };
 };
 

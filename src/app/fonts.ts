@@ -1,10 +1,10 @@
 import { Figtree, Inter } from 'next/font/google';
 
-// Tier labels
+// Text on the board: 900, but for a grid's slot labels
 export const inter = Inter({
   variable: '--font-inter',
   subsets: ['latin'],
-  weight: '900',
+  weight: ['500', '900'],
 });
 
 // The interface

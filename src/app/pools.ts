@@ -1,8 +1,19 @@
-import type { CardResult } from './cards';
+import { resultKey, toFace, toItem, type CardFace, type CardItem, type CardResult } from './cards';
+import type { GraphicKind } from './graphics';
 
-// `cards` shows its first POOL_PREVIEW_CARDS. A pool with a `filter` (a set code) lists
-// that set in the search, its cards being the preview alone.
-export type Pool = { name: string; cards: CardResult[]; filter?: string };
+// `split`: the bottom card of a split card, this one being the top
+export type PoolCard = CardResult & { split?: CardResult };
+
+// `cards` shows its first POOL_PREVIEW_CARDS that aren't split. A pool with a `filter` (a set code) lists
+// that set in the search, its cards being the preview alone. One with `firstOn` comes before
+// every other pool on that kind of board.
+export type Pool = {
+  name: string;
+  cards: PoolCard[];
+  filter?: string;
+  firstOn?: GraphicKind;
+  hidden?: true;
+};
 
 // TCGdex's own path: series/set id/number, as TCGdex pads it
 const poolCard = (set: string, number: string, name: string, path: string): CardResult => ({
@@ -23,11 +34,46 @@ const corpusCard = (set: string, number: string, name: string, id: string): Card
   thumb: `https://img.cardcorpus.com/s1/240/${id}.avif`,
 });
 
+const splitCard = (top: CardResult, bottom: CardResult): PoolCard => ({ ...top, split: bottom });
+
 // Under the newest set's, which newestPool.ts makes
 export const FEATURED_POOLS: Pool[] = [
   {
+    // In the order Alex listed them
+    name: 'Best Decks 2026',
+    firstOn: 'grid',
+    cards: [
+      poolCard('TWM', '130', 'Dragapult ex', 'sv/sv06/130'),
+      poolCard('MEG', '104', 'Mega Kangaskhan ex', 'me/me01/104'),
+      poolCard('SCR', '58', 'Slowking', 'sv/sv07/058'),
+      poolCard('JTG', '98', "N's Zoroark ex", 'sv/sv09/098'),
+      poolCard('PBL', '65', 'Mega Excadrill ex', 'me/me05/065'),
+      poolCard('SCR', '14', 'Hydrapple ex', 'sv/sv07/014'),
+      poolCard('DRI', '12', 'Crustle', 'sv/sv10/012'),
+      poolCard('MEG', '56', 'Alakazam', 'me/me01/056'),
+      splitCard(
+        poolCard('TWM', '18', 'Dipplin', 'sv/sv06/018'),
+        poolCard('TWM', '15', 'Thwackey', 'sv/sv06/015')
+      ),
+      poolCard('DLR', '84', 'Mega Rayquaza ex', 'me/me06/084'),
+      poolCard('MEG', '77', 'Mega Lucario ex', 'me/me01/077'),
+      poolCard('PBL', '39', 'Dhelmise', 'me/me05/039'),
+      poolCard('ASC', '127', "Team Rocket's Honchkrow", 'me/me02.5/127'),
+      poolCard('PFL', '61', 'Mega Sharpedo ex', 'me/me02/061'),
+      poolCard('PFL', '84', 'Mega Lopunny ex', 'me/me02/084'),
+      splitCard(
+        poolCard('DLR', '88', 'Talonflame ex', 'me/me06/088'),
+        poolCard('PRE', '37', 'Dusknoir', 'sv/sv08.5/037')
+      ),
+      poolCard('DRI', '34', "Ethan's Typhlosion", 'sv/sv10/034'),
+      poolCard('MEG', '3', 'Mega Venusaur ex', 'me/me01/003'),
+    ],
+  },
+  {
     // The first six as previewed, then the rest in the order Alex listed them
     name: 'Best Decks of All Time',
+    // For now, at Alex's asking (December 2026)
+    hidden: true,
     cards: [
       corpusCard('SLG', '53', 'Zoroark-GX', 'c9680dc3e487e28ac4486b2858fdbeba'),
       poolCard('SVI', '86', 'Gardevoir ex', 'sv/sv01/086'),
@@ -100,3 +146,36 @@ export const FEATURED_POOLS: Pool[] = [
   },
 ];
 export const POOL_PREVIEW_CARDS = 6;
+
+// `failed`: the `resultKey`s of cards whose image won't load
+export const loadableCards = (pool: Pool, failed: ReadonlySet<string>) =>
+  pool.cards.filter(
+    (card) => !failed.has(resultKey(card)) && !(card.split && failed.has(resultKey(card.split)))
+  );
+
+const poolItem = (card: PoolCard): CardItem => ({
+  ...toItem(card),
+  ...(card.split && { split: toFace(card.split) }),
+});
+
+const faceKey = (face: CardFace) => `${face.set} ${face.number}`;
+export const poolKey = (card: CardFace & { split?: CardFace }) =>
+  card.split ? `${faceKey(card)} / ${faceKey(card.split)}` : faceKey(card);
+
+// The pool's cards that aren't among `items`. A card is there as either half of a split one,
+// but a split card only as the same two.
+export function freshItems(cards: PoolCard[], items: CardItem[]): CardItem[] {
+  const have = new Set(
+    items.flatMap((item) =>
+      item.split ? [poolKey(item), faceKey(item), faceKey(item.split)] : [faceKey(item)]
+    )
+  );
+  return cards.filter((card) => !have.has(poolKey(card))).map(poolItem);
+}
+
+export function poolsFor(kind: GraphicKind, newest: Pool | null): Pool[] {
+  const shown = FEATURED_POOLS.filter((pool) => !pool.hidden);
+  const pools = newest ? [newest, ...shown] : shown;
+  const first = (pool: Pool) => pool.firstOn === kind;
+  return [...pools.filter(first), ...pools.filter((pool) => !first(pool))];
+}

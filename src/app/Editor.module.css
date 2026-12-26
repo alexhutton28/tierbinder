@@ -233,6 +233,11 @@
   top: calc(-1 * var(--spacing-2));
   left: calc(100% + var(--spacing-2));
 
+  /* A grid can have more slots than fit */
+  max-height: calc(100dvh - 2 * var(--spacing-3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
   &[data-side='left'] {
     right: calc(100% + var(--spacing-2));
     left: auto;

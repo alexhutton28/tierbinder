@@ -10,6 +10,32 @@ export function placesOf(graphic: Graphic) {
   return places.map((p) => ({ ...p, name: p.name.replaceAll('\n', ' ') }));
 }
 
+// The places Home, End and the left and right arrows stay in
+export function keyPlaces(graphic: Graphic) {
+  const places = placesOf(graphic);
+  if (!typeOf(graphic.kind).onePlace) return places;
+  const count = typeOf(graphic.kind).describe(graphic).length;
+  return [
+    { name: 'Board', items: places.slice(0, count).flatMap((p) => p.items) },
+    ...places.slice(count),
+  ];
+}
+
+// In reading order, on to the next row past a row's end: by distance (`nextCard`), a card in
+// another row can be nearer than the next one along. `shown`: the ids to choose from.
+export function besideInPlace(
+  graphic: Graphic,
+  id: string,
+  direction: 'left' | 'right',
+  shown: string[]
+) {
+  const ids = keyPlaces(graphic)
+    .map((p) => p.items.map((i) => i.id))
+    .find((p) => p.includes(id))
+    ?.filter((i) => shown.includes(i));
+  return ids?.[ids.indexOf(id) + (direction === 'right' ? 1 : -1)] ?? null;
+}
+
 export function describeBoard(graphic: Graphic) {
   return placesOf(graphic).map(({ name, items, note }) => {
     const cards = items.length

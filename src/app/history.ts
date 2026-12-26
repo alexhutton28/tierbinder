@@ -21,8 +21,9 @@ export function cardsAndInk(g: Graphic) {
       .map((p) => [p.item.id, p.x, p.y]),
     g.tray.items.map((i) => i.id),
     'strokes' in g ? g.strokes.length : 0,
-    // A tier added or removed, even an empty one
+    // A tier or slot added or removed, even an empty one
     'tiers' in g ? g.tiers.map((t) => t.id) : 0,
+    'slots' in g ? g.slots.map((s) => s.id) : 0,
   ]);
 }
 
