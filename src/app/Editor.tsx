@@ -2476,12 +2476,6 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     pendingReveal.current = id;
     announce(cardNews(placed, id));
   }
-  const pendingReveal = React.useRef<string | null>(null);
-  React.useLayoutEffect(() => {
-    const id = pendingReveal.current;
-    pendingReveal.current = null;
-    if (id) revealTrayCard(id);
-  });
 
   // The original stays selected. The copy can land far off (a full grid's goes to the end of
   // the card tray), so the one-row tray shows it and screen readers hear where it went.
@@ -2493,6 +2487,12 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     pendingReveal.current = copyId;
     announce(cardNews(placed, copyId));
   }
+  const pendingReveal = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    const id = pendingReveal.current;
+    pendingReveal.current = null;
+    if (id) revealTrayCard(id);
+  });
 
   // Showing, hiding or clearing the tray moves what the menu was anchored to, so it goes at
   // once rather than folding closed in the wrong place
