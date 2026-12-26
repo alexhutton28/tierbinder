@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Frame, FrameMessage } from './Frame';
+import MessagePage from './MessagePage';
 import Button from './ui/Button';
 
 const STORAGE_KEY = 'tierbinder-doc';
@@ -30,24 +30,23 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   }, [error]);
 
   return (
-    <Frame>
-      <FrameMessage
-        title="Something Went Wrong"
-        actions={
-          <>
-            <Button size="large" onClick={startNew}>
-              Start a New Board
-            </Button>
-            {/* The editor that had focus is gone */}
-            <Button size="large" variant="primary" onClick={() => retry()} autoFocus>
-              Try Again
-            </Button>
-          </>
-        }
-      >
-        If it keeps happening, start a new board. Your current board is saved as a backup on this
-        device.
-      </FrameMessage>
-    </Frame>
+    <MessagePage
+      alert
+      title="Something Went Wrong"
+      actions={
+        <>
+          <Button size="large" onClick={startNew}>
+            Start a New Board
+          </Button>
+          {/* The editor that had focus is gone */}
+          <Button size="large" variant="primary" onClick={() => retry()} autoFocus>
+            Try Again
+          </Button>
+        </>
+      }
+    >
+      If it keeps happening, start a new board. Your current board is saved as a backup on this
+      device.
+    </MessagePage>
   );
 }

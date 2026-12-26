@@ -44,12 +44,19 @@ body:has(.page) {
   color: var(--tb-muted);
 }
 
-/* Apart from Bindey and his message, which read as one */
-.action {
-  align-self: stretch;
+/* Apart from Bindey and his message, which read as one. The buttons split the width on
+   phones. */
+.actions {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--spacing-3);
+  width: 100%;
   margin-top: var(--spacing-4);
 
   @variant b7 {
-    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
