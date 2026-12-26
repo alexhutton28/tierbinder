@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.73 · December 25, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.74 · December 26, 2026 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
@@ -384,6 +384,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
+- **December 26, 2026 · v1.74:** On phones, the folded sidebar's bar shows Bindey and the name together as it fades in. Bindey popped in a moment after the name.
 - **December 25, 2026 · v1.73:** New tier lists start with S, A, B, C (were Goated, Solid, Mid, Fraud), so a fifth tier is just D and nothing is renamed; a board still on the old names becomes letters whenever a tier is added (before, only past four tiers), and Reset Board Styles always gives letters. Bulk import fills a new list's tiers in the order given (S+, S, A, B), unless that would leave two tiers with one name. Double-clicking a tier's label selects its name in Customize, ready to type over (it was only focused), and unfolds a folded sidebar, except on touch screens. The bulk import example uses the new names.
 - **December 25, 2026 · v1.72:** From `b8` up Bindey hides and shows the sidebar, in place of the sidebar icon ([#129](https://github.com/alexhutton28/tierbinder/issues/129)). He stays in one spot with room of his own, naps while the sidebar is away and wakes with a startled hop; added `duration-bindey`. Ctrl+\ slides the sidebar both ways (hiding slid, but showing was at once), and folds the sidebar below `b8` too. On touch screens beside the board the top bar no longer scrolls away. The board type dropdown has no icons, and the setting dropdowns' words start 8px in, as text fields' do (was 12px). The folded bar's logo is 16px in, as in the top bar (was 8px). The fold button is a muted chevron with no box, "Show" beside it once folded, and the card tray's arrows are dark see-through squares, not light circles.
 - **December 24, 2026 · v1.71:** The card tray keeps one height however many cards it holds, so the board no longer moves or resizes as cards leave it. Cards overlap instead of shrinking, in one row and then two, slide closed when one leaves, and enlarge under the mouse. Touch screens of any size, tablets beside the sidebar included, have the phone's swipeable row of full-size cards instead. The image still shows every card whole.
