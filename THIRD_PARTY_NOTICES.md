@@ -59,3 +59,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Pokémon and its trading card game are trademarks of Nintendo, Creatures, GAME FREAK and
 The Pokémon Company. TierBinder isn't affiliated with or endorsed by them.
+
+## Scryfall and Magic: The Gathering
+
+Magic's set list and card data (`src/app/api/magic/`) and card images come from [Scryfall](https://scryfall.com), which isn't affiliated with TierBinder.
+
+TierBinder is unofficial Fan Content permitted under the [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy). Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.

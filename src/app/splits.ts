@@ -1,11 +1,21 @@
 import { insertTrayCard, mapTray, type Tray } from './canvas/tray';
 import { faceOf, newId, type CardItem } from './cards';
 import { typeOf, type Graphic } from './graphics';
+import { setCardShape } from './graphics/blank/model';
 import type { Placed } from './graphics/types';
 
 // Null removes the card
 export function mapEveryCard(g: Graphic, change: (item: CardItem) => CardItem | null): Graphic {
   return { ...typeOf(g.kind).mapCards(g, change), tray: mapTray(g.tray, change) } as Graphic;
+}
+
+// For a game whose cards mustn't be cut (gameCards.ts): a link can hold anything
+export function withWholeCards(g: Graphic): Graphic {
+  const whole = mapEveryCard(g, (item) => {
+    const { split, ...card } = item;
+    return split ? card : item;
+  });
+  return whole.kind === 'blank' ? setCardShape(whole, { topHalf: false }) : whole;
 }
 
 function findCard(g: Graphic, id: string) {

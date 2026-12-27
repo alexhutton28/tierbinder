@@ -6,6 +6,7 @@ import { useStableHandlers } from '../canvas/stableHandlers';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
 import { CARD_IMAGE_CORS, loadImage, proxied, resultKey, type CardResult } from '../cards';
 import styles from '../Editor.module.css';
+import Button from './Button';
 import { holdPress } from './pointer';
 
 // Its own component, given handlers that keep their identity, so typing in the search or
@@ -21,6 +22,9 @@ export type ResultSize = (typeof RESULT_SIZES)[number]['value'];
 // Enough to fill the results at most sidebar heights
 const SKELETON_TILES: Record<ResultSize, number> = { small: 30, medium: 18, large: 12 };
 
+// Shown after the last card while the next ones are fetched
+const MORE_TILES: Record<ResultSize, number> = { small: 5, medium: 3, large: 2 };
+
 // Listing whole sets can't put thousands of cards on the page at once. RESULTS_PAGE is
 // about 20 rows.
 const RESULTS_PAGE = 120;
@@ -35,8 +39,10 @@ type TileHandlers = {
 };
 
 export default React.memo(function SearchResults({
-  results,
+  search,
   shown,
+  next,
+  stuck,
   searching,
   size,
   scroller,
@@ -44,29 +50,38 @@ export default React.memo(function SearchResults({
   onMenu,
   onBroken,
   onDrop,
+  onMore,
 }: TileHandlers & {
-  // A new array for each search, which starts again at one page
-  results: CardResult[];
+  // A new number for each search, which starts again at one page
+  search: number;
   // Those with a picture to show
   shown: CardResult[];
+  // The page of cards still to fetch (onMore), null when there are none
+  next: number | null;
+  // The last try at fetching it failed, so it waits for a press
+  stuck: boolean;
   searching: boolean;
   size: ResultSize;
   // What scrolls the results when they don't scroll on their own
   scroller: React.RefObject<HTMLElement | null> | null;
   onDrop: (card: CardResult, clientX: number, clientY: number) => void;
+  onMore: () => void;
 }) {
-  const [limit, setLimit] = React.useState({ of: results, count: RESULTS_PAGE });
-  const count = limit.of === results ? limit.count : RESULTS_PAGE;
-  const more = !searching && count < shown.length;
+  const [limit, setLimit] = React.useState({ of: search, count: RESULTS_PAGE });
+  const count = limit.of === search ? limit.count : RESULTS_PAGE;
+  const unlisted = count < shown.length;
+  const seeksMore = !searching && (unlisted || (next !== null && !stuck));
   const [scrolled, setScrolled] = React.useState(false);
   const listRef = React.useRef<HTMLDivElement>(null);
   const moreRef = React.useRef<HTMLSpanElement>(null);
   React.useEffect(() => {
     const end = moreRef.current;
-    if (!more || !end) return;
+    if (!seeksMore || !end) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) setLimit({ of: results, count: count + RESULTS_PAGE });
+        if (!entry.isIntersecting) return;
+        if (unlisted) setLimit({ of: search, count: count + RESULTS_PAGE });
+        else onMore();
       },
       {
         root: (scroller ?? listRef).current,
@@ -75,12 +90,14 @@ export default React.memo(function SearchResults({
     );
     observer.observe(end);
     return () => observer.disconnect();
-  }, [results, count, more, scroller]);
+    // `shown.length` and `next`: a page that arrives without pushing the end out of sight,
+    // or with nothing to show, asks for another
+  }, [search, count, seeksMore, unlisted, shown.length, next, scroller, onMore]);
 
   const { ghost, startDrag, justDragged } = useResultDrag(onDrop);
   // One for every tile: a second finger on another result cancels the first's long press
   const cancelHold = React.useRef<(() => void) | null>(null);
-  React.useEffect(() => () => cancelHold.current?.(), [results]);
+  React.useEffect(() => () => cancelHold.current?.(), [search]);
   const tileHandlers = useStableHandlers({
     onPick: (card: CardResult, tile: HTMLElement) => {
       if (!justDragged.current) onPick(card, tile);
@@ -110,7 +127,28 @@ export default React.memo(function SearchResults({
         ) : (
           <ResultTiles cards={shown} count={count} size={size} {...tileHandlers} />
         )}
-        {more && <span ref={moreRef} aria-hidden className="col-span-full" />}
+        {seeksMore && !unlisted && (
+          <>
+            {Array.from({ length: MORE_TILES[size] }, (_, i) => (
+              <span key={i} aria-hidden className={styles.resultThumb} />
+            ))}
+          </>
+        )}
+        {seeksMore && <span ref={moreRef} aria-hidden className="col-span-full" />}
+        {!searching && !unlisted && stuck && (
+          <Button
+            type="button"
+            className="col-span-full"
+            onClick={() => {
+              // The button goes, so focus moves to the card before it rather than being lost
+              const tiles = listRef.current?.querySelectorAll<HTMLElement>('[role=button]');
+              tiles?.[tiles.length - 1]?.focus({ preventScroll: true });
+              onMore();
+            }}
+          >
+            Load More Cards
+          </Button>
+        )}
       </div>
       <span aria-hidden className={styles.resultsShade} data-shown={scrolled} />
       {ghost &&

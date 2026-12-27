@@ -3,7 +3,7 @@
 import React from 'react';
 import { DEFAULT_TIER_COLORS } from '../graphics/tier-list/model';
 import { activeFilters, MAX_SETS, type SearchOptions } from '../searchOptions';
-import { CARD_SETS } from '../sets';
+import type { CardSet } from '../sets';
 import { useAnchored, usePopup } from './anchored';
 import Button from './Button';
 import Checkbox from './Checkbox';
@@ -24,10 +24,13 @@ function checkOn(color: string): 'light' | 'dark' {
 }
 
 export default function SearchFilters({
+  cardSets,
   options,
   colors,
   onChange,
 }: {
+  // Newest first
+  cardSets: CardSet[];
   options: SearchOptions;
   colors: string[];
   onChange: (options: SearchOptions) => void;
@@ -61,14 +64,14 @@ export default function SearchFilters({
 
   const count = activeFilters(options);
   // The code of one too new to be listed yet
-  const names = options.sets.map((code) => CARD_SETS.find((s) => s.code === code)?.name ?? code);
+  const names = options.sets.map((code) => cardSets.find((s) => s.code === code)?.name ?? code);
   const full = count >= MAX_SETS;
   const term = query.trim().toLowerCase();
   const sets = term
-    ? CARD_SETS.filter(
+    ? cardSets.filter(
         (s) => s.name.toLowerCase().includes(term) || s.code.toLowerCase().includes(term)
       )
-    : CARD_SETS;
+    : cardSets;
   const toggle = (code: string, on: boolean) =>
     onChange({
       ...options,

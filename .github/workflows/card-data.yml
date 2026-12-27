@@ -41,12 +41,24 @@ jobs:
         run: npm run --silent tcgdex:sets 2>&1 | tee refreshed/refresh.txt
         shell: bash
 
+      # On its own: Scryfall being down shouldn't hold up Pokémon's cards. It writes nothing
+      # when it fails, so last week's sets stay.
+      - name: Refresh Magic's sets
+        run: |
+          if ! npm run --silent magic:sets 2>&1 | tee -a refreshed/refresh.txt; then
+            echo "::warning::Magic's sets didn't refresh"
+          fi
+        shell: bash
+
       - name: Check it
         id: check
         run: node scripts/check-card-data.mjs | tee refreshed/check.txt
         shell: bash
 
-      - run: cp src/app/api/*.json refreshed/
+      - run: |
+          mkdir refreshed/magic
+          cp src/app/api/*.json refreshed/
+          cp src/app/api/magic/*.json refreshed/magic/
 
       - uses: actions/upload-artifact@v7
         with:
@@ -92,7 +104,7 @@ jobs:
         env:
           REFRESHED: ${{ runner.temp }}/refreshed
         run: |
-          for name in tcgdex-sets extra-images tcgdex-skipped preview-sets preview-cards fallback-cards; do
+          for name in tcgdex-sets extra-images tcgdex-skipped preview-sets preview-cards fallback-cards magic/sets magic/newest-set; do
             cp "$REFRESHED/$name.json" "src/app/api/$name.json"
             git add "src/app/api/$name.json"
           done

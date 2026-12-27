@@ -20,12 +20,9 @@ import {
   imageSrc,
   faceOf,
   loadImage,
-  mapLimit,
   newId,
   proxied,
-  resolveCard,
   resultKey,
-  searchCards,
   toFace,
   toItem,
   type CardFace,
@@ -56,7 +53,7 @@ import {
 } from './canvas/tray';
 import { currentGraphic, newDoc, parseSaved, showing, type TierBinderDoc } from './document';
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
-import { duplicateCard, joinCards, mapEveryCard, separateCard } from './splits';
+import { duplicateCard, joinCards, mapEveryCard, separateCard, withWholeCards } from './splits';
 import { DEFAULT_TIER_COLORS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
 import { besideInPlace, cardNews, describeBoard, keyPlaces, placesOf } from './boardText';
@@ -72,9 +69,9 @@ import {
 import { freshItems, loadableCards, type Pool } from './pools';
 import { useStableHandlers } from './canvas/stableHandlers';
 import { warmCards } from './canvas/warmCards';
-import { parseImport } from './importText';
 import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
 import { readStored, writeStored } from './storage';
+import { gameCards } from './gameCards';
 import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from './searchOptions';
 import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
@@ -134,9 +131,6 @@ function withTray(g: Graphic, tray: Tray | { error: string }): Placed<Graphic> {
 }
 
 const removedMessage = (n: number) => `Removed ${cardCount(n)} From the Card Tray`;
-
-const IMPORT_EXAMPLE =
-  'Pikachu ex SSP 57\n# S\nMew ex MEW 151\nAlakazam\n# A\nDragapult ex TWM 130';
 
 // The row opening a flyout of the places a card can go (shown as moveLabel)
 const MOVE_TO = 'Move to';
@@ -198,9 +192,20 @@ type ResultMenu = {
   x: number;
   y: number;
   tile: HTMLElement;
-  // The results it was opened on
-  of: CardResult[];
+  // The search it was opened on
+  of: number;
 };
+
+// `next` is the page to ask for next, null when there are no more
+type FoundCards = {
+  cards: CardResult[];
+  search: number;
+  total: number;
+  next: number | null;
+  // Asking for `next` failed, so it waits to be asked for again
+  stuck?: boolean;
+};
+const NOTHING_FOUND: FoundCards = { cards: [], search: 0, total: 0, next: null };
 
 // Under b8, with the sidebar folded, the one-row tray's cards are this many times full size
 const FOLDED_TRAY_SCALE = 1.3;
@@ -333,6 +338,7 @@ const SCROLL_WAIT = 800;
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
 
 export default function Editor({ game, newestPool }: { game: Game; newestPool: Pool | null }) {
+  const source = gameCards(game.id);
   useInputModality();
   useTooltips();
   const [doc, setDoc] = React.useState<TierBinderDoc>(() => openingDoc(game));
@@ -419,13 +425,14 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const searchAbort = React.useRef<AbortController | null>(null);
   const searchTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const [searchError, setSearchError] = React.useState<string | null>(null);
-  const [results, setResults] = React.useState<CardResult[]>([]);
+  const [found, setFound] = React.useState(NOTHING_FOUND);
+  const results = found.cards;
   // A source can list an image it doesn't have. Each set of results starts afresh.
-  const [unshown, setUnshown] = React.useState<{ of: CardResult[]; keys: Set<string> }>({
-    of: [],
+  const [unshown, setUnshown] = React.useState<{ of: number; keys: Set<string> }>({
+    of: 0,
     keys: new Set(),
   });
-  const brokenKeys = unshown.of === results ? unshown.keys : null;
+  const brokenKeys = unshown.of === found.search ? unshown.keys : null;
   const shownResults = brokenKeys
     ? results.filter((card) => !brokenKeys.has(resultKey(card)))
     : results;
@@ -495,7 +502,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   // to.
   const [resultMenu, setResultMenu] = React.useState<ResultMenu | null>(null);
   // A new set of results replaces the one the menu was opened on
-  if (resultMenu && resultMenu.of !== results) setResultMenu(null);
+  if (resultMenu && resultMenu.of !== found.search) setResultMenu(null);
   const { shown: shownResultMenu, closing: resultMenuClosing } = useLinger(resultMenu);
   const resultMenuRef = React.useRef<HTMLDivElement>(null);
   const resultAddToRef = React.useRef<HTMLButtonElement>(null);
@@ -1365,8 +1372,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       if (!isShareHash(window.location.hash)) return;
       reads += 1;
       const read = reads;
-      const shared = await readShareHash(window.location.hash);
-      if (current && read === reads) receiveShared(shared);
+      const shared = await readShareHash(window.location.hash, game.id);
+      if (current && read === reads) {
+        receiveShared(shared && !source.halves ? withWholeCards(shared) : shared);
+      }
     };
     check();
     window.addEventListener('hashchange', check);
@@ -1374,7 +1383,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       current = false;
       window.removeEventListener('hashchange', check);
     };
-  }, []);
+  }, [game.id, source.halves]);
   React.useEffect(() => {
     const dialog = sharedDialogRef.current;
     if (!sharedBoard || !dialog) return;
@@ -1404,7 +1413,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     }
     whileWorking('link', async () => {
       try {
-        await writeLink(shareLink(graphic));
+        await writeLink(shareLink(graphic, game.id));
         return true;
       } catch {
         showToast("Couldn't Copy the Link");
@@ -1477,7 +1486,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       return;
     }
     shareThrough('link', async () => {
-      return { url: await shareLink(graphic) };
+      return { url: await shareLink(graphic, game.id) };
     });
   }
 
@@ -1815,7 +1824,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   }, [cardMenu]);
 
   async function runImport() {
-    const { tray, groups } = parseImport(importText);
+    const { tray, groups } = source.parseImport(importText);
     const lines = [...tray, ...groups.flatMap((g) => g.cards)];
     // `#` lines alone still rename tiers
     if (!lines.length && !groups.some((g) => g.name)) {
@@ -1824,10 +1833,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     }
     setBusy(true);
     showToast('Importing…', { stay: true });
-    let resolved: Awaited<ReturnType<typeof resolveCard>>[];
+    let resolved: (CardItem | null)[];
     try {
       resolved = await withCleanup(
-        () => mapLimit(lines, 4, resolveCard),
+        () => source.resolveCards(lines),
         () => setBusy(false)
       );
     } catch {
@@ -1835,15 +1844,15 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       showToast("Couldn't Import; Try Again");
       return;
     }
-    const found = new Map(lines.map((line, i) => [line, resolved[i]]));
+    const cardFor = new Map(lines.map((line, i) => [line, resolved[i]]));
     const errors: string[] = [];
     for (const line of lines) {
-      if (!found.get(line)) {
+      if (!cardFor.get(line)) {
         const name = line.split ? `${line.name} / ${line.split.name}` : line.name;
         errors.push(`Line ${line.line}: Couldn't Find “${name}”`);
       }
     }
-    const ungrouped = tray.flatMap((line) => found.get(line) ?? []);
+    const ungrouped = tray.flatMap((line) => cardFor.get(line) ?? []);
     // The board may have changed while cards were looking up
     const current = currentGraphic(docRef.current);
     const currentType = typeOf(current.kind);
@@ -1853,7 +1862,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       ...(toBoard && ungrouped.length ? [{ items: ungrouped }] : []),
       ...groups.map((g) => ({
         name: g.name,
-        items: g.cards.flatMap((line) => found.get(line) ?? []),
+        items: g.cards.flatMap((line) => cardFor.get(line) ?? []),
       })),
     ];
     let next = current;
@@ -1895,7 +1904,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   function clearSearch() {
     cancelSearch();
     setSearched('');
-    setResults([]);
+    setFound({ ...NOTHING_FOUND, search: searchCount.current });
     setSearchedFor(null);
     setSearchError(null);
     setSearching(false);
@@ -1916,18 +1925,44 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     setImporting(false);
     if (oneScroll) sideRef.current?.scrollTo({ top: 0 });
     try {
-      const found = await searchCards(text.trim(), options, abort.signal);
+      const page = await source.search(text.trim(), options, 1, abort.signal);
       if (count !== searchCount.current) return;
-      setResults(found);
+      setFound({ cards: page.results, search: count, total: page.total, next: page.next });
       setSearchedFor({ query: text.trim(), sets: options.sets });
       setSearchError(null);
     } catch (e) {
       if (count !== searchCount.current) return;
-      setResults([]);
+      setFound({ ...NOTHING_FOUND, search: count });
       setSearchedFor(null);
       setSearchError(errorMessage(e));
     }
     setSearching(false);
+  }
+
+  // The next page of a search too long to come at once, as its end comes into view
+  const loadingMore = React.useRef(0);
+  async function loadMore() {
+    const { search: count, next } = found;
+    const { query, sets } = searchedFor ?? {};
+    // A filter just changed has cancelled this search, though its cards still show
+    if (next === null || !sets || count !== searchCount.current) return;
+    if (loadingMore.current === count) return;
+    loadingMore.current = count;
+    if (found.stuck) setFound((f) => ({ ...f, stuck: false }));
+    const options = { ...searchOptions, sets };
+    const page = await source
+      .search(query ?? '', options, next, searchAbort.current?.signal)
+      .catch(() => null);
+    if (loadingMore.current === count) loadingMore.current = 0;
+    if (count !== searchCount.current) return;
+    if (!page) showToast("Couldn't Load More Cards");
+    setFound((f) => {
+      if (f.search !== count) return f;
+      if (!page) return { ...f, stuck: true };
+      const have = new Set(f.cards.map(resultKey));
+      const fresh = page.results.filter((card) => !have.has(resultKey(card)));
+      return { ...f, cards: [...f.cards, ...fresh], next: page.next };
+    });
   }
 
   // Once they've stopped changing for a moment, so ticking several sets in a row runs one
@@ -2254,7 +2289,13 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
           'Unsplit',
         ]
       : // Replace Card is out for now; a split card's halves can still be replaced
-        ['View', ...move, ...duplicate, 'Remove card', 'Make split card'];
+        [
+          'View',
+          ...move,
+          ...duplicate,
+          'Remove card',
+          ...(source.halves ? ['Make split card'] : []),
+        ];
     // Not the tray's only card, where Remove Card does the same
     const inTray = trayPlacements.some((p) => p.item.id === id);
     return inTray && graphic.tray.items.length > 1 ? [...items, 'Clear card tray'] : items;
@@ -2706,7 +2747,12 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     riseInPool(added.map((item) => item.id));
   }
 
-  const poolsInTray = usePoolsInTray(poolAdds, graphic.kind, trayShown ? graphic.tray.items : null);
+  const poolsInTray = usePoolsInTray(
+    source.pools,
+    poolAdds,
+    graphic.kind,
+    trayShown ? graphic.tray.items : null
+  );
 
   function pickPool(pool: Pool) {
     const ids = poolsInTray.get(pool.name);
@@ -2816,7 +2862,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
 
   function openResultMenu(card: CardResult, tile: HTMLElement, x: number, y: number) {
     setResultFlyout(false);
-    setResultMenu({ card, tile, of: results, x, y });
+    setResultMenu({ card, tile, of: found.search, x, y });
   }
 
   function dropResult(card: CardResult, clientX: number, clientY: number) {
@@ -2838,7 +2884,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       (p) =>
         point.x >= p.x && point.x <= p.x + p.width && point.y >= p.y && point.y <= p.y + p.height
     );
-    if (under) {
+    // The menu only asks whether to split it
+    if (under && source.halves) {
       setSelectedId(under.item.id);
       setCardMenu({
         id: under.item.id,
@@ -2909,10 +2956,11 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     onPick: pickResult,
     onMenu: openResultMenu,
     onDrop: dropResult,
+    onMore: loadMore,
     onBroken: (card: CardResult) =>
       setUnshown((u) => ({
-        of: results,
-        keys: new Set([...(u.of === results ? u.keys : []), resultKey(card)]),
+        of: found.search,
+        keys: new Set([...(u.of === found.search ? u.keys : []), resultKey(card)]),
       })),
   });
   const poolHandlers = useStableHandlers({
@@ -3263,6 +3311,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                     <div className="flex flex-wrap gap-3 items-center">
                       <div className="flex flex-1 min-w-0 gap-3 items-center">
                         <SearchFilters
+                          cardSets={source.sets}
                           options={searchOptions}
                           colors={tickColors}
                           onChange={changeSearchOptions}
@@ -3356,12 +3405,16 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                       {showingSkeleton
                         ? 'Searching…'
                         : showingResults
-                          ? `${shownResults.length} cards`
+                          ? found.next === null
+                            ? `${shownResults.length} cards`
+                            : `First ${shownResults.length} of ${found.total} cards`
                           : ''}
                     </p>
                     {(showingResults || showingSkeleton) && (
                       <SearchResults
-                        results={results}
+                        search={found.search}
+                        next={found.next}
+                        stuck={found.stuck === true}
                         shown={shownResults}
                         searching={showingSkeleton}
                         size={resultSize}
@@ -3374,6 +3427,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   {!searchShown && (
                     <FeaturedPools
                       kind={graphic.kind}
+                      featured={source.pools}
                       newest={newestPool}
                       failed={failedPoolCards}
                       inTray={poolsInTray}
@@ -3415,7 +3469,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                                 autoCapitalize="off"
                                 spellCheck={false}
                                 className="tierbinder-field font-mono"
-                                placeholder={type.importExample ?? IMPORT_EXAMPLE}
+                                placeholder={source.importExamples[graphic.kind]}
                                 value={importText}
                                 onChange={(e) => setImportText(e.target.value)}
                               />
@@ -3476,6 +3530,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                     </div>
                   </div>
                   <type.Settings
+                    halves={source.halves}
                     graphic={graphic}
                     onChange={setGraphic}
                     focus={shownFocus}
@@ -3484,6 +3539,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   <div className="flex flex-col gap-3">
                     <h3 className="tierbinder-heading">Style</h3>
                     <type.BoardSettings
+                      halves={source.halves}
                       graphic={graphic}
                       onChange={setGraphic}
                       focus={shownFocus}
@@ -3615,7 +3671,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
 
                 {/* Under Save & Share only, so the other tabs keep the height */}
                 <footer ref={footRef} className={styles.foot} hidden={footHidden}>
-                  <Credits />
+                  <Credits game={game.id} />
                 </footer>
               </aside>
             </div>

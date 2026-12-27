@@ -9,6 +9,8 @@ export const IMAGE_HOSTS = new Set([
   // while it filled more (api/retired-images.json)
   'images.scrydex.com',
   'images.pokemontcg.io',
+  // Scryfall: every Magic card
+  'cards.scryfall.io',
 ]);
 
 // These hosts answer for an image they don't have with a picture of a card back, which a

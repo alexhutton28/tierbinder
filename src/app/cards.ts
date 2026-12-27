@@ -147,15 +147,21 @@ export async function searchCards(
   options: SearchOptions = DEFAULT_SEARCH,
   signal?: AbortSignal
 ): Promise<CardResult[]> {
+  return (
+    await getSearch<{ results: CardResult[] }>('/api/search', toParams(query, options), signal)
+  ).results;
+}
+
+export async function getSearch<T>(path: string, params: URLSearchParams, signal?: AbortSignal) {
   // The browser's own network errors ("Failed to fetch") aren't for people; a cancelled
   // search still throws its AbortError
-  const res = await fetch(`/api/search?${toParams(query, options)}`, { signal }).catch((e) => {
+  const res = await fetch(`${path}?${params}`, { signal }).catch((e) => {
     if (signal?.aborted) throw e;
     throw new Error("Couldn't Reach the Server");
   });
   // A failed search is an error, not "no cards": the route says what went wrong
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? 'Search Failed');
-  return (await res.json()).results;
+  return (await res.json()) as T;
 }
 
 export function proxied(url: string) {

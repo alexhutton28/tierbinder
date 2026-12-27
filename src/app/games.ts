@@ -2,7 +2,12 @@
 
 import type { GraphicKind } from './graphics';
 
+export type GameId = 'pokemon' | 'magic';
+
+// Plain data, since the pages hand it to the browser. What each does with cards is in
+// gameCards.ts.
 export type Game = {
+  id: GameId;
   name: string;
   path: string;
   title: string;
@@ -12,6 +17,7 @@ export type Game = {
 };
 
 export const POKEMON: Game = {
+  id: 'pokemon',
   name: 'Pokémon TCG',
   path: '/pokemon-tcg',
   title: 'Pokémon TCG Tier List Maker',
@@ -20,7 +26,16 @@ export const POKEMON: Game = {
   storageKey: 'tierbinder-doc',
 };
 
-export const GAMES = [POKEMON];
+export const MAGIC: Game = {
+  id: 'magic',
+  name: 'Magic: The Gathering',
+  path: '/magic-the-gathering',
+  title: 'Magic: The Gathering Tier List Maker',
+  description: 'Make Magic: The Gathering tier lists and graphics.',
+  storageKey: 'tierbinder-doc-magic',
+};
+
+export const GAMES = [POKEMON, MAGIC];
 
 // Each kind of board's address under its game's, in the type dropdown's order. A shared
 // address outlives a rename here: redirect the old one in next.config.ts.

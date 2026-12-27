@@ -5,7 +5,8 @@ Make TCG tier lists and graphics, and export them as images. Live at
 
 It's built with Next.js, React and Konva, and card data and images come from
 [TCGdex](https://tcgdex.dev), with images it doesn't have yet from
-[pokemon-tcg-data](https://github.com/PokemonTCG/pokemon-tcg-data). Licenses for the material it includes are in
+[pokemon-tcg-data](https://github.com/PokemonTCG/pokemon-tcg-data). Magic: The Gathering's come from
+[Scryfall](https://scryfall.com). Licenses for the material it includes are in
 `THIRD_PARTY_NOTICES.md`.
 
 ## Getting started

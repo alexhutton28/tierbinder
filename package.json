@@ -12,7 +12,8 @@
     "compiler:check": "node scripts/compiler-check.mjs",
     "format": "prettier --write .",
     "design:tokens": "sh scripts/design-tokens.sh",
-    "tcgdex:sets": "node scripts/tcgdex-sets.mjs"
+    "tcgdex:sets": "node scripts/tcgdex-sets.mjs",
+    "magic:sets": "node scripts/magic-sets.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
