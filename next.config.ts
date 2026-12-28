@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
     // Not permanent, which browsers would keep: / may become a page for picking a game.
     // Links shared before games had pages (/#board=…) keep their fragment through it.
     { source: '/', destination: POKEMON.path, permanent: false },
+    { source: '/ptcg', destination: POKEMON.path, permanent: false },
   ],
 };
 
