@@ -1,9 +1,12 @@
 import type { NextConfig } from 'next';
 import { POKEMON } from './src/app/games';
-import { OLD_HOSTS, SITE_URL } from './src/app/site';
+import { INDEXED, OLD_HOSTS, SITE_URL } from './src/app/site';
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // A text file can't carry the pages' noindex tag
+  headers: async () =>
+    INDEXED ? [] : [{ source: '/llms.txt', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] }],
   redirects: async () => [
     // Permanent (308), so search engines move old addresses' listings and links to SITE_URL.
     // The path, query and fragment come along, so old share links keep working. `has` values

@@ -54,7 +54,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - `magic.md`: Magic's card data (Scryfall, its limits and image rules), search, bulk import, sets and pools.
 - `saving.md`: autosave, document versions and strict parsing.
 - `share-links.md`: Save & Share's buttons and board links.
-- `launch.md`: the site's address, the indexing switch, `robots.txt` and the share card, protecting the API routes (`vercel.json`), the real domain and the old addresses' redirects, and going public.
+- `launch.md`: the site's address, the indexing switch, `robots.txt`, `llms.txt` and the share card, protecting the API routes (`vercel.json`), the real domain and the old addresses' redirects, and going public.
 
 ## Look and motion
 
