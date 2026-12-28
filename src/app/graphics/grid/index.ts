@@ -24,7 +24,7 @@ const grid: GraphicType<Grid> = {
   kind: 'grid',
   label: 'Grid',
   targetNoun: 'slot',
-  create: defaultGrid,
+  create: () => defaultGrid(),
   parse: parseGrid,
   Canvas: GridCanvas,
   BoardSettings: GridBoardSettings,

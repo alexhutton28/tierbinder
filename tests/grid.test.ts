@@ -9,11 +9,14 @@ import {
   MAX_SLOTS,
   addCard,
   addSlot,
+  applyTemplate,
+  defaultGrid,
   gridLayout,
   importCards,
   moveCard,
   nudgeCard,
   removeSlot,
+  restyle,
   type Grid,
 } from '../src/app/graphics/grid/model';
 import { cardsAndInk } from '../src/app/history';
@@ -197,6 +200,62 @@ describe('slots', () => {
   });
 });
 
+describe('grid templates', () => {
+  it('starts 9 Cards That Made Me as a square of three by three, unlabeled', () => {
+    const grid = defaultGrid('cards-that-made-me');
+    expect(grid).toMatchObject({ title: '9 Cards That Made Me', shape: '1:1', showLabels: false });
+    expect(names(grid)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect(gridLayout(grid)).toMatchObject({ columns: 3, rows: 3 });
+  });
+
+  it('keeps the cards and colors, filling empty slots before the card tray', () => {
+    const year = { ...gridOf('ab        yz'), background: '#123456', columns: 4 };
+    const { grid, moved, left } = applyTemplate(year, 'cards-that-made-me');
+    expect(slotsOf(grid)).toBe('abyz     ');
+    expect(grid).toMatchObject({
+      background: '#123456',
+      columns: 0,
+      template: 'cards-that-made-me',
+    });
+    expect([moved, left]).toEqual([0, 0]);
+    const full = applyTemplate(gridOf('abcdefghijkl'), 'cards-that-made-me');
+    expect(slotsOf(full.grid)).toBe('abcdefghi');
+    expect(full.grid.tray.items.map((c) => c.id)).toEqual(['j', 'k', 'l']);
+    expect([full.moved, full.left]).toEqual([3, 0]);
+  });
+
+  it('says how many cards the card tray had no room for', () => {
+    const grid = gridOf('abcdefghijkl');
+    const tray = {
+      ...grid.tray,
+      items: Array.from({ length: MAX_TRAY_CARDS - 1 }, (_, i) => card(`t${i}`)),
+    };
+    const { moved, left } = applyTemplate({ ...grid, tray }, 'cards-that-made-me');
+    expect([moved, left]).toEqual([1, 2]);
+  });
+
+  it('goes back to a year, its months and slots, keeping the cards in place', () => {
+    const nine = applyTemplate(gridOf('abc'), 'cards-that-made-me').grid;
+    const { grid } = applyTemplate(nine, 'year-in-decks');
+    expect(names(grid)).toEqual(names(gridOf()));
+    expect(slotsOf(grid)).toBe('abc         ');
+    expect(grid).toMatchObject({ title: 'My Year in Decks', shape: '16:9', showLabels: true });
+  });
+
+  it('names added slots and Reset Board Styles from the template', () => {
+    const nine = { ...defaultGrid('cards-that-made-me'), title: 'Mine', showLabels: true };
+    expect(names(addSlot(nine)!).at(-1)).toBe('10');
+    expect(restyle(nine)).toMatchObject({ title: '9 Cards That Made Me', showLabels: false });
+  });
+
+  it('reads a grid saved before templates as a year', () => {
+    const grid = gridOf('a');
+    const old: Partial<Grid> = { ...grid };
+    delete old.template;
+    expect(parseGraphic(throughJson(old))).toEqual(grid);
+  });
+});
+
 describe('importing to a grid', () => {
   it('fills the empty slots in order', () => {
     const { graphic, errors } = importCards(gridOf(' b', 4), [{ items: [...'xy'].map(card) }]);
@@ -250,6 +309,7 @@ describe('saved grids', () => {
       labelColor: 'red',
       columns: 1e9,
       title: 5,
+      template: 'nope',
       extra: 1,
       slots: [
         { ...grid.slots[0], extra: 1 },
