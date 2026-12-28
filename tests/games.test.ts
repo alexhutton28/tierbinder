@@ -132,6 +132,7 @@ describe('search listings', () => {
       expect(description.length).toBeGreaterThan(70);
       expect(description.length).toBeLessThanOrEqual(160);
       expect(description).not.toContain('%');
+      expect(description).toMatch(/free, with no sign-up/i);
     }
   });
 
