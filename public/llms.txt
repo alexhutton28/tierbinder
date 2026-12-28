@@ -2,7 +2,7 @@
 
 > TierBinder is a free web app for making Pokémon TCG and Magic: The Gathering tier lists, card grids and graphics in the browser, then exporting them as images or sharing them as links. There's no account or sign-up: boards save in the browser on the device they're made on.
 
-TierBinder covers the Pokémon Trading Card Game (TCG) and Magic: The Gathering, each with its own pages, card search and saved boards. Pokémon card data and images come from TCGdex, and new Japanese sets are previewed from CardCorpus until their English release. Magic's come from Scryfall.
+TierBinder covers the Pokémon Trading Card Game (TCG) and Magic: The Gathering, each with its own pages, card search and saved boards. Pokémon card data and most images come from TCGdex; CardCorpus fills in missing images and previews new Japanese sets until their English release. Magic's come from Scryfall.
 
 ## Make a Pokémon TCG board
 
@@ -32,5 +32,6 @@ TierBinder covers the Pokémon Trading Card Game (TCG) and Magic: The Gathering,
 
 ## Optional
 
-- [TCGdex](https://tcgdex.dev): the open card database TierBinder's Pokémon card data and images come from.
+- [TCGdex](https://tcgdex.dev): the open card database TierBinder's Pokémon card data and most of its images come from.
+- [CardCorpus](https://cardcorpus.com): Pokémon card images TCGdex doesn't have yet, and previews of new Japanese sets.
 - [Scryfall](https://scryfall.com): the card database its Magic card data and images come from.
