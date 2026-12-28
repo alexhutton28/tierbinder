@@ -4,21 +4,37 @@ import Konva from 'konva';
 import React from 'react';
 import { Group, Layer, Rect, Text } from 'react-konva';
 import CardNode from '../../canvas/CardNode';
-import { PETREL_50, PETREL_100, PETREL_700, PETREL_850, PETREL_950, STORM_300 } from '../../color';
+import {
+  PETREL_50,
+  PETREL_100,
+  PETREL_700,
+  PETREL_850,
+  PETREL_950,
+  STORM_300,
+  inkOn,
+} from '../../color';
 import { readDuration } from '../../ui/motion';
-import { BOARD_HEIGHT, boardWidth } from '../../canvas/size';
+import {
+  BOARD_HEIGHT,
+  CARD_CORNER_RADIUS,
+  CARD_HEIGHT,
+  CARD_WIDTH,
+  boardWidth,
+} from '../../canvas/size';
 import { textWidth } from '../../canvas/textWidth';
 import { selectedLast, type CanvasProps } from '../types';
+import { useDropPreview } from './dropPreview';
 import {
   CARDS_PADDING,
   LABEL_WIDTHS,
   LABEL_WIDTH_NAMES,
   SEPARATOR_WIDTH,
-  dropTarget,
+  heldTarget,
   layoutCards,
   moveCard,
   nearestLabelWidth,
   tierAt,
+  tierCardWidth,
   tierHeight,
   type TierList,
 } from './model';
@@ -42,6 +58,10 @@ export default React.memo(function TierListCanvas({
   const placements = layoutCards(list);
   const rowHeight = tierHeight(list);
   const width = boardWidth(list.shape);
+  const cardWidth = tierCardWidth(list.tiers.length);
+  const layerRef = React.useRef<Konva.Layer>(null);
+  const slotRef = React.useRef<Konva.Rect>(null);
+  const shownSpot = useDropPreview(list, cardWidth, layerRef, slotRef);
 
   // Clicks on a card are the card's own
   const pickTier = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
@@ -54,6 +74,7 @@ export default React.memo(function TierListCanvas({
   return (
     <>
       <Layer
+        ref={layerRef}
         onClick={(e) => {
           if (e.evt.button === 0) pickTier(e);
         }}
@@ -86,6 +107,18 @@ export default React.memo(function TierListCanvas({
             listening={false}
           />
         ))}
+        {/* Where a dragged card would go (useDropPreview places and shows it). Under the cards,
+        and hidden while exporting by its name. */}
+        <Rect
+          ref={slotRef}
+          name="editor"
+          width={cardWidth}
+          height={(cardWidth * CARD_HEIGHT) / CARD_WIDTH}
+          cornerRadius={(CARD_CORNER_RADIUS * cardWidth) / CARD_WIDTH}
+          fill={inkOn(list.background)}
+          opacity={0}
+          listening={false}
+        />
         {selectedLast(placements, selectedId).map(({ item, targetIndex, x, y, width, height }) => (
           <CardNode
             key={item.id}
@@ -106,7 +139,9 @@ export default React.memo(function TierListCanvas({
             raised={item.id === selectedId}
             onDragEnd={(cardX, cardY) => {
               if (onCardDrop(item.id, cardX, cardY)) return;
-              const target = dropTarget(list, item.id, cardX + width / 2, cardY + height / 2);
+              const target =
+                shownSpot(item.id) ??
+                heldTarget(list, item.id, cardX + width / 2, cardY + height / 2);
               onChange(moveCard(list, item.id, target.tierIndex, target.index));
             }}
           />

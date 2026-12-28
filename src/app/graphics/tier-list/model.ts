@@ -151,6 +151,113 @@ export function dropTarget(list: TierList, draggedId: string, x: number, y: numb
   return { tierIndex, index };
 }
 
+export type TierSpot = { tierIndex: number; index: number };
+
+// How much of a held card's slot shows at least where cards overlap, a share of its width
+const SLOT_SHOWN = 0.4;
+// The most of the row's spare width that takes, a share, so the squeezed cards still show
+// apart (a Story board's rows have little)
+const SLOT_ROOM = 0.6;
+// The least the cards beside the slot are squeezed to, a share of sharing that width evenly
+const MIN_SHARE = 0.5;
+
+// A tier's row while a card is held over place `index` of it, beside its `count` others: the
+// slot is where the card would land, but near a crowded row's ends, where it's moved in just
+// enough for part of it to show.
+function heldRow(list: TierList, count: number, index: number) {
+  const width = tierCardWidth(list.tiers.length);
+  const left = cardsLeft(list);
+  const step = width + tierGap(count + 1, width, cardsAreaWidth(list));
+  // The last place's, from the first's
+  const end = count * step;
+  const between = index > 0 && index < count;
+  const spare = between ? end - width : end;
+  const shown = Math.max(0, Math.min(width * SLOT_SHOWN, spare * SLOT_ROOM));
+  let slot = index * step;
+  // Of the last card before the slot, and the first after it
+  let before = slot - step;
+  let after = slot + step;
+  // Two cards and a gap may not fit at all (a Story board's wider labels)
+  if (between && shown > 0) {
+    const share = count > 2 ? ((spare - shown) / (count - 2)) * MIN_SHARE : 0;
+    const inset = (width + shown) / 2;
+    slot = Math.max(slot, inset + share * (index - 1));
+    slot = Math.min(slot, end - inset - share * (count - index - 1));
+    before = Math.min(before, slot - inset);
+    after = Math.max(after, slot + inset);
+  } else if (!between) {
+    before = Math.min(before, end - shown);
+    after = Math.max(after, shown);
+  }
+  return {
+    slotX: left + slot,
+    cardX: (i: number) => {
+      if (i < index) return left + (index > 1 ? (before * i) / (index - 1) : 0);
+      const last = count - 1;
+      return left + (last > index ? after + ((end - after) * (i - index)) / (last - index) : end);
+    },
+  };
+}
+
+// Where a card held with its center at `x`, `y` would go: the place whose slot, as
+// `layoutAround` draws it, is nearest
+export function heldTarget(list: TierList, heldId: string, x: number, y: number): TierSpot {
+  const tierIndex = tierAt(list, y);
+  const count = list.tiers[tierIndex].items.filter((i) => i.id !== heldId).length;
+  const corner = x - tierCardWidth(list.tiers.length) / 2;
+  let index = 0;
+  let nearest = Infinity;
+  for (let i = 0; i <= count; i++) {
+    const off = Math.abs(heldRow(list, count, i).slotX - corner);
+    if (off < nearest) {
+      nearest = off;
+      index = i;
+    }
+  }
+  return { tierIndex, index };
+}
+
+// Whether a card held with its center at `x`, `y` has yet to leave its own place, by half the
+// way to the next: near a crowded row's ends its slot isn't quite there
+export function barelyMoved(list: TierList, id: string, x: number, y: number) {
+  const placements = layoutCards(list);
+  const own = placements.find((p) => p.item.id === id);
+  if (!own || tierAt(list, y) !== own.targetIndex) return false;
+  const row = placements.filter((p) => p.targetIndex === own.targetIndex);
+  const step = row.length > 1 ? row[1].x - row[0].x : own.width;
+  return Math.abs(x - own.x - own.width / 2) < step / 2;
+}
+
+export const spotOf = (list: TierList, id: string): TierSpot | null => {
+  const tierIndex = list.tiers.findIndex((t) => t.items.some((i) => i.id === id));
+  if (tierIndex < 0) return null;
+  return { tierIndex, index: list.tiers[tierIndex].items.findIndex((i) => i.id === id) };
+};
+
+// The other cards while one is held over `spot`, with its slot between them. `spot` is null
+// off the board: they close up.
+export function layoutAround(list: TierList, heldId: string, spot: TierSpot | null) {
+  const cards = layoutCards({
+    ...list,
+    tiers: list.tiers.map((t) => ({ ...t, items: t.items.filter((i) => i.id !== heldId) })),
+  });
+  if (!spot) return { cards, slot: null };
+  const width = tierCardWidth(list.tiers.length);
+  const height = (width * CARD_HEIGHT) / CARD_WIDTH;
+  const count = cards.filter((p) => p.targetIndex === spot.tierIndex).length;
+  const { slotX, cardX } = heldRow(list, count, spot.index);
+  let i = 0;
+  return {
+    cards: cards.map((p) => (p.targetIndex === spot.tierIndex ? { ...p, x: cardX(i++) } : p)),
+    slot: {
+      x: slotX,
+      y: spot.tierIndex * tierHeight(list) + (tierHeight(list) - height) / 2,
+      width,
+      height,
+    },
+  };
+}
+
 // The list as it was when the card is already there: a new one would be a step to undo
 export function moveCard(list: TierList, id: string, tierIndex: number, index: number) {
   const item = list.tiers.flatMap((t) => t.items).find((i) => i.id === id);

@@ -14,16 +14,23 @@ import {
 } from '../src/app/canvas/tray';
 import { typeOf } from '../src/app/graphics';
 import * as canvas from '../src/app/graphics/blank/model';
+import { CARD_WIDTH, SHAPES, boardWidth } from '../src/app/canvas/size';
 import {
+  CARDS_PADDING,
+  LABEL_WIDTHS,
   MAX_TIERS,
   addTier,
+  barelyMoved,
   clearTier,
   dropTarget,
+  heldTarget,
+  layoutAround,
   layoutCards,
   moveCard,
   moveTier,
   nudgeCard,
   removeTier,
+  spotOf,
 } from '../src/app/graphics/tier-list/model';
 import { canvasWith, card, cards, rowsOf, tierList } from './boards';
 
@@ -59,6 +66,80 @@ describe('tier list', () => {
       const to = dropTarget(list, item.id, x + width / 2 + 3, y + height / 2 + 2);
       expect(moveCard(list, item.id, to.tierIndex, to.index)).toBe(list);
     }
+  });
+
+  // Every shape and label width, with rows from empty to very crowded
+  const rows = [0, 1, 2, 3, 5, 8, 12, 20, 30];
+  const boards = SHAPES.flatMap(({ id: shape }) =>
+    LABEL_WIDTHS.flatMap((labelWidth) =>
+      rows.map((count) => {
+        const list = tierList();
+        const tiers = list.tiers.map((t, i) => (i === 1 ? { ...t, items: cards(count) } : t));
+        return { ...list, shape, labelWidth, tiers };
+      })
+    )
+  );
+  const spotsIn = (list: (typeof boards)[number]) =>
+    ['new', 'c0', 'c4'].flatMap((id) => {
+      const others = list.tiers[1].items.filter((i) => i.id !== id);
+      if (id !== 'new' && others.length === list.tiers[1].items.length) return [];
+      return Array.from({ length: others.length + 1 }, (_, index) => {
+        const { cards: around, slot } = layoutAround(list, id, { tierIndex: 1, index });
+        return { id, index, others, row: around.map((p) => p.x), slot: slot! };
+      });
+    });
+
+  it('keeps a held card’s slot where it’s drawn while the card is over it', () => {
+    for (const list of boards) {
+      for (const { id, index, slot } of spotsIn(list)) {
+        const to = heldTarget(list, id, slot.x + slot.width / 2, slot.y + slot.height / 2);
+        expect(to).toEqual({ tierIndex: 1, index });
+      }
+    }
+  });
+
+  it('shows part of the slot however crowded the tier, and keeps the other cards in order', () => {
+    for (const list of boards) {
+      const right = boardWidth(list.shape) - CARDS_PADDING;
+      // Two cards and a gap don't fit beside these labels
+      const narrow = list.shape === '9:16' && list.labelWidth === 170;
+      for (const { index, row, slot } of spotsIn(list)) {
+        expect(row).toEqual([...new Set(row)].sort((a, b) => a - b));
+        expect((row.at(-1) ?? 0) + slot.width).toBeLessThanOrEqual(right + 0.01);
+        const between = index > 0 && index < row.length;
+        if (narrow && between) continue;
+        const from = index > 0 ? row[index - 1] + slot.width : slot.x;
+        const to = index < row.length ? row[index] : slot.x + slot.width;
+        const least = list.shape === '9:16' ? 5 : slot.width * 0.39;
+        expect(to - from).toBeGreaterThan(least);
+        if (!between) continue;
+        expect(slot.x + slot.width / 2).toBeGreaterThan(from);
+        expect(slot.x + slot.width / 2).toBeLessThan(to);
+      }
+    }
+  });
+
+  it('leaves a held card in its own place until it’s half way to the next', () => {
+    for (const list of boards) {
+      const placed = layoutCards(list);
+      const step = placed.length > 1 ? placed[1].x - placed[0].x : CARD_WIDTH;
+      for (const { item, x, y, width, height } of placed) {
+        const center = [x + width / 2 + step * 0.4, y + height / 2 + 2] as const;
+        expect(barelyMoved(list, item.id, ...center)).toBe(true);
+        expect(barelyMoved(list, item.id, x + width * 2, center[1])).toBe(false);
+        const spot = spotOf(list, item.id)!;
+        expect(moveCard(list, item.id, spot.tierIndex, spot.index)).toBe(list);
+      }
+    }
+  });
+
+  it('drops a card from the tray where its slot was', () => {
+    const { dropCard } = typeOf('tier-list');
+    const list = tierList('abc');
+    const slot = layoutAround(list, 'new', { tierIndex: 0, index: 1 }).slot!;
+    const point = { x: slot.x + slot.width / 2 + 5, y: slot.y + slot.height / 2 };
+    const dropped = dropCard(list, card('n'), point, true) as typeof list;
+    expect(rowsOf(dropped)[0]).toBe('anbc');
   });
 
   it('stops at the edges, and hands over to the tray past the last tier', () => {

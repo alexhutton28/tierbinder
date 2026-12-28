@@ -2241,7 +2241,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       return;
     }
     const without = { ...graphic, tray: mapTray(graphic.tray, (i) => (i.id === id ? null : i)) };
-    applyPlaced(type.dropCard(without, place.item, center));
+    applyPlaced(type.dropCard(without, place.item, center, true));
   };
 
   // Indexes in `targets`. Not where the card already is, nor the board's own for a board
