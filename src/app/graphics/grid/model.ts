@@ -29,6 +29,8 @@ export type Slot = {
 
 export type Grid = {
   kind: 'grid';
+  // What Reset Board Styles goes back to, and what an added slot is named for
+  template: GridTemplateId;
   shape: ShapeId;
   background: string;
   border: string;
@@ -52,27 +54,72 @@ export const MAX_COLUMNS = 12;
 export const AUTO_COLUMNS = 0;
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-const DEFAULT_TITLE = 'My Year in Decks';
 // Storm 800, as the tier list's (design/theme.css)
 const DEFAULT_BACKGROUND = '#2a4352';
 const DEFAULT_BORDER = PETREL_900;
 const DEFAULT_TRAY_COLOR = PETREL_850;
 
-const defaultSlotName = (index: number) => MONTHS[index] ?? String(index + 1);
+// Where a grid starts: its words, how many slots and the shape they suit. Picking one keeps
+// the board's colors and cards.
+export type GridTemplate = {
+  id: string;
+  label: string;
+  title: string;
+  slots: number;
+  showLabels: boolean;
+  shape: ShapeId;
+  // Also an added slot's, unless another slot has it
+  slotName: (index: number) => string;
+};
 
-export function defaultGrid(): Grid {
+// In the Template dropdown's order, the first a new grid's
+export const GRID_TEMPLATES = [
+  {
+    id: 'year-in-decks',
+    label: 'Year in Decks',
+    title: 'My Year in Decks',
+    slots: MONTHS.length,
+    showLabels: true,
+    shape: DEFAULT_SHAPE,
+    slotName: (index: number) => MONTHS[index] ?? String(index + 1),
+  },
+  {
+    // Posted as a square of three by three, the cards unlabeled
+    id: 'cards-that-made-me',
+    label: '9 Cards That Made Me',
+    title: '9 Cards That Made Me',
+    slots: 9,
+    showLabels: false,
+    shape: '1:1',
+    slotName: (index: number) => String(index + 1),
+  },
+] as const satisfies readonly GridTemplate[];
+
+export type GridTemplateId = (typeof GRID_TEMPLATES)[number]['id'];
+const DEFAULT_TEMPLATE: GridTemplateId = GRID_TEMPLATES[0].id;
+
+export const templateOf = (id: GridTemplateId): GridTemplate =>
+  GRID_TEMPLATES.find((t) => t.id === id) ?? GRID_TEMPLATES[0];
+
+export function defaultGrid(id: GridTemplateId = DEFAULT_TEMPLATE): Grid {
+  const template = templateOf(id);
   return {
     kind: 'grid',
-    shape: DEFAULT_SHAPE,
+    template: id,
+    shape: template.shape,
     background: DEFAULT_BACKGROUND,
     border: DEFAULT_BORDER,
-    title: DEFAULT_TITLE,
+    title: template.title,
     showTitle: true,
-    showLabels: true,
+    showLabels: template.showLabels,
     titleColor: null,
     labelColor: null,
     columns: AUTO_COLUMNS,
-    slots: MONTHS.map((name) => ({ id: newId(), name, item: null })),
+    slots: Array.from({ length: template.slots }, (_, i) => ({
+      id: newId(),
+      name: template.slotName(i),
+      item: null,
+    })),
     tray: defaultTray(DEFAULT_TRAY_COLOR),
   };
 }
@@ -249,7 +296,7 @@ export function addSlot(grid: Grid): Grid | null {
   const count = grid.slots.length;
   if (count >= MAX_SLOTS) return null;
   const names = new Set(grid.slots.map((s) => plainName(s.name)));
-  let name = defaultSlotName(count);
+  let name = templateOf(grid.template).slotName(count);
   for (let n = count + 1; names.has(plainName(name)); n++) name = String(n);
   return { ...grid, slots: [...grid.slots, { id: newId(), name, item: null }] };
 }
@@ -269,7 +316,8 @@ export function removeSlot(grid: Grid, index: number) {
 }
 
 export function restyle(grid: Grid): Grid {
-  const fresh = defaultGrid();
+  const template = templateOf(grid.template);
+  const fresh = defaultGrid(grid.template);
   return {
     ...grid,
     background: fresh.background,
@@ -281,9 +329,41 @@ export function restyle(grid: Grid): Grid {
     labelColor: fresh.labelColor,
     columns: fresh.columns,
     // However many slots it has: they hold its cards, which it keeps
-    slots: grid.slots.map((s, i) => ({ ...s, name: defaultSlotName(i) })),
+    slots: grid.slots.map((s, i) => ({ ...s, name: template.slotName(i) })),
     tray: { ...grid.tray, color: fresh.tray.color },
   };
+}
+
+// The template's words, slots and shape, the board's colors kept. Cards in the slots that go
+// fill the empty ones left, in order, then go to the end of the card tray, if they fit.
+export function applyTemplate(grid: Grid, id: GridTemplateId) {
+  const template = templateOf(id);
+  const kept = grid.slots.slice(0, template.slots);
+  const extra = Array.from({ length: template.slots - kept.length }, () => ({
+    id: newId(),
+    name: '',
+    item: null,
+  }));
+  let next: Grid = {
+    ...grid,
+    template: id,
+    shape: template.shape,
+    title: template.title,
+    showTitle: true,
+    showLabels: template.showLabels,
+    columns: AUTO_COLUMNS,
+    slots: [...kept, ...extra].map((s, i) => ({ ...s, name: template.slotName(i) })),
+  };
+  const cut = grid.slots.slice(template.slots).flatMap((s) => (s.item ? [s.item] : []));
+  const toTray: CardItem[] = [];
+  for (const item of cut) {
+    const placed = addCard(next, item, 0);
+    if ('error' in placed) toTray.push(item);
+    else next = placed;
+  }
+  const { tray } = importTrayCards(next.tray, toTray);
+  const moved = tray.items.length - next.tray.items.length;
+  return { grid: { ...next, tray }, moved, left: toTray.length - moved };
 }
 
 // Names and the title are drawn on one line; import and links can hold line breaks
@@ -341,13 +421,16 @@ export function parseGrid(value: unknown): Grid | null {
     return null;
   }
   const { columns } = grid;
+  const template = GRID_TEMPLATES.find((t) => t.id === grid.template)?.id ?? DEFAULT_TEMPLATE;
   // A shared board comes from anywhere, so only what a grid holds is kept, each card checked
   return {
     kind: 'grid',
+    // Grids saved before templates are a year
+    template,
     shape: parseShape(grid.shape),
     background: parseColor(grid.background, DEFAULT_BACKGROUND),
     border: parseColor(grid.border, DEFAULT_BORDER),
-    title: typeof grid.title === 'string' ? oneLine(grid.title) : DEFAULT_TITLE,
+    title: typeof grid.title === 'string' ? oneLine(grid.title) : templateOf(template).title,
     showTitle: grid.showTitle !== false,
     showLabels: grid.showLabels !== false,
     titleColor: parseColor(grid.titleColor, '') || null,
