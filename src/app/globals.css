@@ -111,6 +111,17 @@ body {
   --tb-pill: var(--color-petrel-800);
   --tb-pill-text: var(--color-petrel-300);
 
+  /* The header's game badge: its cards get lighter toward the front. Lit is on a lit row of
+     the games list, which is the cards' own color. */
+  --tb-badge-card-back: color-mix(in oklab, var(--color-petrel-700) 40%, var(--color-petrel-800));
+  --tb-badge-card: var(--color-petrel-700);
+  --tb-badge-card-front: color-mix(in oklab, var(--color-petrel-600) 40%, var(--color-petrel-700));
+  --tb-badge-lit-back: color-mix(in oklab, var(--color-petrel-600) 50%, var(--color-petrel-700));
+  --tb-badge-lit: var(--color-petrel-600);
+  --tb-badge-lit-front: color-mix(in oklab, var(--color-petrel-500) 40%, var(--color-petrel-600));
+  --tb-badge-text: var(--color-petrel-300);
+  --tb-badge-text-hover: var(--color-petrel-100);
+
   /* Past 3:1 on the field; on, the knob is --tb-segment-on */
   --tb-toggle-off: var(--color-petrel-500);
   --tb-popup-shadow: 0 8px 24px color-mix(in srgb, var(--color-petrel-950) 45%, transparent);
@@ -121,6 +132,14 @@ body {
   --tb-scroll-thumb-hover: var(--color-petrel-600);
   --tb-scroll-shade: color-mix(in srgb, var(--color-petrel-950) 60%, transparent);
   --tb-skeleton: var(--color-petrel-850);
+
+  /* How much of a card back shows on that while a card's image loads (--card-back in
+     Editor.module.css, CardNode.tsx) */
+  --tb-card-back-strength: 50%;
+
+  /* The band of light sweeping over it every --tb-shimmer */
+  --tb-card-sheen: var(--color-petrel-50);
+  --tb-card-sheen-strength: 14%;
   --tb-view-backdrop: color-mix(in srgb, var(--color-petrel-950) 75%, transparent);
   --tb-skeleton-shine: var(--color-petrel-800);
   --tb-radius: var(--radius-small);
@@ -143,6 +162,12 @@ body {
   --tb-control-height: 32px;
   --tb-control-height-small: 24px;
   --tb-icon: 16px;
+
+  /* Just under the logo's, so the logo leads */
+  --tb-badge-height: 24px;
+
+  /* Its drawing's shape (ui/GameBadge.tsx) */
+  --tb-badge-width: calc(var(--tb-badge-height) * 1.5);
 
   /* The box's height less its line and 4px on each side */
   --tb-chip: calc(var(--tb-control-height) - 2 * (var(--tb-line-width) + var(--spacing-2)));

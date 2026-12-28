@@ -2,8 +2,9 @@
 
 import Konva from 'konva';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import React from 'react';
-import { flushSync } from 'react-dom';
+import { flushSync, preload } from 'react-dom';
 import { Group, Layer, Rect, Stage } from 'react-konva';
 import {
   BOARD_HEIGHT,
@@ -30,6 +31,7 @@ import {
   type CardResult,
 } from './cards';
 import { isImageHost } from './imageHosts';
+import { CardBackContext } from './canvas/cardBack';
 import CardTray from './canvas/CardTray';
 import { outlineRings } from './canvas/outline';
 import { drawExport } from './canvas/exportImage';
@@ -90,7 +92,7 @@ import Dropdown, { Swatch } from './ui/Dropdown';
 import RadioBar, { panelId, tabId } from './ui/RadioBar';
 import SearchFilters from './ui/SearchFilters';
 import Credits from './ui/Credits';
-import { boardKindAt, boardPage, type BoardPage, type Game } from './games';
+import { boardKindAt, boardPage, cardBack, type BoardPage, type Game } from './games';
 import { pageTitle } from './site';
 import SidebarHandle from './ui/SidebarHandle';
 import styles from './Editor.module.css';
@@ -100,6 +102,7 @@ import { useTooltips } from './ui/tooltip';
 import { launchFlights, wholeOnScreen } from './ui/flights';
 import { titleCase, cardCount } from './text';
 import Bindey from './ui/Bindey';
+import GameSwitcher from './ui/GameSwitcher';
 import { Logo, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 const SAVE_FAILED = "Couldn't Save Changes on This Device";
@@ -299,9 +302,13 @@ function loadSaved(storageKey: string) {
   }
 }
 
-function openingDoc(game: Game) {
-  const saved = loadSaved(game.storageKey);
-  return showing(saved, boardKindAt(game, window.location.pathname) ?? saved.kind);
+// By storageKey, a board the device wouldn't save, so switching games and back doesn't lose it
+const unsaved = new Map<string, TierBinderDoc>();
+
+// The router's address: coming from another game, the window's is still that game's here
+function openingDoc(game: Game, pathname: string) {
+  const saved = unsaved.get(game.storageKey) ?? loadSaved(game.storageKey);
+  return showing(saved, boardKindAt(game, pathname) ?? saved.kind);
 }
 
 // Replaced, not pushed: Back leaves TierBinder rather than going through every type looked
@@ -341,7 +348,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const source = gameCards(game.id);
   useInputModality();
   useTooltips();
-  const [doc, setDoc] = React.useState<TierBinderDoc>(() => openingDoc(game));
+  const pathname = usePathname();
+  const [doc, setDoc] = React.useState<TierBinderDoc>(() => openingDoc(game, pathname));
   // For work that finishes after an await (bulk import)
   const docRef = React.useRef(doc);
   React.useEffect(() => {
@@ -1532,6 +1540,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   React.useEffect(() => {
     const failedBefore = saveFailed.current;
     saveFailed.current = !writeStored('localStorage', game.storageKey, JSON.stringify(doc));
+    if (saveFailed.current) unsaved.set(game.storageKey, doc);
+    else unsaved.delete(game.storageKey);
     if (saveFailed.current && !failedBefore)
       setToast((t) =>
         t && !t.closing
@@ -1900,6 +1910,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     searchAbort.current?.abort();
     clearTimeout(searchTimer.current);
   }
+  const stopSearching = React.useEffectEvent(cancelSearch);
+  React.useEffect(() => () => stopSearching(), []);
 
   function clearSearch() {
     cancelSearch();
@@ -3033,6 +3045,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     />
   );
 
+  // Before the cards it stands in for
+  preload(cardBack(game), { as: 'image' });
+
   const topBar = (
     <header
       inert={viewing !== null}
@@ -3048,6 +3063,12 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       <Link href={boardPage(game, doc.kind).path} className={styles.brand}>
         <Logo markless={wide} />
       </Link>
+      <GameSwitcher
+        game={game}
+        kind={doc.kind}
+        busy={busy || working !== null}
+        className={styles.badge}
+      />
     </header>
   );
 
@@ -3058,6 +3079,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       <div
         ref={pageRef}
         className="tierbinder-page w-full h-full flex flex-col beside:flex-row text-body"
+        style={{ '--card-back': `url('${cardBack(game)}')` } as React.CSSProperties}
       >
         {/* For screen readers' heading list: the logo is an image, and hides with the
         sidebar */}
@@ -3727,136 +3749,139 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   className={`${styles.boardBox} self-center relative`}
                   style={{ width: stageWidth * scale }}
                 >
-                  <Stage
-                    ref={(stage) => {
-                      stageRef.current = stage;
-                    }}
-                    width={stageWidth * scale}
-                    // So the board, centered over a wider card tray, starts at x = 0
-                    x={boardLeft * scale}
-                    height={BOARD_HEIGHT * scale + TRAY_GAP * trayOpen + shownTrayHeight * scale}
-                    scaleX={scale}
-                    scaleY={scale}
-                    // Before the press below can deselect it. Not while a replacement is
-                    // being picked, which keeps its card selected.
-                    onPointerDown={(e) => {
-                      menuAtPress.current = cardMenu !== null;
-                      pressAfterJoin.current =
-                        e.evt.timeStamp - joinedAt.current <= Konva.dblClickWindow;
-                      pressSelection.current =
-                        selectedShown && !picking && !pressAfterJoin.current ? selectedId : null;
-                      // Before the card's own press selects it. Only a mouse's main button,
-                      // so a right-click, a long press or a tap still selects.
-                      const pick = lastPick.current;
-                      reselectBlocked.current =
-                        pick &&
-                        e.evt.pointerType === 'mouse' &&
-                        e.evt.button === 0 &&
-                        e.evt.timeStamp - pick.at <= Konva.dblClickWindow
-                          ? pick.id
-                          : null;
-                      startBoardPress(e);
-                    }}
-                    onPointerUp={(e) => {
-                      releaseAt.current = e.evt.timeStamp;
-                    }}
-                    // A card's and the tray's own menus prevent this one. On the board with
-                    // the pen or eraser, the browser's shows.
-                    onContextMenu={(e) => {
-                      const pointer = e.target.getStage()?.getPointerPosition();
-                      if (e.evt.defaultPrevented || !onBoardPart(e) || !pointer) return;
-                      const around = aroundBoardAt(pointer.x, pointer.y);
-                      if (!around && (tool !== DEFAULT_TOOL || !onBoardAt(pointer.x, pointer.y)))
-                        return;
-                      e.evt.preventDefault();
-                      cancelBoardPress();
-                      if (boardLongPressed.current) return;
-                      if (around) {
-                        openAroundMenu(pointer.x, pointer.y);
-                        return;
-                      }
-                      const opened = openBoardMenu(pointer.x, pointer.y);
-                      // Android's own long press can come before the timer: the tap its
-                      // finger ends with doesn't also pick the tier
-                      const { pointerType } = e.evt as unknown as PointerEvent;
-                      if (pointerType && pointerType !== 'mouse') boardLongPressed.current = opened;
-                    }}
-                    onMouseDown={(e) => {
-                      // A double click's second press moves nothing
-                      if (e.evt.detail > 1) pressSelection.current = null;
-                      if (e.target === e.target.getStage() || e.target.hasName('background')) {
-                        setSelectedId(null);
-                      }
-                    }}
-                    onClick={(e) => {
-                      if (e.evt.button === 0) pickBoardCard(e.target);
-                    }}
-                    onTap={(e) => pickBoardCard(e.target)}
-                    onDblClick={(e) => {
-                      if (e.evt.button === 0) viewBoardCard(e.target);
-                    }}
-                    onDblTap={(e) => viewBoardCard(e.target)}
-                    // A card menu a long press opened closes once the finger drags the card
-                    // on
-                    onDragStart={() => setCardMenu(null)}
-                    onDragMove={moveOutline}
-                    // After the card's own dragend has put it back at its laid-out spot;
-                    // React only moves the outline when that spot changes
-                    onDragEnd={moveOutline}
-                  >
-                    <type.Canvas
-                      graphic={graphic}
-                      fontFamily={fontFamily}
-                      interfaceFont={interfaceFont}
-                      scale={scale}
-                      arriving={arriving}
-                      selectedId={selectedId}
-                      tool={tool}
-                      {...cardHandlers}
-                      {...boardHandlers}
-                    />
-                    {trayDrawn && (
-                      <CardTray
-                        tray={graphic.tray}
-                        width={shownTrayWidth}
-                        left={trayLeft}
-                        top={trayTop}
-                        scale={scale}
-                        border={graphic.border}
+                  <CardBackContext value={cardBack(game)}>
+                    <Stage
+                      ref={(stage) => {
+                        stageRef.current = stage;
+                      }}
+                      width={stageWidth * scale}
+                      // So the board, centered over a wider card tray, starts at x = 0
+                      x={boardLeft * scale}
+                      height={BOARD_HEIGHT * scale + TRAY_GAP * trayOpen + shownTrayHeight * scale}
+                      scaleX={scale}
+                      scaleY={scale}
+                      // Before the press below can deselect it. Not while a replacement is
+                      // being picked, which keeps its card selected.
+                      onPointerDown={(e) => {
+                        menuAtPress.current = cardMenu !== null;
+                        pressAfterJoin.current =
+                          e.evt.timeStamp - joinedAt.current <= Konva.dblClickWindow;
+                        pressSelection.current =
+                          selectedShown && !picking && !pressAfterJoin.current ? selectedId : null;
+                        // Before the card's own press selects it. Only a mouse's main button,
+                        // so a right-click, a long press or a tap still selects.
+                        const pick = lastPick.current;
+                        reselectBlocked.current =
+                          pick &&
+                          e.evt.pointerType === 'mouse' &&
+                          e.evt.button === 0 &&
+                          e.evt.timeStamp - pick.at <= Konva.dblClickWindow
+                            ? pick.id
+                            : null;
+                        startBoardPress(e);
+                      }}
+                      onPointerUp={(e) => {
+                        releaseAt.current = e.evt.timeStamp;
+                      }}
+                      // A card's and the tray's own menus prevent this one. On the board with
+                      // the pen or eraser, the browser's shows.
+                      onContextMenu={(e) => {
+                        const pointer = e.target.getStage()?.getPointerPosition();
+                        if (e.evt.defaultPrevented || !onBoardPart(e) || !pointer) return;
+                        const around = aroundBoardAt(pointer.x, pointer.y);
+                        if (!around && (tool !== DEFAULT_TOOL || !onBoardAt(pointer.x, pointer.y)))
+                          return;
+                        e.evt.preventDefault();
+                        cancelBoardPress();
+                        if (boardLongPressed.current) return;
+                        if (around) {
+                          openAroundMenu(pointer.x, pointer.y);
+                          return;
+                        }
+                        const opened = openBoardMenu(pointer.x, pointer.y);
+                        // Android's own long press can come before the timer: the tap its
+                        // finger ends with doesn't also pick the tier
+                        const { pointerType } = e.evt as unknown as PointerEvent;
+                        if (pointerType && pointerType !== 'mouse')
+                          boardLongPressed.current = opened;
+                      }}
+                      onMouseDown={(e) => {
+                        // A double click's second press moves nothing
+                        if (e.evt.detail > 1) pressSelection.current = null;
+                        if (e.target === e.target.getStage() || e.target.hasName('background')) {
+                          setSelectedId(null);
+                        }
+                      }}
+                      onClick={(e) => {
+                        if (e.evt.button === 0) pickBoardCard(e.target);
+                      }}
+                      onTap={(e) => pickBoardCard(e.target)}
+                      onDblClick={(e) => {
+                        if (e.evt.button === 0) viewBoardCard(e.target);
+                      }}
+                      onDblTap={(e) => viewBoardCard(e.target)}
+                      // A card menu a long press opened closes once the finger drags the card
+                      // on
+                      onDragStart={() => setCardMenu(null)}
+                      onDragMove={moveOutline}
+                      // After the card's own dragend has put it back at its laid-out spot;
+                      // React only moves the outline when that spot changes
+                      onDragEnd={moveOutline}
+                    >
+                      <type.Canvas
+                        graphic={graphic}
                         fontFamily={fontFamily}
-                        selectedId={selectedId}
-                        enlarges={trayShown && !cardMenu && !viewing}
-                        oneRow={oneRowTray}
-                        pan={trayPan}
-                        boardCardWidth={boardCardWidth}
-                        hintFont={interfaceFont}
-                        showHint={!trayHintSeen}
+                        interfaceFont={interfaceFont}
+                        scale={scale}
                         arriving={arriving}
-                        listening={trayShown && tool === DEFAULT_TOOL}
-                        opacity={trayOpacity}
+                        selectedId={selectedId}
+                        tool={tool}
                         {...cardHandlers}
-                        {...trayHandlers}
+                        {...boardHandlers}
                       />
-                    )}
-                    {/* Hidden while exporting */}
-                    {/* Listening, so the dragged card's events (moved here) still reach the
+                      {trayDrawn && (
+                        <CardTray
+                          tray={graphic.tray}
+                          width={shownTrayWidth}
+                          left={trayLeft}
+                          top={trayTop}
+                          scale={scale}
+                          border={graphic.border}
+                          fontFamily={fontFamily}
+                          selectedId={selectedId}
+                          enlarges={trayShown && !cardMenu && !viewing}
+                          oneRow={oneRowTray}
+                          pan={trayPan}
+                          boardCardWidth={boardCardWidth}
+                          hintFont={interfaceFont}
+                          showHint={!trayHintSeen}
+                          arriving={arriving}
+                          listening={trayShown && tool === DEFAULT_TOOL}
+                          opacity={trayOpacity}
+                          {...cardHandlers}
+                          {...trayHandlers}
+                        />
+                      )}
+                      {/* Hidden while exporting */}
+                      {/* Listening, so the dragged card's events (moved here) still reach the
                     stage and move the outline with it */}
-                    <Layer name="editor">
-                      {/* CardNode moves the card being dragged here */}
-                      <Group name="drag" />
-                      {placements
-                        .filter((p) => p.item.id === selectedId)
-                        .map((p) => (
-                          <Group key={p.item.id} ref={outlineRef} listening={false}>
-                            {outlineRings(p, scale).map((ring, i) => (
-                              <Rect key={i} {...ring} />
-                            ))}
-                          </Group>
-                        ))}
-                      {/* CardTray draws the card under the mouse here, over the outline */}
-                      <Group name="enlarged" x={trayLeft} y={trayTop} listening={false} />
-                    </Layer>
-                  </Stage>
+                      <Layer name="editor">
+                        {/* CardNode moves the card being dragged here */}
+                        <Group name="drag" />
+                        {placements
+                          .filter((p) => p.item.id === selectedId)
+                          .map((p) => (
+                            <Group key={p.item.id} ref={outlineRef} listening={false}>
+                              {outlineRings(p, scale).map((ring, i) => (
+                                <Rect key={i} {...ring} />
+                              ))}
+                            </Group>
+                          ))}
+                        {/* CardTray draws the card under the mouse here, over the outline */}
+                        <Group name="enlarged" x={trayLeft} y={trayTop} listening={false} />
+                      </Layer>
+                    </Stage>
+                  </CardBackContext>
                   {shownMenu &&
                     (menuClosing ||
                       findCard(shownMenu.id) ||

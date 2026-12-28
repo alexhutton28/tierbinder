@@ -4,7 +4,14 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useStableHandlers } from '../canvas/stableHandlers';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
-import { CARD_IMAGE_CORS, loadImage, proxied, resultKey, type CardResult } from '../cards';
+import {
+  CARD_IMAGE_CORS,
+  loadImage,
+  proxied,
+  resultKey,
+  type CardResult,
+  markLoaded,
+} from '../cards';
 import styles from '../Editor.module.css';
 import Button from './Button';
 import { holdPress } from './pointer';
@@ -312,15 +319,13 @@ const ResultTile = React.memo(function ResultTile({
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- remote thumbnails, no optimization needed */}
       <img
-        // A new size is a new image, shimmering until it loads
+        // A new size is a new image, face down until it loads
         key={size}
         src={src}
         crossOrigin={CARD_IMAGE_CORS}
         alt={`${card.name} (${card.set} ${card.number})`}
         className={`${styles.resultThumb} object-contain`}
-        onLoad={(e) => {
-          e.currentTarget.dataset.loaded = '';
-        }}
+        onLoad={markLoaded}
         loading="lazy"
         draggable={false}
         // The CDN occasionally fails a load: retried through the image proxy, then a Large

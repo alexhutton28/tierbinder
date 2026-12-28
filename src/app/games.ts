@@ -9,6 +9,8 @@ export type GameId = 'pokemon' | 'magic';
 export type Game = {
   id: GameId;
   name: string;
+  // Its short name, on the header's badge (ui/GameBadge.tsx): about four letters fit
+  badge: string;
   path: string;
   title: string;
   description: string;
@@ -19,6 +21,7 @@ export type Game = {
 export const POKEMON: Game = {
   id: 'pokemon',
   name: 'Pokémon TCG',
+  badge: 'PTCG',
   path: '/pokemon-tcg',
   title: 'Pokémon TCG Tier List Maker',
   description: 'Make Pokémon TCG tier lists and graphics.',
@@ -29,6 +32,7 @@ export const POKEMON: Game = {
 export const MAGIC: Game = {
   id: 'magic',
   name: 'Magic: The Gathering',
+  badge: 'MTG',
   path: '/magic-the-gathering',
   title: 'Magic: The Gathering Tier List Maker',
   description: 'Make Magic: The Gathering tier lists and graphics.',
@@ -81,3 +85,6 @@ export const boardKindAt = (game: Game, pathname: string) =>
 
 export const gameAt = (pathname: string) =>
   GAMES.find((game) => game.path === trimmed(pathname) || boardKindAt(game, pathname));
+
+// Its cards' back, showing until a card's image loads
+export const cardBack = (game: Game) => `/card-backs/${game.id}.svg`;

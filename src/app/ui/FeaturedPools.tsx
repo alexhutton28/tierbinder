@@ -2,7 +2,14 @@
 
 import React from 'react';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
-import { CARD_IMAGE_CORS, proxied, resultKey, type CardItem, type CardResult } from '../cards';
+import {
+  CARD_IMAGE_CORS,
+  proxied,
+  resultKey,
+  type CardItem,
+  type CardResult,
+  markLoaded,
+} from '../cards';
 import styles from '../Editor.module.css';
 import type { GraphicKind } from '../graphics';
 import { POOL_PREVIEW_CARDS, loadableCards, poolsFor, type Pool } from '../pools';
@@ -115,9 +122,7 @@ export default React.memo(function FeaturedPools({
                   alt={`${card.name} (${card.set} ${card.number})`}
                   title={`${card.name} (${card.set} ${card.number})`}
                   className={styles.poolCard}
-                  onLoad={(e) => {
-                    e.currentTarget.dataset.loaded = '';
-                  }}
+                  onLoad={markLoaded}
                   loading="lazy"
                   draggable={false}
                   // A long press shows no image menu (Android's "Download image"): the pool

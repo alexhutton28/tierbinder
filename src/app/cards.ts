@@ -224,6 +224,15 @@ function load(src: string) {
   });
 }
 
+// For a thumbnail's onLoad, which can come before the image is ready to draw. It stays face
+// down until then (Editor.module.css).
+export function markLoaded({ currentTarget: img }: { currentTarget: HTMLImageElement }) {
+  const mark = () => {
+    img.dataset.loaded = '';
+  };
+  img.decode().then(mark, mark);
+}
+
 // Only if the board has asked for it: never starts a load, nor retries a failed one
 export function requestedImage(url: string) {
   return images.get(url);
