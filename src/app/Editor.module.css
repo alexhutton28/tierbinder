@@ -808,48 +808,6 @@ button.foldButton {
   aspect-ratio: var(--card-ratio);
 }
 
-/* Face down until its image is ready (markLoaded in cards.ts): a sheen sweeping over the
-   game's card back (--card-back, from Editor.tsx) under a wash of the placeholder's color.
-   Not a pool's empty spots (spans), since nothing is coming. */
-.resultThumb:not([data-loaded]),
-img.poolCard:not([data-loaded]) {
-  --sheen: color-mix(in srgb, var(--tb-card-sheen) var(--tb-card-sheen-strength), transparent);
-  --wash: color-mix(
-    in srgb,
-    var(--tb-skeleton) calc(100% - var(--tb-card-back-strength)),
-    transparent
-  );
-
-  border-radius: var(--tb-radius);
-  background:
-    linear-gradient(100deg, transparent 40%, var(--sheen) 50%, transparent 60%) 100% 0 / 300% 100%,
-    linear-gradient(var(--wash), var(--wash)),
-    var(--card-back) center / 100% 100%,
-    var(--tb-skeleton);
-  animation: sheen var(--tb-shimmer) linear infinite;
-
-  /* Out of its box, so an image arriving a strip at a time isn't drawn over the back */
-  object-position: 0 -9999px;
-}
-
-@keyframes sheen {
-  to {
-    background-position:
-      0 0,
-      0 0,
-      center,
-      0 0;
-  }
-}
-
-/* After the sheen's own rule, which would otherwise win */
-@media (prefers-reduced-motion: reduce) {
-  .resultThumb:not([data-loaded]),
-  img.poolCard:not([data-loaded]) {
-    animation: none;
-  }
-}
-
 .sortIcon {
   width: var(--tb-icon);
   height: var(--tb-icon);

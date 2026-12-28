@@ -99,11 +99,11 @@ function Face({
 // The sheen's width, a share of the card's, as the results' is
 const SHEEN_BAND = 0.6;
 
-// Face down with a sheen sweeping over it while its image loads, as the search results are (Editor.module.css). Exports
-// wait for images, so it's never in one.
+// Face down with a sheen sweeping over it while its image loads, as the search results are
+// (.tierbinder-face-down). Exports wait for images, so it's never in one.
 function Back({ y, height, half }: { y: number; height: number; half: boolean }) {
   const url = React.useContext(CardBackContext);
-  const [back, setBack] = React.useState<HTMLCanvasElement | null>(null);
+  const [back, setBack] = React.useState<HTMLImageElement | null>(null);
   const sheenRef = React.useRef<Konva.Rect>(null);
   const [look] = React.useState(() => {
     const style = getComputedStyle(document.body);

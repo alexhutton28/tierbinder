@@ -129,7 +129,7 @@ export default React.memo(function SearchResults({
       >
         {searching ? (
           Array.from({ length: SKELETON_TILES[size] }, (_, i) => (
-            <span key={i} aria-hidden className={styles.resultThumb} />
+            <span key={i} aria-hidden className={`${styles.resultThumb} tierbinder-face-down`} />
           ))
         ) : (
           <ResultTiles cards={shown} count={count} size={size} {...tileHandlers} />
@@ -137,7 +137,7 @@ export default React.memo(function SearchResults({
         {seeksMore && !unlisted && (
           <>
             {Array.from({ length: MORE_TILES[size] }, (_, i) => (
-              <span key={i} aria-hidden className={styles.resultThumb} />
+              <span key={i} aria-hidden className={`${styles.resultThumb} tierbinder-face-down`} />
             ))}
           </>
         )}
@@ -162,11 +162,19 @@ export default React.memo(function SearchResults({
         createPortal(
           // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail, as in the results
           <img
-            src={ghost.card.thumb}
+            src={ghost.image.src}
             crossOrigin={CARD_IMAGE_CORS}
             alt=""
-            className={`${styles.thumb} fixed z-20 -translate-1/2 object-contain pointer-events-none opacity-80`}
-            style={{ left: ghost.x, top: ghost.y }}
+            data-loaded={ghost.image.loaded ? '' : undefined}
+            onLoad={markLoaded}
+            className={`${styles.thumb} tierbinder-face-down fixed z-20 -translate-1/2 object-contain pointer-events-none opacity-80`}
+            style={
+              {
+                '--card-back': ghost.image.back,
+                left: ghost.x,
+                top: ghost.y,
+              } as React.CSSProperties
+            }
           />,
           document.body
         )}
@@ -174,8 +182,16 @@ export default React.memo(function SearchResults({
   );
 });
 
+// What the dragged copy, outside the page, needs from the thumbnail
+const dragImage = (thumb: HTMLImageElement) => ({
+  src: thumb.currentSrc || thumb.src,
+  loaded: 'loaded' in thumb.dataset,
+  back: getComputedStyle(thumb).getPropertyValue('--card-back'),
+});
+type DragImage = ReturnType<typeof dragImage>;
+
 function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: number) => void) {
-  type Spot = { card: CardResult; x: number; y: number };
+  type Spot = { card: CardResult; image: DragImage; x: number; y: number };
   const press = React.useRef<(Spot & { dragging: boolean }) | null>(null);
   const [ghost, setGhost] = React.useState<Spot | null>(null);
   // Set from a drag's release until the click that follows it, so the drag doesn't also add
@@ -192,7 +208,7 @@ function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: numb
       if (!p) return;
       if (!p.dragging && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_DISTANCE) return;
       p.dragging = true;
-      setGhost({ card: p.card, x: e.clientX, y: e.clientY });
+      setGhost({ card: p.card, image: p.image, x: e.clientX, y: e.clientY });
     };
     const onUp = (e: PointerEvent) => {
       const p = press.current;
@@ -218,14 +234,14 @@ function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: numb
       window.removeEventListener('keydown', onKey);
     };
   }, []);
-  const startDrag = (card: CardResult, x: number, y: number) => {
-    press.current = { card, x, y, dragging: false };
+  const startDrag = (card: CardResult, thumb: HTMLImageElement, x: number, y: number) => {
+    press.current = { card, image: dragImage(thumb), x, y, dragging: false };
   };
   return { ghost, startDrag, justDragged };
 }
 
 type AllTileHandlers = TileHandlers & {
-  onDragStart: (card: CardResult, x: number, y: number) => void;
+  onDragStart: (card: CardResult, thumb: HTMLImageElement, x: number, y: number) => void;
   // Without `onHeld`, only cancels the long press under way
   onPress: (press: PointerEvent, onHeld?: () => void) => void;
 };
@@ -291,7 +307,8 @@ const ResultTile = React.memo(function ResultTile({
         // The board draws the full-size image: started now, it's usually there when the
         // card lands. Not on touch, where a press is often the start of a scroll.
         loadImage(card.image).catch(() => {});
-        onDragStart(card, e.clientX, e.clientY);
+        const thumb = e.currentTarget.querySelector('img');
+        if (thumb) onDragStart(card, thumb, e.clientX, e.clientY);
       }}
       onClick={(e) => {
         if (held.current) held.current = false;
@@ -324,7 +341,7 @@ const ResultTile = React.memo(function ResultTile({
         src={src}
         crossOrigin={CARD_IMAGE_CORS}
         alt={`${card.name} (${card.set} ${card.number})`}
-        className={`${styles.resultThumb} object-contain`}
+        className={`${styles.resultThumb} tierbinder-face-down object-contain`}
         onLoad={markLoaded}
         loading="lazy"
         draggable={false}

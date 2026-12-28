@@ -87,4 +87,4 @@ export const gameAt = (pathname: string) =>
   GAMES.find((game) => game.path === trimmed(pathname) || boardKindAt(game, pathname));
 
 // Its cards' back, showing until a card's image loads
-export const cardBack = (game: Game) => `/card-backs/${game.id}.svg`;
+export const cardBack = (game: Game) => `/card-backs/${game.id}.webp`;

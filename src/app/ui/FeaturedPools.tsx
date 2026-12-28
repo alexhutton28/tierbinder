@@ -121,7 +121,7 @@ export default React.memo(function FeaturedPools({
                   crossOrigin={CARD_IMAGE_CORS}
                   alt={`${card.name} (${card.set} ${card.number})`}
                   title={`${card.name} (${card.set} ${card.number})`}
-                  className={styles.poolCard}
+                  className={`${styles.poolCard} tierbinder-face-down`}
                   onLoad={markLoaded}
                   loading="lazy"
                   draggable={false}

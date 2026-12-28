@@ -112,14 +112,14 @@ body {
   --tb-pill-text: var(--color-petrel-300);
 
   /* The header's game badge: its cards get lighter toward the front. Lit is on a lit row of
-     the games list, which is the cards' own color. */
+     the games list, which is the cards' own color. The name is 4.5:1 or more on each. */
   --tb-badge-card-back: color-mix(in oklab, var(--color-petrel-700) 40%, var(--color-petrel-800));
   --tb-badge-card: var(--color-petrel-700);
   --tb-badge-card-front: color-mix(in oklab, var(--color-petrel-600) 40%, var(--color-petrel-700));
   --tb-badge-lit-back: color-mix(in oklab, var(--color-petrel-600) 50%, var(--color-petrel-700));
   --tb-badge-lit: var(--color-petrel-600);
-  --tb-badge-lit-front: color-mix(in oklab, var(--color-petrel-500) 40%, var(--color-petrel-600));
-  --tb-badge-text: var(--color-petrel-300);
+  --tb-badge-lit-front: color-mix(in oklab, var(--color-petrel-500) 25%, var(--color-petrel-600));
+  --tb-badge-text: color-mix(in oklab, var(--color-petrel-200) 50%, var(--color-petrel-300));
   --tb-badge-text-hover: var(--color-petrel-100);
 
   /* Past 3:1 on the field; on, the knob is --tb-segment-on */
@@ -285,6 +285,45 @@ body {
   color: var(--tb-text);
   font-family: var(--font-figtree), system-ui, sans-serif;
   color-scheme: dark;
+}
+
+/* A card face down until its image is ready (markLoaded in cards.ts): a sheen sweeping over
+   the game's card back (--card-back) under a wash of the placeholder's color */
+.tierbinder-face-down:not([data-loaded]) {
+  --sheen: color-mix(in srgb, var(--tb-card-sheen) var(--tb-card-sheen-strength), transparent);
+  --wash: color-mix(
+    in srgb,
+    var(--tb-skeleton) calc(100% - var(--tb-card-back-strength)),
+    transparent
+  );
+
+  border-radius: var(--tb-radius);
+  background:
+    linear-gradient(100deg, transparent 40%, var(--sheen) 50%, transparent 60%) 100% 0 / 300% 100%,
+    linear-gradient(var(--wash), var(--wash)),
+    var(--card-back) top / cover,
+    var(--tb-skeleton);
+  animation: tierbinder-sheen var(--tb-shimmer) linear infinite;
+
+  /* Out of its box, so an image arriving a strip at a time isn't drawn over the back */
+  object-position: 0 -9999px;
+}
+
+@keyframes tierbinder-sheen {
+  to {
+    background-position:
+      0 0,
+      0 0,
+      top,
+      0 0;
+  }
+}
+
+/* After the sheen's own rule, which would otherwise win */
+@media (prefers-reduced-motion: reduce) {
+  .tierbinder-face-down:not([data-loaded]) {
+    animation: none;
+  }
 }
 
 /* Chrome and Firefox have scrollbar-color; Safari draws the WebKit scrollbar */

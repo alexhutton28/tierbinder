@@ -2649,7 +2649,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       };
       // What its thumbnail loaded may be the proxy's copy, if the CDN failed it
       const shown = (thumb.complete && thumb.currentSrc) || src;
-      const stop = launchFlights([{ id, src: shown, from }], landing, (landed) => {
+      const loaded = 'loaded' in thumb.dataset;
+      const back = getComputedStyle(thumb).getPropertyValue('--card-back');
+      const stop = launchFlights([{ id, src: shown, loaded, back, from }], landing, (landed) => {
         land(landed);
         finished();
       });
