@@ -3083,9 +3083,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
         className="tierbinder-page w-full h-full flex flex-col beside:flex-row text-body"
         style={{ '--card-back': `url('${cardBack(game)}')` } as React.CSSProperties}
       >
-        {/* For screen readers' heading list: the logo is an image, and hides with the
-        sidebar */}
-        <h1 className="sr-only">TierBinder</h1>
+        {/* For screen readers' heading list (the logo is an image, and hides with the
+        sidebar) and for search engines, which read a page's h1 as what it's about */}
+        <h1 className="sr-only">{boardPage(game, doc.kind).title}</h1>
         {wide && (
           <Bindey
             napping={sidebarHidden}
