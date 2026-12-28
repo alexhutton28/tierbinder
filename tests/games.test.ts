@@ -88,6 +88,14 @@ describe('game pages', () => {
     expect(home).toEqual({ source: '/', destination: '/pokemon-tcg', permanent: false });
   });
 
+  it('sends the short address to Pokémon', async () => {
+    expect(await nextConfig.redirects?.()).toContainEqual({
+      source: '/ptcg',
+      destination: '/pokemon-tcg',
+      permanent: false,
+    });
+  });
+
   // Next matches a `has` value as new RegExp(`^${value}$`) against the host
   it('moves only the old addresses to the real one, for good', async () => {
     const redirects = (await nextConfig.redirects?.()) ?? [];
