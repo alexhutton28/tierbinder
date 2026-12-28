@@ -53,21 +53,21 @@ const BOARDS: { kind: GraphicKind; slug: string; title: string; description: str
     slug: 'tier-list',
     title: 'Tier List Maker',
     description:
-      'Make a % tier list with any card, from the first set to the newest. Drag cards into your own tiers, then export an image or share a link.',
+      'Make a % tier list for free, with no sign-up. Drag any card into your own tiers, then export an image or share a link.',
   },
   {
     kind: 'grid',
     slug: 'grid',
     title: 'Grid Maker',
     description:
-      'Make a grid of % cards, like your year in decks or a binder page. Search any card, fill the slots, then export an image or share a link.',
+      'Make a grid of % cards, like your year in decks. Free, with no sign-up: fill the slots, then export an image or share a link.',
   },
   {
     kind: 'blank',
     slug: 'canvas',
     title: 'Graphics Maker',
     description:
-      'Arrange % cards and draw on a blank canvas, for deck lists, collages and more. Place any card anywhere, then export an image or share a link.',
+      'Arrange % cards and draw on a blank canvas. Free, with no sign-up: make deck lists or collages, then export an image or share a link.',
   },
 ];
 
