@@ -118,7 +118,7 @@ export default React.memo(function GridSettings({
         <Dropdown
           label="Template"
           prop
-          hint="Sets the title, slots and shape, keeping the colors and cards"
+          hint="Sets the title, slots, labels and shape, keeping the colors and cards"
           value={grid.template}
           options={GRID_TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
           onChange={pickTemplate}
