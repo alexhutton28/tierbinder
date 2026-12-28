@@ -3,6 +3,7 @@
 import React from 'react';
 import Button from '../../ui/Button';
 import ColorField from '../../ui/ColorField';
+import Dropdown from '../../ui/Dropdown';
 import Stepper from '../../ui/Stepper';
 import Toggle from '../../ui/Toggle';
 import type { SettingsProps } from '../types';
@@ -10,14 +11,18 @@ import type { SettingsProps } from '../types';
 import styles from '../tier-list/TierListSettings.module.css';
 import {
   AUTO_COLUMNS,
+  GRID_TEMPLATES,
   MAX_COLUMNS,
   MAX_SLOTS,
   MIN_SLOTS,
   addSlot,
+  applyTemplate,
   gridLayout,
   inkOn,
   removeSlot,
+  templateOf,
   type Grid,
+  type GridTemplateId,
 } from './model';
 
 export default React.memo(function GridSettings({
@@ -81,6 +86,25 @@ export default React.memo(function GridSettings({
     );
   };
 
+  const pickTemplate = (id: GridTemplateId) => {
+    if (id === grid.template) return;
+    const applied = applyTemplate(grid, id);
+    onChange((g) => applyTemplate(g, id).grid);
+    const cards = (n: number) => `${n} ${n === 1 ? 'Card' : 'Cards'}`;
+    onNotify(
+      [
+        `Grid Set to ${templateOf(id).label}`,
+        ...(applied.moved ? [`Moved ${cards(applied.moved)} to the Card Tray`] : []),
+        ...(applied.left
+          ? [
+              `${cards(applied.left)} Didn't Fit in the Card Tray and ${applied.left === 1 ? 'Was' : 'Were'} Removed`,
+            ]
+          : []),
+      ].join('\n'),
+      { undo: true }
+    );
+  };
+
   const rename = (index: number, name: string) =>
     onChange((g) => ({
       ...g,
@@ -91,6 +115,14 @@ export default React.memo(function GridSettings({
     <>
       <div className="flex flex-col gap-3">
         <h3 className="tierbinder-heading">Grid</h3>
+        <Dropdown
+          label="Template"
+          prop
+          hint="Sets the title, slots and shape, keeping the colors and cards"
+          value={grid.template}
+          options={GRID_TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
+          onChange={pickTemplate}
+        />
         <Toggle
           checked={grid.showTitle}
           onChange={(showTitle) => onChange((g) => ({ ...g, showTitle }))}

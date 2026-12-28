@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.77 · December 26, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.78 · December 28, 2026 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
@@ -299,6 +299,7 @@ Treat responsive design as a boon, not a limitation. Each window size is a chanc
 ### Grid
 
 - A title over slots, each a name centered over one card, all sized together so the cards are as large as the board's shape allows. The gaps are even: the same between the cards as at the board's sides, and the same over the title, under it, between the rows and at the foot, measured to the capitals. The title is Inter Black and the names Inter Medium (500), with no outline (they sit on the board's one color, unlike tier labels), Petrel 50 or Petrel 950, whichever reads better on it, until Title Color or Label Color picks another. On a grid the menus say Move to Slot and Add to Slot, and a flyout too long for the window scrolls. An empty slot is a card's shape in Petrel 50 or 950 at 12%, and exports show it.
+- A Template dropdown heads Customize's Grid section, the setting that sets the rest: Year in Decks (a new grid's: twelve months, labeled, Wide) and 9 Cards That Made Me (nine slots, unlabeled, Square, so three by three). Picking one sets the title, slots, labels and shape, keeps the colors and cards (any that lose their slot fill the empty ones, then the card tray), and says so in a toast with Undo.
 
 ### Tier list labels
 
@@ -389,6 +390,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
+- **December 28, 2026 · v1.78:** Grids have templates, picked in a Template dropdown at the top of Customize's Grid section: Year in Decks, as before, and 9 Cards That Made Me, nine unlabeled slots on a Square board, three by three. Picking one keeps the colors and cards.
 - **December 26, 2026 · v1.77:** On a grid, the card menu has Duplicate Card, after Move to Slot, for slot and card tray cards, in presentation mode too. The copy goes where Unsplit puts a bottom half: the next empty slot (then the card tray), or right after the card in the card tray. A split card's copy is split too. Tier lists and the blank canvas don't have it.
 - **December 26, 2026 · v1.76:** A third board type, Grid: a title over labeled slots of one card each (see Grid), its slots listed in Customize as tiers are, without a handle or swatch. Its gaps are even, its slots' names are Inter Medium, and its columns are a new control, the stepper. Best Decks 2026 joins the featured pools, first on a grid; Best Decks of All Time is hidden for now.
 - **December 26, 2026 · v1.75:** The Page Not Found and Something Went Wrong pages share one layout: a surprised Bindey over the message, then the buttons set apart, centered on Petrel 950 under the logo, which links home. They were the editor's empty frame. Bindey's faces no longer belong to tiers; their file names are only for fun. Both pages' words are 14px, as the type scale says (they were 16px).
