@@ -32,7 +32,7 @@ deployed on Vercel's Hobby plan.
 - **The React Compiler skips a component silently.** `npm run compiler:check` (in CI) fails when it does and says where; fix the cause rather than adding to the script's `ALLOWED`. It can't see a `React.memo` undone by an inline handler (see `files.md`). `Editor` went unmemoized because of a few patterns it can't compile: an `eslint-disable` for `react-hooks` rules, `try`/`finally` or a conditional inside `try`, `||=`, `++` on a captured variable, `this`, a call as a computed object key (`{ [key(x)]: … }`), and sometimes calling a function defined further down. Keep them out of components (use `useEffectEvent` rather than suppressing `exhaustive-deps`, and module-level helpers for `try`).
 - **Comments say only what the code can't**: browser workarounds, outside facts (card data, licensing), units, security reasons and the why of a surprising choice. Don't restate the code.
 - **Share links are untrusted input.** A linked board comes from anywhere, so every saved or shared board is parsed strictly (colors kept only as `#rrggbb`, since they reach CSS). See `docs/notes/saving.md`.
-- **Never scrape card data** (Limitless, pokemon.com): cards come from TCGdex and the images `npm run tcgdex:sets` fills in, with Japanese sets previewed from CardCorpus until their English release. Never submit data to TCGdex: its contributing rules forbid AI-assisted data. See `docs/notes/tcgdex.md`.
+- **Never scrape card data** (Limitless, pokemon.com): cards come from TCGdex and the images `npm run tcgdex:sets` fills in, with Japanese sets previewed from CardCorpus until their English release; Magic's come from Scryfall's API (`docs/notes/magic.md`). Never submit data to TCGdex: its contributing rules forbid AI-assisted data. See `docs/notes/tcgdex.md`.
 
 ## Design
 
@@ -51,6 +51,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - `editing.md`: selecting cards, the card menu, View, the Add Cards tab and search, the keyboard on the board, Clear, undo, the window and sidebar layout, and hiding the sidebar.
 - `flying-in.md`: how cards added from the sidebar come in: a search result flies, a pool rises into the card tray.
 - `tcgdex.md`: card data and images (TCGdex, CardCorpus, pokemon-tcg-data), licensing and search order.
+- `magic.md`: Magic's card data (Scryfall, its limits and image rules), search, bulk import, sets and pools.
 - `saving.md`: autosave, document versions and strict parsing.
 - `share-links.md`: Save & Share's buttons and board links.
 - `launch.md`: the site's address, the indexing switch, `robots.txt` and the share card, protecting the API routes (`vercel.json`), the real domain and the old addresses' redirects, and going public.
@@ -61,7 +62,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - The type scale (`text-field`, `text-body`, `text-caption`) is in the `@theme` block at the top of `globals.css`, since the token generator has none. Fields are 16px on phones, because iPhones zoom the page on smaller ones.
 - Capitalization (section 4 of the design system): title case for headings, tabs, buttons, menu items, dropdown options, field labels and messages (no closing period; the API routes' errors too, and the search turns the browser's own network errors into "Couldn't Reach the Server"); sentence case for checkbox labels, placeholders, tooltips and screen reader text.
 - Scrollbars (the page's and every panel's) are thin, a rounded `--tb-scroll-thumb` on no track (`globals.css`), drawn with `scrollbar-color` where it's supported and the WebKit scrollbar in Safari.
-- Popups (the card menu, the search result menu and its flyout, the card menu's Move to flyout, dropdowns, the Sets popup and the color picker) share `.tierbinder-menu` in `globals.css`; those listing options (the card menu, the result menu and its flyout, and the dropdowns' lists) are `.tierbinder-list`: options as rounded rows inset 4px, each on one line (a menu near an edge moves inward to fit rather than wrapping them), lighting up in `--tb-option-hover` on hover and, on every device, while pressed, with 8px corners on the card menu and 4px on dropdowns; the dropdowns, the Sets popup and the color picker float in the top layer (`ui/anchored.ts`).
+- Popups (the card menu, the search result menu and its flyout, the card menu's Move to flyout, dropdowns, the game badge's list, the Sets popup and the color picker) share `.tierbinder-menu` in `globals.css`; those listing options (the card menu, the result menu and its flyout, the dropdowns' lists and the games list) are `.tierbinder-list`: options as rounded rows inset 4px, each on one line (a menu near an edge moves inward to fit rather than wrapping them), lighting up in `--tb-option-hover` on hover and, on every device, while pressed, with 8px corners on the card menu and 4px on dropdowns; the dropdowns, the Sets popup and the color picker float in the top layer (`ui/anchored.ts`).
 
 ## Testing in the in-app browser
 
@@ -74,4 +75,4 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 ## Not done yet
 
 - Short share links (a stored board behind a short URL, which needs a store such as Vercel Blob or Upstash Redis set up in Vercel).
-- Free-placed elements on top of any graphic (cards, text, images in the document's own `elements`), charts and Venn diagrams, Pokémon HOME sprites, and other games' cards. Dragging search results on touch screens was decided against: a tap adds a result, and its long-press menu adds it to any tier.
+- Free-placed elements on top of any graphic (cards, text, images in the document's own `elements`), charts and Venn diagrams, Pokémon HOME sprites, the home page for picking a game (`games.md`), and more games. Dragging search results on touch screens was decided against: a tap adds a result, and its long-press menu adds it to any tier.

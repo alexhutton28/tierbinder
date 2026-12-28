@@ -73,6 +73,8 @@ export type SettingsProps<G> = {
   focus: { key: string; n: number } | null;
   // `undo` only together with the change to the graphic it reports, in the same handler
   onNotify: (message: string, options?: { undo?: boolean }) => void;
+  // Whether the game's cards can be cut to their top halves (gameCards.ts)
+  halves: boolean;
 };
 
 export type GraphicType<G extends { kind: string }> = {
@@ -140,8 +142,6 @@ export type GraphicType<G extends { kind: string }> = {
   dropCard: (graphic: G, item: CardItem, point: Point) => Placed<G>;
   // Where import's cards before the first `#` go
   ungroupedImport: 'tray' | 'board';
-  // Bulk import's placeholder, if not a tier list's
-  importExample?: string;
   importCards: (graphic: G, groups: ResolvedGroup[]) => { graphic: G; errors: string[] };
 };
 

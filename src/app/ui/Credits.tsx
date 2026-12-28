@@ -2,12 +2,13 @@
 
 import React from 'react';
 import { useAnchored } from './anchored';
+import type { GameId } from '../games';
 import { FOLD_CLEARANCE } from './motion';
 import styles from './Credits.module.css';
 
 type Note = 'credits' | 'legal';
 
-export default function Credits() {
+export default function Credits({ game }: { game: GameId }) {
   const [open, setOpen] = React.useState<Note | null>(null);
   const [shown, setShown] = React.useState<Note | null>(null);
   if (open && open !== shown) setShown(open);
@@ -44,6 +45,11 @@ export default function Credits() {
       TCGdex<span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
+  const scryfall = (
+    <a href="https://scryfall.com" target="_blank" rel="noopener noreferrer">
+      Scryfall<span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
 
   return (
     <div
@@ -60,7 +66,7 @@ export default function Credits() {
       <span>
         Cards from{' '}
         <span className={styles.source}>
-          {tcgdex}
+          {game === 'magic' ? scryfall : tcgdex}
           <button
             ref={buttonRef}
             type="button"
@@ -106,30 +112,41 @@ export default function Credits() {
           className={`tierbinder-menu dropdown tierbinder-popup tierbinder-anchored text-caption ${styles.popup} ${closing ? 'closing pointer-events-none' : ''}`}
         >
           {shown === 'credits' ? (
-            <p>
-              Card data and images from {tcgdex}. Images TCGdex doesn&apos;t have yet, and Japanese
-              sets not out in English yet, come from{' '}
-              <a href="https://www.cardcorpus.com" target="_blank" rel="noopener noreferrer">
-                CardCorpus<span className="sr-only"> (opens in a new tab)</span>
-              </a>{' '}
-              (data under{' '}
-              <a
-                href="https://creativecommons.org/licenses/by/4.0/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                CC BY 4.0<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              ). Any images CardCorpus lacks come from{' '}
-              <a
-                href="https://github.com/PokemonTCG/pokemon-tcg-data"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                pokemon-tcg-data<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              .
-            </p>
+            game === 'magic' ? (
+              <p>
+                Card data and images from {scryfall}, which isn&apos;t affiliated with TierBinder.
+                Top Commanders is from{' '}
+                <a href="https://edhrec.com/commanders" target="_blank" rel="noopener noreferrer">
+                  EDHREC<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                &apos;s most played commanders of the past two years, as of December 2026.
+              </p>
+            ) : (
+              <p>
+                Card data and images from {tcgdex}. Images TCGdex doesn&apos;t have yet, and
+                Japanese sets not out in English yet, come from{' '}
+                <a href="https://www.cardcorpus.com" target="_blank" rel="noopener noreferrer">
+                  CardCorpus<span className="sr-only"> (opens in a new tab)</span>
+                </a>{' '}
+                (data under{' '}
+                <a
+                  href="https://creativecommons.org/licenses/by/4.0/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  CC BY 4.0<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                ). Any images CardCorpus lacks come from{' '}
+                <a
+                  href="https://github.com/PokemonTCG/pokemon-tcg-data"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  pokemon-tcg-data<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                .
+              </p>
+            )
           ) : (
             <>
               <p>
@@ -141,10 +158,19 @@ export default function Credits() {
                 TierBinder counts visits and page speed with Vercel Web Analytics and Speed
                 Insights, which use no cookies and don&apos;t identify you.
               </p>
-              <p>
-                Pokémon is a trademark of Nintendo, Creatures, GAME FREAK and The Pokémon Company.
-                TierBinder isn&apos;t affiliated with them.
-              </p>
+              {game === 'magic' ? (
+                // Wizards' own wording: company.wizards.com/en/legal/fancontentpolicy
+                <p>
+                  TierBinder is unofficial Fan Content permitted under the Fan Content Policy. Not
+                  approved/endorsed by Wizards. Portions of the materials used are property of
+                  Wizards of the Coast. ©Wizards of the Coast LLC.
+                </p>
+              ) : (
+                <p>
+                  Pokémon is a trademark of Nintendo, Creatures, GAME FREAK and The Pokémon Company.
+                  TierBinder isn&apos;t affiliated with them.
+                </p>
+              )}
               <p>
                 Found a problem or want something taken down?{' '}
                 <a

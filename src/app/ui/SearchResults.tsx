@@ -4,8 +4,16 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useStableHandlers } from '../canvas/stableHandlers';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
-import { CARD_IMAGE_CORS, loadImage, proxied, resultKey, type CardResult } from '../cards';
+import {
+  CARD_IMAGE_CORS,
+  loadImage,
+  proxied,
+  resultKey,
+  type CardResult,
+  markLoaded,
+} from '../cards';
 import styles from '../Editor.module.css';
+import Button from './Button';
 import { holdPress } from './pointer';
 
 // Its own component, given handlers that keep their identity, so typing in the search or
@@ -21,6 +29,9 @@ export type ResultSize = (typeof RESULT_SIZES)[number]['value'];
 // Enough to fill the results at most sidebar heights
 const SKELETON_TILES: Record<ResultSize, number> = { small: 30, medium: 18, large: 12 };
 
+// Shown after the last card while the next ones are fetched
+const MORE_TILES: Record<ResultSize, number> = { small: 5, medium: 3, large: 2 };
+
 // Listing whole sets can't put thousands of cards on the page at once. RESULTS_PAGE is
 // about 20 rows.
 const RESULTS_PAGE = 120;
@@ -35,8 +46,10 @@ type TileHandlers = {
 };
 
 export default React.memo(function SearchResults({
-  results,
+  search,
   shown,
+  next,
+  stuck,
   searching,
   size,
   scroller,
@@ -44,29 +57,38 @@ export default React.memo(function SearchResults({
   onMenu,
   onBroken,
   onDrop,
+  onMore,
 }: TileHandlers & {
-  // A new array for each search, which starts again at one page
-  results: CardResult[];
+  // A new number for each search, which starts again at one page
+  search: number;
   // Those with a picture to show
   shown: CardResult[];
+  // The page of cards still to fetch (onMore), null when there are none
+  next: number | null;
+  // The last try at fetching it failed, so it waits for a press
+  stuck: boolean;
   searching: boolean;
   size: ResultSize;
   // What scrolls the results when they don't scroll on their own
   scroller: React.RefObject<HTMLElement | null> | null;
   onDrop: (card: CardResult, clientX: number, clientY: number) => void;
+  onMore: () => void;
 }) {
-  const [limit, setLimit] = React.useState({ of: results, count: RESULTS_PAGE });
-  const count = limit.of === results ? limit.count : RESULTS_PAGE;
-  const more = !searching && count < shown.length;
+  const [limit, setLimit] = React.useState({ of: search, count: RESULTS_PAGE });
+  const count = limit.of === search ? limit.count : RESULTS_PAGE;
+  const unlisted = count < shown.length;
+  const seeksMore = !searching && (unlisted || (next !== null && !stuck));
   const [scrolled, setScrolled] = React.useState(false);
   const listRef = React.useRef<HTMLDivElement>(null);
   const moreRef = React.useRef<HTMLSpanElement>(null);
   React.useEffect(() => {
     const end = moreRef.current;
-    if (!more || !end) return;
+    if (!seeksMore || !end) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) setLimit({ of: results, count: count + RESULTS_PAGE });
+        if (!entry.isIntersecting) return;
+        if (unlisted) setLimit({ of: search, count: count + RESULTS_PAGE });
+        else onMore();
       },
       {
         root: (scroller ?? listRef).current,
@@ -75,12 +97,14 @@ export default React.memo(function SearchResults({
     );
     observer.observe(end);
     return () => observer.disconnect();
-  }, [results, count, more, scroller]);
+    // `shown.length` and `next`: a page that arrives without pushing the end out of sight,
+    // or with nothing to show, asks for another
+  }, [search, count, seeksMore, unlisted, shown.length, next, scroller, onMore]);
 
   const { ghost, startDrag, justDragged } = useResultDrag(onDrop);
   // One for every tile: a second finger on another result cancels the first's long press
   const cancelHold = React.useRef<(() => void) | null>(null);
-  React.useEffect(() => () => cancelHold.current?.(), [results]);
+  React.useEffect(() => () => cancelHold.current?.(), [search]);
   const tileHandlers = useStableHandlers({
     onPick: (card: CardResult, tile: HTMLElement) => {
       if (!justDragged.current) onPick(card, tile);
@@ -105,23 +129,52 @@ export default React.memo(function SearchResults({
       >
         {searching ? (
           Array.from({ length: SKELETON_TILES[size] }, (_, i) => (
-            <span key={i} aria-hidden className={styles.resultThumb} />
+            <span key={i} aria-hidden className={`${styles.resultThumb} tierbinder-face-down`} />
           ))
         ) : (
           <ResultTiles cards={shown} count={count} size={size} {...tileHandlers} />
         )}
-        {more && <span ref={moreRef} aria-hidden className="col-span-full" />}
+        {seeksMore && !unlisted && (
+          <>
+            {Array.from({ length: MORE_TILES[size] }, (_, i) => (
+              <span key={i} aria-hidden className={`${styles.resultThumb} tierbinder-face-down`} />
+            ))}
+          </>
+        )}
+        {seeksMore && <span ref={moreRef} aria-hidden className="col-span-full" />}
+        {!searching && !unlisted && stuck && (
+          <Button
+            type="button"
+            className="col-span-full"
+            onClick={() => {
+              // The button goes, so focus moves to the card before it rather than being lost
+              const tiles = listRef.current?.querySelectorAll<HTMLElement>('[role=button]');
+              tiles?.[tiles.length - 1]?.focus({ preventScroll: true });
+              onMore();
+            }}
+          >
+            Load More Cards
+          </Button>
+        )}
       </div>
       <span aria-hidden className={styles.resultsShade} data-shown={scrolled} />
       {ghost &&
         createPortal(
           // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail, as in the results
           <img
-            src={ghost.card.thumb}
+            src={ghost.image.src}
             crossOrigin={CARD_IMAGE_CORS}
             alt=""
-            className={`${styles.thumb} fixed z-20 -translate-1/2 object-contain pointer-events-none opacity-80`}
-            style={{ left: ghost.x, top: ghost.y }}
+            data-loaded={ghost.image.loaded ? '' : undefined}
+            onLoad={markLoaded}
+            className={`${styles.thumb} tierbinder-face-down fixed z-20 -translate-1/2 object-contain pointer-events-none opacity-80`}
+            style={
+              {
+                '--card-back': ghost.image.back,
+                left: ghost.x,
+                top: ghost.y,
+              } as React.CSSProperties
+            }
           />,
           document.body
         )}
@@ -129,8 +182,16 @@ export default React.memo(function SearchResults({
   );
 });
 
+// What the dragged copy, outside the page, needs from the thumbnail
+const dragImage = (thumb: HTMLImageElement) => ({
+  src: thumb.currentSrc || thumb.src,
+  loaded: 'loaded' in thumb.dataset,
+  back: getComputedStyle(thumb).getPropertyValue('--card-back'),
+});
+type DragImage = ReturnType<typeof dragImage>;
+
 function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: number) => void) {
-  type Spot = { card: CardResult; x: number; y: number };
+  type Spot = { card: CardResult; image: DragImage; x: number; y: number };
   const press = React.useRef<(Spot & { dragging: boolean }) | null>(null);
   const [ghost, setGhost] = React.useState<Spot | null>(null);
   // Set from a drag's release until the click that follows it, so the drag doesn't also add
@@ -147,7 +208,7 @@ function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: numb
       if (!p) return;
       if (!p.dragging && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_DISTANCE) return;
       p.dragging = true;
-      setGhost({ card: p.card, x: e.clientX, y: e.clientY });
+      setGhost({ card: p.card, image: p.image, x: e.clientX, y: e.clientY });
     };
     const onUp = (e: PointerEvent) => {
       const p = press.current;
@@ -173,14 +234,14 @@ function useResultDrag(onDrop: (card: CardResult, clientX: number, clientY: numb
       window.removeEventListener('keydown', onKey);
     };
   }, []);
-  const startDrag = (card: CardResult, x: number, y: number) => {
-    press.current = { card, x, y, dragging: false };
+  const startDrag = (card: CardResult, thumb: HTMLImageElement, x: number, y: number) => {
+    press.current = { card, image: dragImage(thumb), x, y, dragging: false };
   };
   return { ghost, startDrag, justDragged };
 }
 
 type AllTileHandlers = TileHandlers & {
-  onDragStart: (card: CardResult, x: number, y: number) => void;
+  onDragStart: (card: CardResult, thumb: HTMLImageElement, x: number, y: number) => void;
   // Without `onHeld`, only cancels the long press under way
   onPress: (press: PointerEvent, onHeld?: () => void) => void;
 };
@@ -246,7 +307,8 @@ const ResultTile = React.memo(function ResultTile({
         // The board draws the full-size image: started now, it's usually there when the
         // card lands. Not on touch, where a press is often the start of a scroll.
         loadImage(card.image).catch(() => {});
-        onDragStart(card, e.clientX, e.clientY);
+        const thumb = e.currentTarget.querySelector('img');
+        if (thumb) onDragStart(card, thumb, e.clientX, e.clientY);
       }}
       onClick={(e) => {
         if (held.current) held.current = false;
@@ -274,15 +336,13 @@ const ResultTile = React.memo(function ResultTile({
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- remote thumbnails, no optimization needed */}
       <img
-        // A new size is a new image, shimmering until it loads
+        // A new size is a new image, face down until it loads
         key={size}
         src={src}
         crossOrigin={CARD_IMAGE_CORS}
         alt={`${card.name} (${card.set} ${card.number})`}
-        className={`${styles.resultThumb} object-contain`}
-        onLoad={(e) => {
-          e.currentTarget.dataset.loaded = '';
-        }}
+        className={`${styles.resultThumb} tierbinder-face-down object-contain`}
+        onLoad={markLoaded}
         loading="lazy"
         draggable={false}
         // The CDN occasionally fails a load: retried through the image proxy, then a Large

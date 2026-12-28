@@ -8,6 +8,7 @@ import { PETREL_100, PETREL_850 } from '../color';
 import type { Point } from '../graphics/types';
 import { easeOut, readDuration } from '../ui/motion';
 import { TOUCH_SLOP, holdPress } from '../ui/pointer';
+import { CardBackContext, loadBack } from './cardBack';
 import { useStableHandlers } from './stableHandlers';
 import { CARD_BORDER_WIDTH, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './size';
 
@@ -32,6 +33,7 @@ function drawSmooth(context: Konva.Context, shape: Konva.Shape) {
   (shape as Konva.Image)._sceneFunc(context);
 }
 
+// Keyed by its image, so a replaced card starts over rather than keeping the old one's
 function Face({
   face,
   y = 0,
@@ -48,7 +50,8 @@ function Face({
   const [image, setImage] = React.useState<HTMLImageElement | null>(null);
   const [failed, setFailed] = React.useState(false);
 
-  React.useEffect(() => {
+  // A layout effect, so an image the board already has shows without a flash of the back
+  React.useLayoutEffect(() => {
     let current = true;
     loadImage(face.image).then(
       (img) => current && setImage(img),
@@ -72,7 +75,7 @@ function Face({
       />
     );
   }
-  if (!failed) return <Shimmer y={y} height={height} />;
+  if (!failed) return <Back y={y} height={height} half={half} />;
   return (
     <>
       <Rect y={y} width={CARD_WIDTH} height={height} fill={PETREL_850} cornerRadius={6} />
@@ -93,34 +96,45 @@ function Face({
   );
 }
 
-// Matches the search results' placeholder (Editor.module.css). Exports wait for images, so
-// it's never in one.
-const SHIMMER_BAND = 0.6; // the band's width, a share of the card's, as the results' is
-function Shimmer({ y, height }: { y: number; height: number }) {
-  const ref = React.useRef<Konva.Rect>(null);
-  const [colors] = React.useState(() => {
+// The sheen's width, a share of the card's, as the results' is
+const SHEEN_BAND = 0.6;
+
+// Face down with a sheen sweeping over it while its image loads, as the search results are
+// (.tierbinder-face-down). Exports wait for images, so it's never in one.
+function Back({ y, height, half }: { y: number; height: number; half: boolean }) {
+  const url = React.useContext(CardBackContext);
+  const [back, setBack] = React.useState<HTMLImageElement | null>(null);
+  const sheenRef = React.useRef<Konva.Rect>(null);
+  const [look] = React.useState(() => {
     const style = getComputedStyle(document.body);
     return {
       base: style.getPropertyValue('--tb-skeleton').trim(),
-      shine: style.getPropertyValue('--tb-skeleton-shine').trim(),
+      strength: parseFloat(style.getPropertyValue('--tb-card-back-strength')) / 100,
+      sheen: style.getPropertyValue('--tb-card-sheen').trim(),
+      sheenStrength: parseFloat(style.getPropertyValue('--tb-card-sheen-strength')) / 100,
     };
   });
-  const placeBand = (rect: Konva.Rect, share: number) => {
-    const band = CARD_WIDTH * SHIMMER_BAND;
-    const x = -band + share * (CARD_WIDTH + band);
-    rect.fillLinearGradientStartPoint({ x, y: 0 });
-    rect.fillLinearGradientEndPoint({ x: x + band, y: 0 });
-  };
   React.useEffect(() => {
-    const rect = ref.current;
-    if (!rect) return;
-    placeBand(rect, -1);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let current = true;
+    loadBack(url).then(
+      (image) => current && setBack(image),
+      () => {}
+    );
+    return () => {
+      current = false;
+    };
+  }, [url]);
+  React.useEffect(() => {
+    const rect = sheenRef.current;
     const cycle = readDuration('--tb-shimmer');
-    if (!cycle) return;
+    if (!rect || !cycle || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const band = CARD_WIDTH * SHEEN_BAND;
     // Redraws whichever layer the card is in now: a dragged card moves to the editor's
     const animation = new Konva.Animation((frame) => {
-      placeBand(rect, ((frame?.time ?? 0) % cycle) / cycle);
+      const x = -band + (((frame?.time ?? 0) % cycle) / cycle) * (CARD_WIDTH + band);
+      rect.fillLinearGradientStartPoint({ x, y: 0 });
+      rect.fillLinearGradientEndPoint({ x: x + band, y: 0 });
+      rect.visible(true);
       rect.getLayer()?.batchDraw();
       return false;
     });
@@ -130,14 +144,36 @@ function Shimmer({ y, height }: { y: number; height: number }) {
     };
   }, []);
   return (
-    <Rect
-      ref={ref}
-      y={y}
-      width={CARD_WIDTH}
-      height={height}
-      cornerRadius={CARD_CORNER_RADIUS}
-      fillLinearGradientColorStops={[0, colors.base, 0.5, colors.shine, 1, colors.base]}
-    />
+    <>
+      <Rect
+        y={y}
+        width={CARD_WIDTH}
+        height={height}
+        cornerRadius={CARD_CORNER_RADIUS}
+        fill={look.base}
+      />
+      {back && (
+        <KonvaImage
+          image={back}
+          sceneFunc={drawSmooth}
+          y={y}
+          crop={{ x: 0, y: 0, width: back.width, height: half ? back.height / 2 : back.height }}
+          width={CARD_WIDTH}
+          height={height}
+          opacity={look.strength}
+        />
+      )}
+      <Rect
+        ref={sheenRef}
+        visible={false}
+        y={y}
+        width={CARD_WIDTH}
+        height={height}
+        cornerRadius={CARD_CORNER_RADIUS}
+        opacity={look.sheenStrength}
+        fillLinearGradientColorStops={[0, `${look.sheen}00`, 0.5, look.sheen, 1, `${look.sheen}00`]}
+      />
+    </>
   );
 }
 
@@ -466,8 +502,15 @@ export default function CardNode({
             cornerRadius={CARD_CORNER_RADIUS}
           />
           <Group listening={false}>
-            <Face fontFamily={fontFamily} face={item} height={CARD_HEIGHT / 2} half />
             <Face
+              key={`top ${item.image}`}
+              fontFamily={fontFamily}
+              face={item}
+              height={CARD_HEIGHT / 2}
+              half
+            />
+            <Face
+              key={`bottom ${item.split.image}`}
               fontFamily={fontFamily}
               face={item.split}
               y={CARD_HEIGHT / 2}
@@ -484,7 +527,7 @@ export default function CardNode({
           />
         </>
       ) : (
-        <Face fontFamily={fontFamily} face={item} height={height} half={half} />
+        <Face key={item.image} fontFamily={fontFamily} face={item} height={height} half={half} />
       )}
       {borderColor && (
         // Konva centers strokes on the path, so inset by half the width to keep it inside

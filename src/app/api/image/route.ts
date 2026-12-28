@@ -1,4 +1,5 @@
 import { IMAGE_HOSTS } from '../../imageHosts';
+import { USER_AGENT } from '../magic/scryfall';
 import RETIRED from '../retired-images.json';
 
 // An image from our own origin never blocks canvas export. Only the card image hosts
@@ -32,7 +33,12 @@ export async function GET(req: Request) {
 
   try {
     // No redirects: they could lead off the allowed hosts
-    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await fetch(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      // Scryfall refuses Node's own
+      headers: { 'User-Agent': USER_AGENT },
+    });
     const type = (res.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase();
     if (!res.ok || !ALLOWED_TYPES.has(type)) {
       // Lets the connection go rather than holding it until the timeout

@@ -3,7 +3,7 @@
 
 // Reduced motion is the caller's to check (Editor.tsx's flyIn)
 
-import { CARD_IMAGE_CORS } from '../cards';
+import { CARD_IMAGE_CORS, markLoaded } from '../cards';
 import styles from './flights.module.css';
 import { readDuration, readEasing } from './motion';
 
@@ -12,6 +12,10 @@ export type Box = { left: number; top: number; width: number; height: number; ra
 type Flight = {
   id: string;
   src: string;
+  // Its thumbnail has loaded, so it needn't start face down
+  loaded: boolean;
+  // The game's card back, a CSS url()
+  back: string;
   from: Box;
 };
 
@@ -51,9 +55,12 @@ export function launchFlights(
     const img = document.createElement('img');
     // As every card image is (cards.ts), so this copy never caches one without CORS
     img.crossOrigin = CARD_IMAGE_CORS;
+    if (flight.loaded) img.dataset.loaded = '';
+    else img.onload = () => markLoaded({ currentTarget: img });
+    img.style.setProperty('--card-back', flight.back);
     img.src = flight.src;
     img.alt = '';
-    img.className = styles.flight;
+    img.className = `${styles.flight} tierbinder-face-down`;
     img.setAttribute('aria-hidden', 'true');
     document.body.append(img);
     return { ...flight, img, landed: false };

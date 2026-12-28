@@ -2,10 +2,17 @@
 
 import React from 'react';
 import { CARD_HEIGHT, CARD_WIDTH } from '../canvas/size';
-import { CARD_IMAGE_CORS, proxied, resultKey, type CardItem, type CardResult } from '../cards';
+import {
+  CARD_IMAGE_CORS,
+  proxied,
+  resultKey,
+  type CardItem,
+  type CardResult,
+  markLoaded,
+} from '../cards';
 import styles from '../Editor.module.css';
 import type { GraphicKind } from '../graphics';
-import { FEATURED_POOLS, POOL_PREVIEW_CARDS, loadableCards, poolsFor, type Pool } from '../pools';
+import { POOL_PREVIEW_CARDS, loadableCards, poolsFor, type Pool } from '../pools';
 
 const ACTIONS = {
   filter: { label: 'Filter', aria: 'filter search to this set' },
@@ -24,6 +31,7 @@ export const poolAddsKey = (kind: GraphicKind, pool: Pool) => `${kind} ${pool.na
 // tray: clicking the pool again then takes them back out. A hook of
 // its own, since in the editor the compiler makes it anew every render.
 export function usePoolsInTray(
+  featured: Pool[],
   adds: Record<string, string[]>,
   kind: GraphicKind,
   // Null while the tray is hidden
@@ -32,17 +40,18 @@ export function usePoolsInTray(
   return React.useMemo(() => {
     const inTray = new Set(tray?.map((i) => i.id));
     return new Map(
-      FEATURED_POOLS.flatMap((pool) => {
+      featured.flatMap((pool) => {
         const ids = adds[poolAddsKey(kind, pool)];
         if (!ids?.length) return [];
         return ids.every((id) => inTray.has(id)) ? [[pool.name, ids] as const] : [];
       })
     );
-  }, [adds, kind, tray]);
+  }, [featured, adds, kind, tray]);
 }
 
 export default React.memo(function FeaturedPools({
   kind,
+  featured,
   newest,
   failed,
   inTray,
@@ -50,6 +59,8 @@ export default React.memo(function FeaturedPools({
   onBroken,
 }: {
   kind: GraphicKind;
+  // The game's own (gameCards.ts)
+  featured: Pool[];
   // The newest set's
   newest: Pool | null;
   // The `resultKey`s of cards whose image won't load
@@ -63,7 +74,7 @@ export default React.memo(function FeaturedPools({
   return (
     <div className="flex flex-col gap-3">
       <h3 className="tierbinder-heading">Featured Card Pools</h3>
-      {poolsFor(kind, newest).map((pool) => {
+      {poolsFor(kind, newest, featured).map((pool) => {
         const action = pool.filter ? 'filter' : inTray.has(pool.name) ? 'remove' : 'add';
         const preview = loadableCards(pool, failed)
           .filter((card) => !card.split)
@@ -110,10 +121,8 @@ export default React.memo(function FeaturedPools({
                   crossOrigin={CARD_IMAGE_CORS}
                   alt={`${card.name} (${card.set} ${card.number})`}
                   title={`${card.name} (${card.set} ${card.number})`}
-                  className={styles.poolCard}
-                  onLoad={(e) => {
-                    e.currentTarget.dataset.loaded = '';
-                  }}
+                  className={`${styles.poolCard} tierbinder-face-down`}
+                  onLoad={markLoaded}
                   loading="lazy"
                   draggable={false}
                   // A long press shows no image menu (Android's "Download image"): the pool

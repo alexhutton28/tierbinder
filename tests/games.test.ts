@@ -2,7 +2,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import nextConfig from '../next.config';
 import { GRAPHIC_TYPES } from '../src/app/graphics';
 import { newDoc, showing } from '../src/app/document';
-import { GAMES, POKEMON, boardKindAt, boardPages, gameAt } from '../src/app/games';
+import { gameCards } from '../src/app/gameCards';
+import { GAMES, MAGIC, POKEMON, boardKindAt, boardPages, gameAt } from '../src/app/games';
 import { isShareHash, readShareHash, shareLink } from '../src/app/share';
 import { OLD_HOSTS, SITE_URL } from '../src/app/site';
 import { tierList } from './boards';
@@ -43,6 +44,26 @@ describe('game pages', () => {
     }
     expect(boardKindAt(POKEMON, '/pokemon-tcg')).toBeUndefined();
     expect(gameAt('/pokemon-tcg/nothing')).toBeUndefined();
+  });
+
+  it('gives Magic its own addresses and saved boards', () => {
+    expect(MAGIC.storageKey).toBe('tierbinder-doc-magic');
+    expect(gameAt('/magic-the-gathering')).toBe(MAGIC);
+    expect(boardPages(MAGIC).map((p) => p.path)).toEqual([
+      '/magic-the-gathering/tier-list',
+      '/magic-the-gathering/grid',
+      '/magic-the-gathering/canvas',
+    ]);
+  });
+
+  it('gives each game its own sets and pools', () => {
+    const [pokemon, magic] = [POKEMON, MAGIC].map((game) => gameCards(game.id));
+    const names = (pools: { name: string }[]) => pools.map((pool) => pool.name);
+    expect(names(magic.pools)).toEqual(['Top Commanders']);
+    expect(names(pokemon.pools)).not.toContain('Top Commanders');
+    expect(magic.pools[0].cards).toHaveLength(20);
+    expect(magic.sets.find((s) => s.code === 'LEA')?.name).toBe('Limited Edition Alpha');
+    expect(magic.sets).not.toBe(pokemon.sets);
   });
 
   it('opens a kind of board without touching the others', () => {
