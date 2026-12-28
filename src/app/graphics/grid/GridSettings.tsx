@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { inkOn } from '../../color';
 import Button from '../../ui/Button';
 import ColorField from '../../ui/ColorField';
 import Dropdown from '../../ui/Dropdown';
@@ -18,7 +19,6 @@ import {
   addSlot,
   applyTemplate,
   gridLayout,
-  inkOn,
   removeSlot,
   templateOf,
   type Grid,

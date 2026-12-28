@@ -20,7 +20,7 @@ All paths are in `src/app/`.
 - `ui/useLinger.ts`: `useLinger`, what keeps a menu's (or View's) last value on screen while it folds closed.
 - `document.ts`: the saved document (`{ version: 3, kind, graphics }`), `currentGraphic`, and `parseSaved`, which converts older saves.
 - `graphics/types.ts`: the `GraphicType` interface; `graphics/index.ts`: the list of types (`GRAPHIC_TYPES`), the `Graphic` union, and `typeOf(kind)`.
-- `graphics/tier-list/`: `model.ts` (document, layout, edits, import, parse), `TierListCanvas.tsx`, `TierListSettings.tsx`, and `index.ts` (its `GraphicType`).
+- `graphics/tier-list/`: `model.ts` (document, layout, edits, import, parse), `TierListCanvas.tsx`, `dropPreview.ts` (the cards parting around a dragged one's slot, see Tier list), `TierListSettings.tsx`, and `index.ts` (its `GraphicType`).
 - `graphics/grid/`: the same for the grid (`GridCanvas.tsx`, `GridSettings.tsx`, whose rows use the tier list's styles).
 - `graphics/blank/`: the same for the blank canvas (`BlankCanvasView.tsx`, `BlankSettings.tsx`).
 - `canvas/CardNode.tsx`: a card on the board for every graphic (image or split card, rounded clip, placeholder, dragging, menu clicks). Its group's handlers, clip and drag bound go to Konva once (`canvas/stableHandlers.ts`, `useStableHandlers`: each a function that calls the latest render's): an inline handler is a new function every render, and react-konva unbinds and rebinds a listener whenever its handler changes, so a board rescaling every frame (the sidebar sliding, a resize, the fold) rebound every card's listeners each frame, about 13,000 times per slide on a 144-card board. New card handlers go in that object, not on the `Group`. `canvas/size.ts`: the board's height, its shapes (their widths and export sizes) and card sizes.
@@ -29,7 +29,7 @@ All paths are in `src/app/`.
 - `canvas/enlarge.ts`: `newEnlarger`, the card tray's card under the mouse shown bigger (see Card tray).
 - `canvas/textWidth.ts`: `textWidth`, for canvas text that shrinks to fit.
 - `canvas/outline.ts`: `outlineRings`, the selection outline's two strokes.
-- `canvas/slide.ts`: `slideCards`, the card tray's cards sliding to their new places as one comes or goes (see Card tray).
+- `canvas/slide.ts`: `runSlide`, the frame loop for sliding cards, and `slideCards`, the card tray's cards sliding to their new places as one comes or goes (see Card tray).
 - `canvas/keyboard.ts`: `nextCard`, the card the arrow keys pick next, and `ARROWS` (see Keyboard on the board).
 - `canvas/tray.ts`: the card tray's model (`Tray`, saved as each graphic's `tray`; layout, drop index, edits); `canvas/CardTray.tsx` draws it. The editor owns it for every graphic (see Card tray).
 - `cardNames.ts`: matching typed card names to printed ones (punctuation, accents, word order, typos), for the search and for import's default print. See `tcgdex.md`.

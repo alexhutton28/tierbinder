@@ -5,13 +5,13 @@ import React from 'react';
 import { Group, Layer, Rect, Text } from 'react-konva';
 import CardNode from '../../canvas/CardNode';
 import { BOARD_HEIGHT, CARD_CORNER_RADIUS, CARD_WIDTH, boardWidth } from '../../canvas/size';
+import { EMPTY_SLOT_OPACITY, inkOn } from '../../color';
 import { textWidth } from '../../canvas/textWidth';
 import { selectedLast, type CanvasProps } from '../types';
 import {
   CAP_HEIGHT,
   TITLE_SIZE,
   gridLayout,
-  inkOn,
   layoutCards,
   moveCard,
   nearestSlot,
@@ -28,7 +28,6 @@ const TITLE_PADDING = 24;
 // Text shrinks to fit its width down to this share of its size, then is cut short
 const MIN_SHRINK = 0.6;
 const LINE_HEIGHT = 1.5;
-const EMPTY_OPACITY = 0.12;
 
 export default React.memo(function GridCanvas({
   graphic: grid,
@@ -104,7 +103,7 @@ export default React.memo(function GridCanvas({
                 height={height}
                 cornerRadius={(CARD_CORNER_RADIUS * width) / CARD_WIDTH}
                 fill={ink}
-                opacity={EMPTY_OPACITY}
+                opacity={EMPTY_SLOT_OPACITY}
                 listening={false}
               />
             )}

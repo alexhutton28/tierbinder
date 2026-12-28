@@ -138,8 +138,9 @@ export type GraphicType<G extends { kind: string }> = {
   nudgeCard: (graphic: G, id: string, direction: Direction, small: boolean) => G | null;
   // Next to the card with this id: Unsplit's bottom half, Duplicate Card's copy
   addBeside: (graphic: G, id: string, item: CardItem) => Placed<G>;
-  // `point` is the pointer's
-  dropCard: (graphic: G, item: CardItem, point: Point) => Placed<G>;
+  // `point` is the pointer's, or the card's center when it's `held`: dragged there itself
+  // (from the card tray) rather than from the sidebar, so the board showed where it would go
+  dropCard: (graphic: G, item: CardItem, point: Point, held?: boolean) => Placed<G>;
   // Where import's cards before the first `#` go
   ungroupedImport: 'tray' | 'board';
   importCards: (graphic: G, groups: ResolvedGroup[]) => { graphic: G; errors: string[] };
