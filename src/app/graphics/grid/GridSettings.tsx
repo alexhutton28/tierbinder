@@ -254,6 +254,7 @@ export default React.memo(function GridSettings({
 export const GridBoardSettings = React.memo(function GridBoardSettings({
   graphic: grid,
   onChange,
+  halves,
 }: SettingsProps<Grid>) {
   return (
     <div className="tierbinder-pair">
@@ -263,12 +264,14 @@ export const GridBoardSettings = React.memo(function GridBoardSettings({
         value={grid.background}
         onChange={(background) => onChange((g) => ({ ...g, background }))}
       />
-      <ColorField
-        name="Split Card Border"
-        label="Split card border color"
-        value={grid.border}
-        onChange={(border) => onChange((g) => ({ ...g, border }))}
-      />
+      {halves && (
+        <ColorField
+          name="Split Card Border"
+          label="Split card border color"
+          value={grid.border}
+          onChange={(border) => onChange((g) => ({ ...g, border }))}
+        />
+      )}
     </div>
   );
 });

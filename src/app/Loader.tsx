@@ -1,8 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { Frame, FrameLine } from './Frame';
-import type { Game } from './games';
+import { gameAt, type Game } from './games';
 import styles from './Loader.module.css';
 import type { Pool } from './pools';
 
@@ -16,8 +17,10 @@ export default function Loader(props: { game: Game; newestPool: Pool | null }) {
 
 // `error`: offline, or a deploy replaced the chunk since the page loaded
 function Loading({ error }: { error?: Error | null }) {
+  // next/dynamic gives this none of the editor's props
+  const game = gameAt(usePathname());
   return (
-    <Frame>
+    <Frame game={game}>
       {error ? (
         <FrameLine>Couldn&apos;t Load TierBinder; Reload the Page</FrameLine>
       ) : (

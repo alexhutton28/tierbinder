@@ -9,6 +9,7 @@ import { MAX_CARD_WIDTH, MIN_CARD_WIDTH, setCardShape, type BlankCanvas } from '
 export default React.memo(function BlankSettings({
   graphic: canvas,
   onChange,
+  halves,
 }: SettingsProps<BlankCanvas>) {
   return (
     <>
@@ -18,12 +19,14 @@ export default React.memo(function BlankSettings({
           value={canvas.cardWidth}
           onChange={(cardWidth) => onChange((c) => setCardShape(c, { cardWidth }))}
         />
-        <Toggle
-          checked={canvas.topHalf}
-          onChange={(topHalf) => onChange((c) => setCardShape(c, { topHalf }))}
-        >
-          Top Halves Only
-        </Toggle>
+        {halves && (
+          <Toggle
+            checked={canvas.topHalf}
+            onChange={(topHalf) => onChange((c) => setCardShape(c, { topHalf }))}
+          >
+            Top Halves Only
+          </Toggle>
+        )}
       </div>
     </>
   );
@@ -32,6 +35,7 @@ export default React.memo(function BlankSettings({
 export const BlankBoardSettings = React.memo(function BlankBoardSettings({
   graphic: canvas,
   onChange,
+  halves,
 }: SettingsProps<BlankCanvas>) {
   return (
     <div className="tierbinder-pair">
@@ -41,12 +45,14 @@ export const BlankBoardSettings = React.memo(function BlankBoardSettings({
         value={canvas.background}
         onChange={(background) => onChange((c) => ({ ...c, background }))}
       />
-      <ColorField
-        name="Split Card Border"
-        label="Split card border color"
-        value={canvas.border}
-        onChange={(border) => onChange((c) => ({ ...c, border }))}
-      />
+      {halves && (
+        <ColorField
+          name="Split Card Border"
+          label="Split card border color"
+          value={canvas.border}
+          onChange={(border) => onChange((c) => ({ ...c, border }))}
+        />
+      )}
     </div>
   );
 });

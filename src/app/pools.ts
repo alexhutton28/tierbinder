@@ -173,8 +173,12 @@ export function freshItems(cards: PoolCard[], items: CardItem[]): CardItem[] {
   return cards.filter((card) => !have.has(poolKey(card))).map(poolItem);
 }
 
-export function poolsFor(kind: GraphicKind, newest: Pool | null): Pool[] {
-  const shown = FEATURED_POOLS.filter((pool) => !pool.hidden);
+export function poolsFor(
+  kind: GraphicKind,
+  newest: Pool | null,
+  featured: Pool[] = FEATURED_POOLS
+): Pool[] {
+  const shown = featured.filter((pool) => !pool.hidden);
   const pools = newest ? [newest, ...shown] : shown;
   const first = (pool: Pool) => pool.firstOn === kind;
   return [...pools.filter(first), ...pools.filter((pool) => !first(pool))];

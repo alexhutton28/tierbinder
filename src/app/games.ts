@@ -2,8 +2,15 @@
 
 import type { GraphicKind } from './graphics';
 
+export type GameId = 'pokemon' | 'magic';
+
+// Plain data, since the pages hand it to the browser. What each does with cards is in
+// gameCards.ts.
 export type Game = {
+  id: GameId;
   name: string;
+  // Its short name, on the header's badge (ui/GameBadge.tsx): about four letters fit
+  badge: string;
   path: string;
   title: string;
   description: string;
@@ -12,7 +19,9 @@ export type Game = {
 };
 
 export const POKEMON: Game = {
+  id: 'pokemon',
   name: 'Pokémon TCG',
+  badge: 'PTCG',
   path: '/pokemon-tcg',
   title: 'Pokémon TCG Tier List Maker',
   description: 'Make Pokémon TCG tier lists and graphics.',
@@ -20,7 +29,17 @@ export const POKEMON: Game = {
   storageKey: 'tierbinder-doc',
 };
 
-export const GAMES = [POKEMON];
+export const MAGIC: Game = {
+  id: 'magic',
+  name: 'Magic: The Gathering',
+  badge: 'MTG',
+  path: '/magic-the-gathering',
+  title: 'Magic: The Gathering Tier List Maker',
+  description: 'Make Magic: The Gathering tier lists and graphics.',
+  storageKey: 'tierbinder-doc-magic',
+};
+
+export const GAMES = [POKEMON, MAGIC];
 
 // Each kind of board's address under its game's, in the type dropdown's order. A shared
 // address outlives a rename here: redirect the old one in next.config.ts.
@@ -66,3 +85,6 @@ export const boardKindAt = (game: Game, pathname: string) =>
 
 export const gameAt = (pathname: string) =>
   GAMES.find((game) => game.path === trimmed(pathname) || boardKindAt(game, pathname));
+
+// Its cards' back, showing until a card's image loads
+export const cardBack = (game: Game) => `/card-backs/${game.id}.webp`;

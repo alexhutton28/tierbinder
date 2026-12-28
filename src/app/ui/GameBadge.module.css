@@ -1,0 +1,83 @@
+@reference "../globals.css";
+
+/* Lengths inside the drawing are in its own units, 27.6 to the badge's height */
+.badge {
+  /* --badge-on where it's on something other than the header */
+  --under: var(--badge-on, var(--tb-top));
+
+  /* --badge-spread while its button is pressed or open (GameSwitcher.module.css) */
+  --spread: var(--badge-spread, 10.5deg);
+
+  display: block;
+  flex: none;
+  width: var(--tb-badge-width);
+  height: var(--tb-badge-height);
+
+  @variant beside {
+    --under: var(--badge-on, var(--tb-bar));
+  }
+}
+
+.badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The gap around each card and letter is a line in the header's color, under its fill */
+.card,
+.name {
+  stroke: var(--under);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* Fanned about a point below the badge, as a held hand is */
+.card {
+  fill: var(--tb-badge-card);
+  stroke-width: 2px;
+  rotate: calc(var(--turn) * var(--spread));
+  transform-box: view-box;
+  transform-origin: var(--center) 66.9px;
+  transition: rotate var(--duration-move) var(--ease-spring);
+}
+
+.card:first-child {
+  fill: var(--tb-badge-card-back);
+}
+
+.card:nth-child(3) {
+  fill: var(--tb-badge-card-front);
+}
+
+.name {
+  fill: var(--tb-badge-text);
+  stroke-width: 2.4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-anchor: middle;
+  transition: fill var(--duration-hover) ease-out;
+}
+
+@media (hover: hover) {
+  .badge:hover {
+    --spread: 14deg;
+  }
+
+  .badge:hover .name {
+    fill: var(--tb-badge-text-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .badge,
+  .badge:hover {
+    --spread: 10.5deg;
+  }
+}

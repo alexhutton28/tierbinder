@@ -1,0 +1,90 @@
+{
+  "name": "Star Trek",
+  "filter": "TRK",
+  "cards": [
+    {
+      "set": "TRK",
+      "number": "7",
+      "name": "Captain Jean-Luc Picard",
+      "image": "https://cards.scryfall.io/large/front/b/7/b7114271-eb05-41e2-ad96-a34f53492312.jpg?1792508148",
+      "thumb": "https://cards.scryfall.io/normal/front/b/7/b7114271-eb05-41e2-ad96-a34f53492312.jpg?1792508148"
+    },
+    {
+      "set": "TRK",
+      "number": "13",
+      "name": "Dr. Beverly Crusher",
+      "image": "https://cards.scryfall.io/large/front/e/f/ef9c5790-d909-4271-90bd-5fa4816ddd6b.jpg?1784065540",
+      "thumb": "https://cards.scryfall.io/normal/front/e/f/ef9c5790-d909-4271-90bd-5fa4816ddd6b.jpg?1784065540"
+    },
+    {
+      "set": "TRK",
+      "number": "16",
+      "name": "Excalbian Gamemaster",
+      "image": "https://cards.scryfall.io/large/front/3/1/31b5780c-8c5f-4836-8848-1eea1d416a93.jpg?1792753846",
+      "thumb": "https://cards.scryfall.io/normal/front/3/1/31b5780c-8c5f-4836-8848-1eea1d416a93.jpg?1792753846"
+    },
+    {
+      "set": "TRK",
+      "number": "43",
+      "name": "U.S.S. Enterprise-A, Free Spirit",
+      "image": "https://cards.scryfall.io/large/front/9/9/99429015-6e5d-4ecf-aaf7-eba181bcffc7.jpg?1792508162",
+      "thumb": "https://cards.scryfall.io/normal/front/9/9/99429015-6e5d-4ecf-aaf7-eba181bcffc7.jpg?1792508162"
+    },
+    {
+      "set": "TRK",
+      "number": "68",
+      "name": "Kobayashi Maru Scenario",
+      "image": "https://cards.scryfall.io/large/front/c/7/c7fb72cc-1bc6-4774-9798-44824de46c72.jpg?1792508172",
+      "thumb": "https://cards.scryfall.io/normal/front/c/7/c7fb72cc-1bc6-4774-9798-44824de46c72.jpg?1792508172"
+    },
+    {
+      "set": "TRK",
+      "number": "69",
+      "name": "Lieutenant Commander Data",
+      "image": "https://cards.scryfall.io/large/front/c/6/c6d5da51-6c74-4dd5-a532-cf4c2a7b601c.jpg?1792508182",
+      "thumb": "https://cards.scryfall.io/normal/front/c/6/c6d5da51-6c74-4dd5-a532-cf4c2a7b601c.jpg?1792508182"
+    },
+    {
+      "set": "TRK",
+      "number": "74",
+      "name": "Mr. Spock, Science Officer",
+      "image": "https://cards.scryfall.io/large/front/d/1/d19fc127-669e-4264-935a-e5991e6c0964.jpg?1792508192",
+      "thumb": "https://cards.scryfall.io/normal/front/d/1/d19fc127-669e-4264-935a-e5991e6c0964.jpg?1792508192"
+    },
+    {
+      "set": "TRK",
+      "number": "79",
+      "name": "Scotty, Miracle Worker",
+      "image": "https://cards.scryfall.io/large/front/4/2/42f77f9e-5e56-45ac-aa93-36353c92bca9.jpg?1793013054",
+      "thumb": "https://cards.scryfall.io/normal/front/4/2/42f77f9e-5e56-45ac-aa93-36353c92bca9.jpg?1793013054"
+    },
+    {
+      "set": "TRK",
+      "number": "80",
+      "name": "Seven of Nine, Unassimilated",
+      "image": "https://cards.scryfall.io/large/front/d/d/ddc517bd-27e1-4688-8941-a41c312bd782.jpg?1792508210",
+      "thumb": "https://cards.scryfall.io/normal/front/d/d/ddc517bd-27e1-4688-8941-a41c312bd782.jpg?1792508210"
+    },
+    {
+      "set": "TRK",
+      "number": "102",
+      "name": "Death Is Irrelevant",
+      "image": "https://cards.scryfall.io/large/front/4/0/408cb5dd-1a79-47a9-98ea-41f3f4502c5e.jpg?1792668404",
+      "thumb": "https://cards.scryfall.io/normal/front/4/0/408cb5dd-1a79-47a9-98ea-41f3f4502c5e.jpg?1792668404"
+    },
+    {
+      "set": "TRK",
+      "number": "110",
+      "name": "Georgiou, Terran Emperor",
+      "image": "https://cards.scryfall.io/large/front/a/6/a68361a3-83fa-44b5-92b5-b7905866fc99.jpg?1792753873",
+      "thumb": "https://cards.scryfall.io/normal/front/a/6/a68361a3-83fa-44b5-92b5-b7905866fc99.jpg?1792753873"
+    },
+    {
+      "set": "TRK",
+      "number": "113",
+      "name": "Gul Dukat, Colonial Prefect",
+      "image": "https://cards.scryfall.io/large/front/7/a/7adc6373-1196-448f-8aee-cee7a890c724.jpg?1793359426",
+      "thumb": "https://cards.scryfall.io/normal/front/7/a/7adc6373-1196-448f-8aee-cee7a890c724.jpg?1793359426"
+    }
+  ]
+}

@@ -55,7 +55,6 @@ const grid: GraphicType<Grid> = {
   addBeside,
   dropCard: (g, item, point) => addCard(g, item, nearestSlot(g, point)),
   ungroupedImport: 'board',
-  importExample: 'Pikachu ex SSP 57\nMew ex MEW 151\nAlakazam\n# Jul\nDragapult ex TWM 130',
   importCards,
 };
 

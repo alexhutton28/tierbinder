@@ -37,6 +37,18 @@ describe('share links', () => {
     }
   });
 
+  it('opens a board only on its own game’s page', async () => {
+    const list = tierList('ab');
+    const magic = new URL(await shareLink(list, 'magic')).hash;
+    expect(withoutIds(await readShareHash(magic, 'magic'))).toEqual(withoutIds(list));
+    expect(await readShareHash(magic, 'pokemon')).toBeNull();
+    // Pokémon's name no game, as links from before there were two don't
+    const pokemon = new URL(await shareLink(list, 'pokemon')).hash;
+    expect(pokemon).toBe(await hashOf(list));
+    expect(withoutIds(await readShareHash(pokemon, 'pokemon'))).toEqual(withoutIds(list));
+    expect(await readShareHash(pokemon, 'magic')).toBeNull();
+  });
+
   it('refuses a link that is cut short, edited or from a later format', async () => {
     const hash = await hashOf(tierList('abcdef'));
     for (const bad of ['', '#board=', '#board=1.', '#board=1.!!!', hash.replace('=1.', '=2.')])

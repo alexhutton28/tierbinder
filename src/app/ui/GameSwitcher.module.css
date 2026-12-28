@@ -1,0 +1,100 @@
+@reference "../globals.css";
+
+.switcher {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.button {
+  position: relative;
+  display: block;
+  border-radius: var(--tb-radius);
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+.button:active:not(:disabled),
+.button[aria-expanded='true'] {
+  --badge-spread: 14deg;
+  --tb-badge-text: var(--tb-badge-text-hover);
+}
+
+@media (pointer: coarse) {
+  .button::before {
+    position: absolute;
+    inset: calc(50% - var(--tb-touch-target) / 2);
+    content: '';
+  }
+}
+
+/* Its right edge under the badge's */
+.list {
+  left: max(
+    var(--edge),
+    var(--anchor-left, 0px) + var(--anchor-width, 0px) - var(--anchor-popup-width, 0px)
+  );
+  transform-origin: right top;
+}
+
+.option {
+  --badge-on: var(--tb-popup);
+
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  padding: var(--spacing-3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* So its cards spread only in the header */
+.option > * {
+  pointer-events: none;
+}
+
+.option[aria-current] {
+  font-weight: 600;
+}
+
+/* A step lighter than the row, which lights up in the cards' own color */
+.option:active {
+  --badge-on: var(--tb-option-hover);
+  --tb-badge-card-back: var(--tb-badge-lit-back);
+  --tb-badge-card: var(--tb-badge-lit);
+  --tb-badge-card-front: var(--tb-badge-lit-front);
+  --tb-badge-text: var(--tb-badge-text-hover);
+}
+
+@media (hover: hover) {
+  .option:hover {
+    --badge-on: var(--tb-option-hover);
+    --tb-badge-card-back: var(--tb-badge-lit-back);
+    --tb-badge-card: var(--tb-badge-lit);
+    --tb-badge-card-front: var(--tb-badge-lit-front);
+    --tb-badge-text: var(--tb-badge-text-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .option {
+    min-height: var(--tb-touch-target);
+  }
+}
+
+/* Every row keeps room for it, so the list is one width whichever game is showing */
+.check {
+  flex: none;
+  width: var(--tb-icon);
+  visibility: hidden;
+  height: var(--tb-icon);
+  margin-inline-start: auto;
+  background: var(--tb-icon-lit);
+  mask: url('/check.svg') center / contain no-repeat;
+}
+
+.option[aria-current] .check {
+  visibility: visible;
+}

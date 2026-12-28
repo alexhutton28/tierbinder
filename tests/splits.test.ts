@@ -3,7 +3,7 @@ import type { CardItem } from '../src/app/cards';
 import { MAX_TRAY_CARDS } from '../src/app/canvas/tray';
 import type { BlankCanvas } from '../src/app/graphics/blank/model';
 import type { TierList } from '../src/app/graphics/tier-list/model';
-import { duplicateCard, joinCards, separateCard } from '../src/app/splits';
+import { duplicateCard, joinCards, separateCard, withWholeCards } from '../src/app/splits';
 import { canvasWith, card, cards, rowsOf, tierList } from './boards';
 
 const names = (items: CardItem[]) =>
@@ -104,5 +104,20 @@ describe('duplicating a card', () => {
   it('leaves the board be for a card that isn’t there', () => {
     const list = tierList('a');
     expect(duplicateCard(list, 'missing')).toBe(list);
+  });
+});
+
+describe('a game whose cards are never cut', () => {
+  it('opens a link’s cards whole', () => {
+    const list = tierList('a');
+    list.tiers[0].items[0].split = { name: 'Bottom', image: card('z').image };
+    list.tray.items = [{ ...card('t'), split: { name: 'Bottom', image: card('z').image } }];
+    const whole = withWholeCards(list) as typeof list;
+    expect([...whole.tiers[0].items, ...whole.tray.items].map((i) => 'split' in i)).toEqual([
+      false,
+      false,
+    ]);
+    const canvas = { ...canvasWith(['a', 10, 20]), topHalf: true };
+    expect(withWholeCards(canvas)).toMatchObject({ topHalf: false });
   });
 });

@@ -32,16 +32,20 @@
 .brand {
   display: flex;
   flex: none;
+}
 
-  /* The name comes back once it's nearly in place, and goes at once, so it doesn't slide
-     behind Bindey's face */
+.brand,
+.badge {
+  /* The name and the game's badge come back once they're nearly in place, and go at once,
+     so they don't slide behind Bindey's face */
   @variant beside {
     transition: opacity var(--duration-fade) ease-out
       calc(var(--duration-move) - var(--duration-fade));
   }
 }
 
-.sideColumnHidden .brand {
+.sideColumnHidden .brand,
+.sideColumnHidden .badge {
   @variant beside {
     opacity: 0;
     transition-delay: 0s;
@@ -106,7 +110,8 @@
   .sideColumn,
   .sideColumnHidden,
   .canvas,
-  .brand {
+  .brand,
+  .badge {
     transition: none;
   }
 }
@@ -801,39 +806,6 @@ button.foldButton {
 .resultThumb {
   width: 100%;
   aspect-ratio: var(--card-ratio);
-}
-
-/* A pool's empty spots (spans) don't shimmer, since nothing is coming */
-.resultThumb:not([data-loaded]),
-img.poolCard:not([data-loaded]) {
-  border-radius: var(--tb-radius);
-  background: linear-gradient(
-      100deg,
-      var(--tb-skeleton) 40%,
-      var(--tb-skeleton-shine) 50%,
-      var(--tb-skeleton) 60%
-    )
-    var(--tb-skeleton);
-  background-size: 300% 100%;
-  animation: shimmer var(--tb-shimmer) linear infinite;
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
-
-  to {
-    background-position: 0 0;
-  }
-}
-
-/* After the shimmer's own rule, which would otherwise win */
-@media (prefers-reduced-motion: reduce) {
-  .resultThumb:not([data-loaded]),
-  img.poolCard:not([data-loaded]) {
-    animation: none;
-  }
 }
 
 .sortIcon {

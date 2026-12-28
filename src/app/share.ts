@@ -3,6 +3,7 @@
 // characters for a small board and a few thousand for a full one.
 
 import { parseGraphic } from './document';
+import type { GameId } from './games';
 import { typeOf, type Graphic } from './graphics';
 
 const HASH_KEY = 'board';
@@ -52,9 +53,10 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   return out;
 }
 
-export async function shareLink(graphic: Graphic) {
+export async function shareLink(graphic: Graphic, game: GameId = 'pokemon') {
   // Parsing gives ids and cards' `kind` back
-  const json = JSON.stringify(graphic, (key, value) =>
+  const board = game === 'pokemon' ? graphic : { ...graphic, game };
+  const json = JSON.stringify(board, (key, value) =>
     key === 'id' || (key === 'kind' && value === 'card') ? undefined : value
   );
   const packed = await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw'));
@@ -69,14 +71,20 @@ export function isShareHash(hash: string) {
 }
 
 // Null when it has none or it doesn't read (cut short, edited, or from a later format).
-// Links are untrusted: parsed as strictly as a saved board.
-export async function readShareHash(hash: string): Promise<Graphic | null> {
+// Links are untrusted: parsed as strictly as a saved board. Null too for another game's
+// board, since boards never mix games; a link that names no game is Pokémon's.
+export async function readShareHash(
+  hash: string,
+  game: GameId = 'pokemon'
+): Promise<Graphic | null> {
   const value = new URLSearchParams(hash.replace(/^#/, '')).get(HASH_KEY);
   const [format, data] = value?.split('.') ?? [];
   if (format !== FORMAT || !data) return null;
   try {
     const bytes = await pipe(fromBase64Url(data), new DecompressionStream('deflate-raw'));
-    const graphic = parseGraphic(JSON.parse(new TextDecoder().decode(bytes)));
+    const board = JSON.parse(new TextDecoder().decode(bytes));
+    if ((board?.game ?? 'pokemon') !== game) return null;
+    const graphic = parseGraphic(board);
     if (!graphic) return null;
     return sharedCards(graphic) <= MAX_SHARED_CARDS ? graphic : null;
   } catch {

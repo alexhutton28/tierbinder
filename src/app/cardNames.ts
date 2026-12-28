@@ -145,7 +145,12 @@ function planFor(query: string, names: string[], folded: string[]): SearchPlan |
 // Guesses are tried only once nothing matches, so an exact search never has them mixed in
 const MAX_GUESSES = 24;
 
-export function planSearch(query: string, names: string[]): SearchPlan | null {
+// `folded`: the names through foldName, for a caller that keeps them
+export function planSearch(
+  query: string,
+  names: string[],
+  folded = names.map(foldName)
+): SearchPlan | null {
   const typed = foldName(query);
   if (!typed) return null;
 
@@ -157,7 +162,6 @@ export function planSearch(query: string, names: string[]): SearchPlan | null {
     if (names.some(matches)) return { matches, asTyped: true, spellings };
   }
 
-  const folded = names.map(foldName);
   const plan = planFor(typed, names, folded);
   if (plan) return plan;
 

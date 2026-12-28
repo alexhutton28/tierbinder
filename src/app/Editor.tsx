@@ -2,8 +2,9 @@
 
 import Konva from 'konva';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import React from 'react';
-import { flushSync } from 'react-dom';
+import { flushSync, preload } from 'react-dom';
 import { Group, Layer, Rect, Stage } from 'react-konva';
 import {
   BOARD_HEIGHT,
@@ -20,12 +21,9 @@ import {
   imageSrc,
   faceOf,
   loadImage,
-  mapLimit,
   newId,
   proxied,
-  resolveCard,
   resultKey,
-  searchCards,
   toFace,
   toItem,
   type CardFace,
@@ -33,6 +31,7 @@ import {
   type CardResult,
 } from './cards';
 import { isImageHost } from './imageHosts';
+import { CardBackContext } from './canvas/cardBack';
 import CardTray from './canvas/CardTray';
 import { outlineRings } from './canvas/outline';
 import { drawExport } from './canvas/exportImage';
@@ -56,7 +55,7 @@ import {
 } from './canvas/tray';
 import { currentGraphic, newDoc, parseSaved, showing, type TierBinderDoc } from './document';
 import { GRAPHIC_TYPES, typeOf, type Graphic, type GraphicKind } from './graphics';
-import { duplicateCard, joinCards, mapEveryCard, separateCard } from './splits';
+import { duplicateCard, joinCards, mapEveryCard, separateCard, withWholeCards } from './splits';
 import { DEFAULT_TIER_COLORS } from './graphics/tier-list/model';
 import { DEFAULT_TOOL, selectedLast, type Placed, type Point } from './graphics/types';
 import { besideInPlace, cardNews, describeBoard, keyPlaces, placesOf } from './boardText';
@@ -72,9 +71,9 @@ import {
 import { freshItems, loadableCards, type Pool } from './pools';
 import { useStableHandlers } from './canvas/stableHandlers';
 import { warmCards } from './canvas/warmCards';
-import { parseImport } from './importText';
 import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
 import { readStored, writeStored } from './storage';
+import { gameCards } from './gameCards';
 import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from './searchOptions';
 import Button from './ui/Button';
 import StepSlider from './ui/StepSlider';
@@ -93,7 +92,7 @@ import Dropdown, { Swatch } from './ui/Dropdown';
 import RadioBar, { panelId, tabId } from './ui/RadioBar';
 import SearchFilters from './ui/SearchFilters';
 import Credits from './ui/Credits';
-import { boardKindAt, boardPage, type BoardPage, type Game } from './games';
+import { boardKindAt, boardPage, cardBack, type BoardPage, type Game } from './games';
 import { pageTitle } from './site';
 import SidebarHandle from './ui/SidebarHandle';
 import styles from './Editor.module.css';
@@ -103,6 +102,7 @@ import { useTooltips } from './ui/tooltip';
 import { launchFlights, wholeOnScreen } from './ui/flights';
 import { titleCase, cardCount } from './text';
 import Bindey from './ui/Bindey';
+import GameSwitcher from './ui/GameSwitcher';
 import { Logo, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
 const SAVE_FAILED = "Couldn't Save Changes on This Device";
@@ -134,9 +134,6 @@ function withTray(g: Graphic, tray: Tray | { error: string }): Placed<Graphic> {
 }
 
 const removedMessage = (n: number) => `Removed ${cardCount(n)} From the Card Tray`;
-
-const IMPORT_EXAMPLE =
-  'Pikachu ex SSP 57\n# S\nMew ex MEW 151\nAlakazam\n# A\nDragapult ex TWM 130';
 
 // The row opening a flyout of the places a card can go (shown as moveLabel)
 const MOVE_TO = 'Move to';
@@ -198,9 +195,20 @@ type ResultMenu = {
   x: number;
   y: number;
   tile: HTMLElement;
-  // The results it was opened on
-  of: CardResult[];
+  // The search it was opened on
+  of: number;
 };
+
+// `next` is the page to ask for next, null when there are no more
+type FoundCards = {
+  cards: CardResult[];
+  search: number;
+  total: number;
+  next: number | null;
+  // Asking for `next` failed, so it waits to be asked for again
+  stuck?: boolean;
+};
+const NOTHING_FOUND: FoundCards = { cards: [], search: 0, total: 0, next: null };
 
 // Under b8, with the sidebar folded, the one-row tray's cards are this many times full size
 const FOLDED_TRAY_SCALE = 1.3;
@@ -294,9 +302,13 @@ function loadSaved(storageKey: string) {
   }
 }
 
-function openingDoc(game: Game) {
-  const saved = loadSaved(game.storageKey);
-  return showing(saved, boardKindAt(game, window.location.pathname) ?? saved.kind);
+// By storageKey, a board the device wouldn't save, so switching games and back doesn't lose it
+const unsaved = new Map<string, TierBinderDoc>();
+
+// The router's address: coming from another game, the window's is still that game's here
+function openingDoc(game: Game, pathname: string) {
+  const saved = unsaved.get(game.storageKey) ?? loadSaved(game.storageKey);
+  return showing(saved, boardKindAt(game, pathname) ?? saved.kind);
 }
 
 // Replaced, not pushed: Back leaves TierBinder rather than going through every type looked
@@ -333,9 +345,11 @@ const SCROLL_WAIT = 800;
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
 
 export default function Editor({ game, newestPool }: { game: Game; newestPool: Pool | null }) {
+  const source = gameCards(game.id);
   useInputModality();
   useTooltips();
-  const [doc, setDoc] = React.useState<TierBinderDoc>(() => openingDoc(game));
+  const pathname = usePathname();
+  const [doc, setDoc] = React.useState<TierBinderDoc>(() => openingDoc(game, pathname));
   // For work that finishes after an await (bulk import)
   const docRef = React.useRef(doc);
   React.useEffect(() => {
@@ -419,13 +433,14 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const searchAbort = React.useRef<AbortController | null>(null);
   const searchTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const [searchError, setSearchError] = React.useState<string | null>(null);
-  const [results, setResults] = React.useState<CardResult[]>([]);
+  const [found, setFound] = React.useState(NOTHING_FOUND);
+  const results = found.cards;
   // A source can list an image it doesn't have. Each set of results starts afresh.
-  const [unshown, setUnshown] = React.useState<{ of: CardResult[]; keys: Set<string> }>({
-    of: [],
+  const [unshown, setUnshown] = React.useState<{ of: number; keys: Set<string> }>({
+    of: 0,
     keys: new Set(),
   });
-  const brokenKeys = unshown.of === results ? unshown.keys : null;
+  const brokenKeys = unshown.of === found.search ? unshown.keys : null;
   const shownResults = brokenKeys
     ? results.filter((card) => !brokenKeys.has(resultKey(card)))
     : results;
@@ -495,7 +510,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   // to.
   const [resultMenu, setResultMenu] = React.useState<ResultMenu | null>(null);
   // A new set of results replaces the one the menu was opened on
-  if (resultMenu && resultMenu.of !== results) setResultMenu(null);
+  if (resultMenu && resultMenu.of !== found.search) setResultMenu(null);
   const { shown: shownResultMenu, closing: resultMenuClosing } = useLinger(resultMenu);
   const resultMenuRef = React.useRef<HTMLDivElement>(null);
   const resultAddToRef = React.useRef<HTMLButtonElement>(null);
@@ -1365,8 +1380,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       if (!isShareHash(window.location.hash)) return;
       reads += 1;
       const read = reads;
-      const shared = await readShareHash(window.location.hash);
-      if (current && read === reads) receiveShared(shared);
+      const shared = await readShareHash(window.location.hash, game.id);
+      if (current && read === reads) {
+        receiveShared(shared && !source.halves ? withWholeCards(shared) : shared);
+      }
     };
     check();
     window.addEventListener('hashchange', check);
@@ -1374,7 +1391,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       current = false;
       window.removeEventListener('hashchange', check);
     };
-  }, []);
+  }, [game.id, source.halves]);
   React.useEffect(() => {
     const dialog = sharedDialogRef.current;
     if (!sharedBoard || !dialog) return;
@@ -1404,7 +1421,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     }
     whileWorking('link', async () => {
       try {
-        await writeLink(shareLink(graphic));
+        await writeLink(shareLink(graphic, game.id));
         return true;
       } catch {
         showToast("Couldn't Copy the Link");
@@ -1477,7 +1494,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       return;
     }
     shareThrough('link', async () => {
-      return { url: await shareLink(graphic) };
+      return { url: await shareLink(graphic, game.id) };
     });
   }
 
@@ -1523,6 +1540,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   React.useEffect(() => {
     const failedBefore = saveFailed.current;
     saveFailed.current = !writeStored('localStorage', game.storageKey, JSON.stringify(doc));
+    if (saveFailed.current) unsaved.set(game.storageKey, doc);
+    else unsaved.delete(game.storageKey);
     if (saveFailed.current && !failedBefore)
       setToast((t) =>
         t && !t.closing
@@ -1815,7 +1834,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   }, [cardMenu]);
 
   async function runImport() {
-    const { tray, groups } = parseImport(importText);
+    const { tray, groups } = source.parseImport(importText);
     const lines = [...tray, ...groups.flatMap((g) => g.cards)];
     // `#` lines alone still rename tiers
     if (!lines.length && !groups.some((g) => g.name)) {
@@ -1824,10 +1843,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     }
     setBusy(true);
     showToast('Importing…', { stay: true });
-    let resolved: Awaited<ReturnType<typeof resolveCard>>[];
+    let resolved: (CardItem | null)[];
     try {
       resolved = await withCleanup(
-        () => mapLimit(lines, 4, resolveCard),
+        () => source.resolveCards(lines),
         () => setBusy(false)
       );
     } catch {
@@ -1835,15 +1854,15 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       showToast("Couldn't Import; Try Again");
       return;
     }
-    const found = new Map(lines.map((line, i) => [line, resolved[i]]));
+    const cardFor = new Map(lines.map((line, i) => [line, resolved[i]]));
     const errors: string[] = [];
     for (const line of lines) {
-      if (!found.get(line)) {
+      if (!cardFor.get(line)) {
         const name = line.split ? `${line.name} / ${line.split.name}` : line.name;
         errors.push(`Line ${line.line}: Couldn't Find “${name}”`);
       }
     }
-    const ungrouped = tray.flatMap((line) => found.get(line) ?? []);
+    const ungrouped = tray.flatMap((line) => cardFor.get(line) ?? []);
     // The board may have changed while cards were looking up
     const current = currentGraphic(docRef.current);
     const currentType = typeOf(current.kind);
@@ -1853,7 +1872,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       ...(toBoard && ungrouped.length ? [{ items: ungrouped }] : []),
       ...groups.map((g) => ({
         name: g.name,
-        items: g.cards.flatMap((line) => found.get(line) ?? []),
+        items: g.cards.flatMap((line) => cardFor.get(line) ?? []),
       })),
     ];
     let next = current;
@@ -1891,11 +1910,13 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     searchAbort.current?.abort();
     clearTimeout(searchTimer.current);
   }
+  const stopSearching = React.useEffectEvent(cancelSearch);
+  React.useEffect(() => () => stopSearching(), []);
 
   function clearSearch() {
     cancelSearch();
     setSearched('');
-    setResults([]);
+    setFound({ ...NOTHING_FOUND, search: searchCount.current });
     setSearchedFor(null);
     setSearchError(null);
     setSearching(false);
@@ -1916,18 +1937,44 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     setImporting(false);
     if (oneScroll) sideRef.current?.scrollTo({ top: 0 });
     try {
-      const found = await searchCards(text.trim(), options, abort.signal);
+      const page = await source.search(text.trim(), options, 1, abort.signal);
       if (count !== searchCount.current) return;
-      setResults(found);
+      setFound({ cards: page.results, search: count, total: page.total, next: page.next });
       setSearchedFor({ query: text.trim(), sets: options.sets });
       setSearchError(null);
     } catch (e) {
       if (count !== searchCount.current) return;
-      setResults([]);
+      setFound({ ...NOTHING_FOUND, search: count });
       setSearchedFor(null);
       setSearchError(errorMessage(e));
     }
     setSearching(false);
+  }
+
+  // The next page of a search too long to come at once, as its end comes into view
+  const loadingMore = React.useRef(0);
+  async function loadMore() {
+    const { search: count, next } = found;
+    const { query, sets } = searchedFor ?? {};
+    // A filter just changed has cancelled this search, though its cards still show
+    if (next === null || !sets || count !== searchCount.current) return;
+    if (loadingMore.current === count) return;
+    loadingMore.current = count;
+    if (found.stuck) setFound((f) => ({ ...f, stuck: false }));
+    const options = { ...searchOptions, sets };
+    const page = await source
+      .search(query ?? '', options, next, searchAbort.current?.signal)
+      .catch(() => null);
+    if (loadingMore.current === count) loadingMore.current = 0;
+    if (count !== searchCount.current) return;
+    if (!page) showToast("Couldn't Load More Cards");
+    setFound((f) => {
+      if (f.search !== count) return f;
+      if (!page) return { ...f, stuck: true };
+      const have = new Set(f.cards.map(resultKey));
+      const fresh = page.results.filter((card) => !have.has(resultKey(card)));
+      return { ...f, cards: [...f.cards, ...fresh], next: page.next };
+    });
   }
 
   // Once they've stopped changing for a moment, so ticking several sets in a row runs one
@@ -2254,7 +2301,13 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
           'Unsplit',
         ]
       : // Replace Card is out for now; a split card's halves can still be replaced
-        ['View', ...move, ...duplicate, 'Remove card', 'Make split card'];
+        [
+          'View',
+          ...move,
+          ...duplicate,
+          'Remove card',
+          ...(source.halves ? ['Make split card'] : []),
+        ];
     // Not the tray's only card, where Remove Card does the same
     const inTray = trayPlacements.some((p) => p.item.id === id);
     return inTray && graphic.tray.items.length > 1 ? [...items, 'Clear card tray'] : items;
@@ -2596,7 +2649,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       };
       // What its thumbnail loaded may be the proxy's copy, if the CDN failed it
       const shown = (thumb.complete && thumb.currentSrc) || src;
-      const stop = launchFlights([{ id, src: shown, from }], landing, (landed) => {
+      const loaded = 'loaded' in thumb.dataset;
+      const back = getComputedStyle(thumb).getPropertyValue('--card-back');
+      const stop = launchFlights([{ id, src: shown, loaded, back, from }], landing, (landed) => {
         land(landed);
         finished();
       });
@@ -2706,7 +2761,12 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     riseInPool(added.map((item) => item.id));
   }
 
-  const poolsInTray = usePoolsInTray(poolAdds, graphic.kind, trayShown ? graphic.tray.items : null);
+  const poolsInTray = usePoolsInTray(
+    source.pools,
+    poolAdds,
+    graphic.kind,
+    trayShown ? graphic.tray.items : null
+  );
 
   function pickPool(pool: Pool) {
     const ids = poolsInTray.get(pool.name);
@@ -2816,7 +2876,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
 
   function openResultMenu(card: CardResult, tile: HTMLElement, x: number, y: number) {
     setResultFlyout(false);
-    setResultMenu({ card, tile, of: results, x, y });
+    setResultMenu({ card, tile, of: found.search, x, y });
   }
 
   function dropResult(card: CardResult, clientX: number, clientY: number) {
@@ -2838,7 +2898,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       (p) =>
         point.x >= p.x && point.x <= p.x + p.width && point.y >= p.y && point.y <= p.y + p.height
     );
-    if (under) {
+    // The menu only asks whether to split it
+    if (under && source.halves) {
       setSelectedId(under.item.id);
       setCardMenu({
         id: under.item.id,
@@ -2909,10 +2970,11 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     onPick: pickResult,
     onMenu: openResultMenu,
     onDrop: dropResult,
+    onMore: loadMore,
     onBroken: (card: CardResult) =>
       setUnshown((u) => ({
-        of: results,
-        keys: new Set([...(u.of === results ? u.keys : []), resultKey(card)]),
+        of: found.search,
+        keys: new Set([...(u.of === found.search ? u.keys : []), resultKey(card)]),
       })),
   });
   const poolHandlers = useStableHandlers({
@@ -2985,6 +3047,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     />
   );
 
+  // Before the cards it stands in for
+  preload(cardBack(game), { as: 'image' });
+
   const topBar = (
     <header
       inert={viewing !== null}
@@ -3000,6 +3065,12 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       <Link href={boardPage(game, doc.kind).path} className={styles.brand}>
         <Logo markless={wide} />
       </Link>
+      <GameSwitcher
+        game={game}
+        kind={doc.kind}
+        busy={busy || working !== null}
+        className={styles.badge}
+      />
     </header>
   );
 
@@ -3010,6 +3081,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       <div
         ref={pageRef}
         className="tierbinder-page w-full h-full flex flex-col beside:flex-row text-body"
+        style={{ '--card-back': `url('${cardBack(game)}')` } as React.CSSProperties}
       >
         {/* For screen readers' heading list: the logo is an image, and hides with the
         sidebar */}
@@ -3263,6 +3335,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                     <div className="flex flex-wrap gap-3 items-center">
                       <div className="flex flex-1 min-w-0 gap-3 items-center">
                         <SearchFilters
+                          cardSets={source.sets}
                           options={searchOptions}
                           colors={tickColors}
                           onChange={changeSearchOptions}
@@ -3356,12 +3429,16 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                       {showingSkeleton
                         ? 'Searching…'
                         : showingResults
-                          ? `${shownResults.length} cards`
+                          ? found.next === null
+                            ? `${shownResults.length} cards`
+                            : `First ${shownResults.length} of ${found.total} cards`
                           : ''}
                     </p>
                     {(showingResults || showingSkeleton) && (
                       <SearchResults
-                        results={results}
+                        search={found.search}
+                        next={found.next}
+                        stuck={found.stuck === true}
                         shown={shownResults}
                         searching={showingSkeleton}
                         size={resultSize}
@@ -3374,6 +3451,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   {!searchShown && (
                     <FeaturedPools
                       kind={graphic.kind}
+                      featured={source.pools}
                       newest={newestPool}
                       failed={failedPoolCards}
                       inTray={poolsInTray}
@@ -3415,7 +3493,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                                 autoCapitalize="off"
                                 spellCheck={false}
                                 className="tierbinder-field font-mono"
-                                placeholder={type.importExample ?? IMPORT_EXAMPLE}
+                                placeholder={source.importExamples[graphic.kind]}
                                 value={importText}
                                 onChange={(e) => setImportText(e.target.value)}
                               />
@@ -3476,6 +3554,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                     </div>
                   </div>
                   <type.Settings
+                    halves={source.halves}
                     graphic={graphic}
                     onChange={setGraphic}
                     focus={shownFocus}
@@ -3484,6 +3563,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   <div className="flex flex-col gap-3">
                     <h3 className="tierbinder-heading">Style</h3>
                     <type.BoardSettings
+                      halves={source.halves}
                       graphic={graphic}
                       onChange={setGraphic}
                       focus={shownFocus}
@@ -3615,7 +3695,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
 
                 {/* Under Save & Share only, so the other tabs keep the height */}
                 <footer ref={footRef} className={styles.foot} hidden={footHidden}>
-                  <Credits />
+                  <Credits game={game.id} />
                 </footer>
               </aside>
             </div>
@@ -3671,136 +3751,139 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   className={`${styles.boardBox} self-center relative`}
                   style={{ width: stageWidth * scale }}
                 >
-                  <Stage
-                    ref={(stage) => {
-                      stageRef.current = stage;
-                    }}
-                    width={stageWidth * scale}
-                    // So the board, centered over a wider card tray, starts at x = 0
-                    x={boardLeft * scale}
-                    height={BOARD_HEIGHT * scale + TRAY_GAP * trayOpen + shownTrayHeight * scale}
-                    scaleX={scale}
-                    scaleY={scale}
-                    // Before the press below can deselect it. Not while a replacement is
-                    // being picked, which keeps its card selected.
-                    onPointerDown={(e) => {
-                      menuAtPress.current = cardMenu !== null;
-                      pressAfterJoin.current =
-                        e.evt.timeStamp - joinedAt.current <= Konva.dblClickWindow;
-                      pressSelection.current =
-                        selectedShown && !picking && !pressAfterJoin.current ? selectedId : null;
-                      // Before the card's own press selects it. Only a mouse's main button,
-                      // so a right-click, a long press or a tap still selects.
-                      const pick = lastPick.current;
-                      reselectBlocked.current =
-                        pick &&
-                        e.evt.pointerType === 'mouse' &&
-                        e.evt.button === 0 &&
-                        e.evt.timeStamp - pick.at <= Konva.dblClickWindow
-                          ? pick.id
-                          : null;
-                      startBoardPress(e);
-                    }}
-                    onPointerUp={(e) => {
-                      releaseAt.current = e.evt.timeStamp;
-                    }}
-                    // A card's and the tray's own menus prevent this one. On the board with
-                    // the pen or eraser, the browser's shows.
-                    onContextMenu={(e) => {
-                      const pointer = e.target.getStage()?.getPointerPosition();
-                      if (e.evt.defaultPrevented || !onBoardPart(e) || !pointer) return;
-                      const around = aroundBoardAt(pointer.x, pointer.y);
-                      if (!around && (tool !== DEFAULT_TOOL || !onBoardAt(pointer.x, pointer.y)))
-                        return;
-                      e.evt.preventDefault();
-                      cancelBoardPress();
-                      if (boardLongPressed.current) return;
-                      if (around) {
-                        openAroundMenu(pointer.x, pointer.y);
-                        return;
-                      }
-                      const opened = openBoardMenu(pointer.x, pointer.y);
-                      // Android's own long press can come before the timer: the tap its
-                      // finger ends with doesn't also pick the tier
-                      const { pointerType } = e.evt as unknown as PointerEvent;
-                      if (pointerType && pointerType !== 'mouse') boardLongPressed.current = opened;
-                    }}
-                    onMouseDown={(e) => {
-                      // A double click's second press moves nothing
-                      if (e.evt.detail > 1) pressSelection.current = null;
-                      if (e.target === e.target.getStage() || e.target.hasName('background')) {
-                        setSelectedId(null);
-                      }
-                    }}
-                    onClick={(e) => {
-                      if (e.evt.button === 0) pickBoardCard(e.target);
-                    }}
-                    onTap={(e) => pickBoardCard(e.target)}
-                    onDblClick={(e) => {
-                      if (e.evt.button === 0) viewBoardCard(e.target);
-                    }}
-                    onDblTap={(e) => viewBoardCard(e.target)}
-                    // A card menu a long press opened closes once the finger drags the card
-                    // on
-                    onDragStart={() => setCardMenu(null)}
-                    onDragMove={moveOutline}
-                    // After the card's own dragend has put it back at its laid-out spot;
-                    // React only moves the outline when that spot changes
-                    onDragEnd={moveOutline}
-                  >
-                    <type.Canvas
-                      graphic={graphic}
-                      fontFamily={fontFamily}
-                      interfaceFont={interfaceFont}
-                      scale={scale}
-                      arriving={arriving}
-                      selectedId={selectedId}
-                      tool={tool}
-                      {...cardHandlers}
-                      {...boardHandlers}
-                    />
-                    {trayDrawn && (
-                      <CardTray
-                        tray={graphic.tray}
-                        width={shownTrayWidth}
-                        left={trayLeft}
-                        top={trayTop}
-                        scale={scale}
-                        border={graphic.border}
+                  <CardBackContext value={cardBack(game)}>
+                    <Stage
+                      ref={(stage) => {
+                        stageRef.current = stage;
+                      }}
+                      width={stageWidth * scale}
+                      // So the board, centered over a wider card tray, starts at x = 0
+                      x={boardLeft * scale}
+                      height={BOARD_HEIGHT * scale + TRAY_GAP * trayOpen + shownTrayHeight * scale}
+                      scaleX={scale}
+                      scaleY={scale}
+                      // Before the press below can deselect it. Not while a replacement is
+                      // being picked, which keeps its card selected.
+                      onPointerDown={(e) => {
+                        menuAtPress.current = cardMenu !== null;
+                        pressAfterJoin.current =
+                          e.evt.timeStamp - joinedAt.current <= Konva.dblClickWindow;
+                        pressSelection.current =
+                          selectedShown && !picking && !pressAfterJoin.current ? selectedId : null;
+                        // Before the card's own press selects it. Only a mouse's main button,
+                        // so a right-click, a long press or a tap still selects.
+                        const pick = lastPick.current;
+                        reselectBlocked.current =
+                          pick &&
+                          e.evt.pointerType === 'mouse' &&
+                          e.evt.button === 0 &&
+                          e.evt.timeStamp - pick.at <= Konva.dblClickWindow
+                            ? pick.id
+                            : null;
+                        startBoardPress(e);
+                      }}
+                      onPointerUp={(e) => {
+                        releaseAt.current = e.evt.timeStamp;
+                      }}
+                      // A card's and the tray's own menus prevent this one. On the board with
+                      // the pen or eraser, the browser's shows.
+                      onContextMenu={(e) => {
+                        const pointer = e.target.getStage()?.getPointerPosition();
+                        if (e.evt.defaultPrevented || !onBoardPart(e) || !pointer) return;
+                        const around = aroundBoardAt(pointer.x, pointer.y);
+                        if (!around && (tool !== DEFAULT_TOOL || !onBoardAt(pointer.x, pointer.y)))
+                          return;
+                        e.evt.preventDefault();
+                        cancelBoardPress();
+                        if (boardLongPressed.current) return;
+                        if (around) {
+                          openAroundMenu(pointer.x, pointer.y);
+                          return;
+                        }
+                        const opened = openBoardMenu(pointer.x, pointer.y);
+                        // Android's own long press can come before the timer: the tap its
+                        // finger ends with doesn't also pick the tier
+                        const { pointerType } = e.evt as unknown as PointerEvent;
+                        if (pointerType && pointerType !== 'mouse')
+                          boardLongPressed.current = opened;
+                      }}
+                      onMouseDown={(e) => {
+                        // A double click's second press moves nothing
+                        if (e.evt.detail > 1) pressSelection.current = null;
+                        if (e.target === e.target.getStage() || e.target.hasName('background')) {
+                          setSelectedId(null);
+                        }
+                      }}
+                      onClick={(e) => {
+                        if (e.evt.button === 0) pickBoardCard(e.target);
+                      }}
+                      onTap={(e) => pickBoardCard(e.target)}
+                      onDblClick={(e) => {
+                        if (e.evt.button === 0) viewBoardCard(e.target);
+                      }}
+                      onDblTap={(e) => viewBoardCard(e.target)}
+                      // A card menu a long press opened closes once the finger drags the card
+                      // on
+                      onDragStart={() => setCardMenu(null)}
+                      onDragMove={moveOutline}
+                      // After the card's own dragend has put it back at its laid-out spot;
+                      // React only moves the outline when that spot changes
+                      onDragEnd={moveOutline}
+                    >
+                      <type.Canvas
+                        graphic={graphic}
                         fontFamily={fontFamily}
-                        selectedId={selectedId}
-                        enlarges={trayShown && !cardMenu && !viewing}
-                        oneRow={oneRowTray}
-                        pan={trayPan}
-                        boardCardWidth={boardCardWidth}
-                        hintFont={interfaceFont}
-                        showHint={!trayHintSeen}
+                        interfaceFont={interfaceFont}
+                        scale={scale}
                         arriving={arriving}
-                        listening={trayShown && tool === DEFAULT_TOOL}
-                        opacity={trayOpacity}
+                        selectedId={selectedId}
+                        tool={tool}
                         {...cardHandlers}
-                        {...trayHandlers}
+                        {...boardHandlers}
                       />
-                    )}
-                    {/* Hidden while exporting */}
-                    {/* Listening, so the dragged card's events (moved here) still reach the
+                      {trayDrawn && (
+                        <CardTray
+                          tray={graphic.tray}
+                          width={shownTrayWidth}
+                          left={trayLeft}
+                          top={trayTop}
+                          scale={scale}
+                          border={graphic.border}
+                          fontFamily={fontFamily}
+                          selectedId={selectedId}
+                          enlarges={trayShown && !cardMenu && !viewing}
+                          oneRow={oneRowTray}
+                          pan={trayPan}
+                          boardCardWidth={boardCardWidth}
+                          hintFont={interfaceFont}
+                          showHint={!trayHintSeen}
+                          arriving={arriving}
+                          listening={trayShown && tool === DEFAULT_TOOL}
+                          opacity={trayOpacity}
+                          {...cardHandlers}
+                          {...trayHandlers}
+                        />
+                      )}
+                      {/* Hidden while exporting */}
+                      {/* Listening, so the dragged card's events (moved here) still reach the
                     stage and move the outline with it */}
-                    <Layer name="editor">
-                      {/* CardNode moves the card being dragged here */}
-                      <Group name="drag" />
-                      {placements
-                        .filter((p) => p.item.id === selectedId)
-                        .map((p) => (
-                          <Group key={p.item.id} ref={outlineRef} listening={false}>
-                            {outlineRings(p, scale).map((ring, i) => (
-                              <Rect key={i} {...ring} />
-                            ))}
-                          </Group>
-                        ))}
-                      {/* CardTray draws the card under the mouse here, over the outline */}
-                      <Group name="enlarged" x={trayLeft} y={trayTop} listening={false} />
-                    </Layer>
-                  </Stage>
+                      <Layer name="editor">
+                        {/* CardNode moves the card being dragged here */}
+                        <Group name="drag" />
+                        {placements
+                          .filter((p) => p.item.id === selectedId)
+                          .map((p) => (
+                            <Group key={p.item.id} ref={outlineRef} listening={false}>
+                              {outlineRings(p, scale).map((ring, i) => (
+                                <Rect key={i} {...ring} />
+                              ))}
+                            </Group>
+                          ))}
+                        {/* CardTray draws the card under the mouse here, over the outline */}
+                        <Group name="enlarged" x={trayLeft} y={trayTop} listening={false} />
+                      </Layer>
+                    </Stage>
+                  </CardBackContext>
                   {shownMenu &&
                     (menuClosing ||
                       findCard(shownMenu.id) ||

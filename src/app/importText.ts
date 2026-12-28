@@ -37,7 +37,16 @@ function parseCard(text: string): ImportCard {
 // `tray` is the cards before the first `#`
 export type ParsedImport = { tray: ImportLine[]; groups: ImportGroup[] };
 
-export function parseImport(text: string): ParsedImport {
+const parsePokemonLine = (line: string) => {
+  const [top, bottom] = line.replace(/^\d+\s+/, '').split(/\s+\/\s+/);
+  return { ...parseCard(top), ...(bottom ? { split: parseCard(bottom) } : {}) };
+};
+
+// `parseLine` reads a card's line, null for one to leave out
+export function parseImport(
+  text: string,
+  parseLine: (line: string) => (ImportCard & { split?: ImportCard }) | null = parsePokemonLine
+): ParsedImport {
   const tray: ImportLine[] = [];
   const groups: ImportGroup[] = [];
 
@@ -49,12 +58,8 @@ export function parseImport(text: string): ParsedImport {
       groups.push(name ? { name, cards: [] } : { cards: [] });
       return;
     }
-    const [top, bottom] = line.replace(/^\d+\s+/, '').split(/\s+\/\s+/);
-    (groups.at(-1)?.cards ?? tray).push({
-      ...parseCard(top),
-      ...(bottom ? { split: parseCard(bottom) } : {}),
-      line: i + 1,
-    });
+    const card = parseLine(line);
+    if (card) (groups.at(-1)?.cards ?? tray).push({ ...card, line: i + 1 });
   });
 
   return { tray, groups };
