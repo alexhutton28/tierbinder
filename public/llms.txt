@@ -1,28 +1,36 @@
 # TierBinder
 
-> TierBinder is a free web app for making Pokémon TCG tier lists, card grids and graphics in the browser, then exporting them as images or sharing them as links. There's no account or sign-up: boards save in the browser on the device they're made on.
+> TierBinder is a free web app for making Pokémon TCG and Magic: The Gathering tier lists, card grids and graphics in the browser, then exporting them as images or sharing them as links. There's no account or sign-up: boards save in the browser on the device they're made on.
 
-TierBinder covers the Pokémon Trading Card Game (TCG) for now. Card data and images come from TCGdex, and new Japanese sets are previewed from CardCorpus until their English release.
+TierBinder covers the Pokémon Trading Card Game (TCG) and Magic: The Gathering, each with its own pages, card search and saved boards. Pokémon card data and images come from TCGdex, and new Japanese sets are previewed from CardCorpus until their English release. Magic's come from Scryfall.
 
-## Make a board
+## Make a Pokémon TCG board
 
 - [Pokémon TCG Tier List Maker](https://www.tierbinder.com/pokemon-tcg/tier-list): rank cards in 1 to 8 tiers. New tier lists start with S, A, B and C, and tiers can be renamed, recolored, added, removed and reordered.
 - [Pokémon TCG Grid Maker](https://www.tierbinder.com/pokemon-tcg/grid): a titled grid of 1 to 24 named slots holding one card each, starting from a template such as My Year in Decks (a deck a month) or 9 Cards That Made Me.
 - [Pokémon TCG Graphics Maker](https://www.tierbinder.com/pokemon-tcg/canvas): place cards anywhere on a blank canvas and draw on it with a pen and eraser.
 - [Pokémon TCG](https://www.tierbinder.com/pokemon-tcg): the game's page, which opens the kind of board used last.
 
+## Make a Magic: The Gathering board
+
+- [Magic: The Gathering Tier List Maker](https://www.tierbinder.com/magic-the-gathering/tier-list): the same tier lists, with Magic cards.
+- [Magic: The Gathering Grid Maker](https://www.tierbinder.com/magic-the-gathering/grid): the same grids, with Magic cards.
+- [Magic: The Gathering Graphics Maker](https://www.tierbinder.com/magic-the-gathering/canvas): the same blank canvas, with Magic cards.
+- [Magic: The Gathering](https://www.tierbinder.com/magic-the-gathering): the game's page, which opens the kind of board used last.
+
 ## Features
 
 - Card search: find cards by name, forgiving typos and accents, or by set code and number (such as TWM 130), and filter the results by set.
-- Featured card pools: add a ready-made group of cards to the card tray in one go, such as Best Decks 2026 or Mega Evolution Cards, or list the newest set's cards in the search.
+- Featured card pools: add a ready-made group of cards to the card tray in one go, such as Best Decks 2026 or Mega Evolution Cards for Pokémon, or Top Commanders for Magic, or list the newest set's cards in the search.
 - Bulk import: paste a deck list, one card per line with an optional count, set code and number, and group cards under `#` lines (one per tier, for example).
 - Card tray: an optional holding area under the board for cards not placed yet.
-- Split cards: two cards in one spot, showing the top half of each, one above the other.
+- Split cards (Pokémon only): two cards in one spot, showing the top half of each, one above the other.
 - Board shapes: Wide (16:9), Square (1:1), Portrait (4:5), Tall (3:4) and Story (9:16), each sized for where it's posted.
 - Export: save the board as a PNG image at its shape's size, copy it, or share it from a phone.
 - Share links: a board link carries the whole board (up to 400 cards) inside the link itself, so nothing is uploaded or stored on a server.
-- Saving: boards autosave in the browser, one of each kind, with undo.
+- Saving: boards autosave in the browser, one of each kind for each game, with undo.
 
 ## Optional
 
-- [TCGdex](https://tcgdex.dev): the open card database TierBinder's card data and images come from.
+- [TCGdex](https://tcgdex.dev): the open card database TierBinder's Pokémon card data and images come from.
+- [Scryfall](https://scryfall.com): the card database its Magic card data and images come from.
