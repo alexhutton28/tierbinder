@@ -14,11 +14,12 @@ TierBinder covers the Pokémon Trading Card Game (TCG) for now. Card data and im
 ## Features
 
 - Card search: find cards by name, forgiving typos and accents, or by set code and number (such as TWM 130), and filter the results by set.
-- Featured card pools: add a ready-made group of cards in one go, such as a pick from the newest set, Best Decks 2026 or Best Decks of All Time.
+- Featured card pools: add a ready-made group of cards to the card tray in one go, such as Best Decks 2026 or Mega Evolution Cards, or list the newest set's cards in the search.
 - Bulk import: paste a deck list, one card per line with an optional count, set code and number, and group cards under `#` lines (one per tier, for example).
 - Card tray: an optional holding area under the board for cards not placed yet.
-- Split cards: two cards in one spot, the top half of one over the other.
-- Export: save the board as a PNG, copy it, or share it from a phone, in five shapes: Wide (16:9), Square (1:1), Portrait (4:5), Tall (3:4) and Story (9:16).
+- Split cards: two cards in one spot, showing the top half of each, one above the other.
+- Board shapes: Wide (16:9), Square (1:1), Portrait (4:5), Tall (3:4) and Story (9:16), each sized for where it's posted.
+- Export: save the board as a PNG image at its shape's size, copy it, or share it from a phone.
 - Share links: a board link carries the whole board (up to 400 cards) inside the link itself, so nothing is uploaded or stored on a server.
 - Saving: boards autosave in the browser, one of each kind, with undo.
 
