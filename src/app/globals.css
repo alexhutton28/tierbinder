@@ -185,6 +185,7 @@ body {
 
   /* Chosen by eye */
   --tb-dialog-width: 352px;
+
   /* The upload dialog's card-shaped crop; a placeholder until it's designed */
   --tb-upload-frame: 200px;
 
