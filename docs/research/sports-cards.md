@@ -4,7 +4,7 @@ Could TierBinder add basketball, football and baseball cards, real or from video
 
 ## Recommendation
 
-Both kinds are reachable, in different ways. Real sports cards need a paid API: unlike Pokémon (TCGdex) and Magic (Scryfall), there is no free, keyless, openly licensed source of their data and pictures. Of the video game cards (Madden Ultimate Team, EA SPORTS FC Ultimate Team, MLB The Show's Diamond Dynasty, NBA 2K's MyTEAM), only MLB The Show has a public API, and it's free, needs no key and gives a finished picture of every card. Madden, FC and 2K have none open to us.
+Both kinds are reachable, in different ways. Real sports cards have no free, keyless, openly licensed source like Pokémon's (TCGdex) and Magic's (Scryfall); the closest is CardSight AI's free plan, which needs a key and stops at 750 searches a month, with paid plans above it. Of the video game cards (Madden Ultimate Team, EA SPORTS FC Ultimate Team, MLB The Show's Diamond Dynasty, NBA 2K's MyTEAM), only MLB The Show has a public API, and it's free, needs no key and gives a finished picture of every card. Madden, FC and 2K have none open to us.
 
 1. **Now, for free:** uploaded images (open PR #168) already let anyone put their own sports cards on any board. Nothing more is needed to try the idea.
 2. **Easiest next game: MLB The Show.** Its official API (from the game's own site) lists every Diamond Dynasty card, about 3,650 in MLB The Show 26, with card pictures, much like Scryfall does for Magic. It's baseball only, and its terms are the open question (see "Video game cards" below), so ask the studio before launching it.
