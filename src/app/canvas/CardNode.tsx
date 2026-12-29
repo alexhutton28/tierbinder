@@ -5,6 +5,7 @@ import React from 'react';
 import { Group, Image as KonvaImage, Rect, Text } from 'react-konva';
 import { loadImage, type CardFace, type CardItem } from '../cards';
 import { PETREL_100, PETREL_850 } from '../color';
+import { wholeRect } from '../uploads';
 import type { Point } from '../graphics/types';
 import { easeOut, readDuration } from '../ui/motion';
 import { TOUCH_SLOP, holdPress } from '../ui/pointer';
@@ -62,6 +63,33 @@ function Face({
     };
   }, [face.image]);
 
+  if (image && face.fit === 'whole') {
+    // As large as fits in the card's box, centered; a top half shows what's in its half.
+    // The box under it takes the card's presses where the image leaves it empty.
+    const at = wholeRect(image, { width: CARD_WIDTH, height: CARD_HEIGHT });
+    const shownHeight = Math.max(Math.min(at.y + at.height, height) - at.y, 0);
+    return (
+      <>
+        <Rect y={y} width={CARD_WIDTH} height={height} fill="transparent" />
+        {shownHeight > 0 && (
+          <KonvaImage
+            image={image}
+            sceneFunc={drawSmooth}
+            x={at.x}
+            y={y + at.y}
+            crop={{
+              x: 0,
+              y: 0,
+              width: image.width,
+              height: (shownHeight * image.height) / at.height,
+            }}
+            width={at.width}
+            height={shownHeight}
+          />
+        )}
+      </>
+    );
+  }
   if (image) {
     const crop = coverCrop(image);
     return (

@@ -1,0 +1,62 @@
+/* A first pass, not designed yet: see docs/notes/uploads.md */
+
+.dialog {
+  width: min(var(--tb-dialog-width), 100% - 2 * var(--spacing-4));
+  max-width: none;
+  max-height: calc(100% - 2 * var(--spacing-4));
+  margin: auto;
+  padding: var(--spacing-4);
+  overflow: auto;
+  color: var(--tb-text);
+}
+
+.dialog > * + * {
+  margin-top: var(--spacing-4);
+}
+
+.dialog::backdrop {
+  background: var(--tb-view-backdrop);
+}
+
+/* The card's shape: what's inside it is what the card shows */
+.frame {
+  position: relative;
+  width: min(100%, var(--tb-upload-frame));
+  align-self: center;
+  overflow: hidden;
+  background: var(--tb-skeleton);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.frame:active {
+  cursor: grabbing;
+}
+
+.frame[data-whole] {
+  background: none;
+  outline: var(--tb-line-width) dashed var(--tb-control-border);
+  cursor: default;
+}
+
+.picture {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.frame[data-whole] .picture {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--tb-muted);
+}

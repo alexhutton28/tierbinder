@@ -71,7 +71,14 @@ import {
 import { freshItems, loadableCards, type Pool } from './pools';
 import { useStableHandlers } from './canvas/stableHandlers';
 import { warmCards } from './canvas/warmCards';
-import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
+import {
+  MAX_SHARED_CARDS,
+  isShareHash,
+  readShareHash,
+  shareLink,
+  sharedCards,
+  uploadedCards,
+} from './share';
 import { readStored, writeStored } from './storage';
 import { gameCards } from './gameCards';
 import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from './searchOptions';
@@ -102,6 +109,7 @@ import { useTooltips } from './ui/tooltip';
 import { launchFlights, wholeOnScreen } from './ui/flights';
 import { titleCase, cardCount } from './text';
 import Bindey from './ui/Bindey';
+import UploadDialog from './ui/UploadDialog';
 import GameSwitcher from './ui/GameSwitcher';
 import { Logo, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
@@ -488,6 +496,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const [tool, setTool] = React.useState(DEFAULT_TOOL);
   const traySectionRef = React.useRef<HTMLDivElement>(null);
   const importRef = React.useRef<HTMLDivElement>(null);
+  const uploadInputRef = React.useRef<HTMLInputElement>(null);
+  // The files picked to upload, while the upload dialog shows them
+  const [uploading, setUploading] = React.useState<File[] | null>(null);
   // The ids each pool added last, so clicking it again takes back exactly those
   const [poolAdds, setPoolAdds] = React.useState<Record<string, string[]>>({});
   const [tab, setTab] = React.useState<Tab>('add');
@@ -1413,12 +1424,22 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     boardBoxRef.current?.focus({ preventScroll: true });
   };
 
+  // Links leave uploaded images out (share.ts), which the person sharing should know
+  function noteUploadsLeftOut() {
+    const count = uploadedCards(graphic);
+    if (count)
+      showToast(
+        `The Link Leaves Out ${count === 1 ? 'Your Uploaded Image' : `Your ${count} Uploaded Images`}`
+      );
+  }
+
   // A link too big to open isn't made
   function copyLink() {
     if (sharedCards(graphic) > MAX_SHARED_CARDS) {
       showToast(`Too Many Cards to Share (${MAX_SHARED_CARDS} at Most)`);
       return;
     }
+    noteUploadsLeftOut();
     whileWorking('link', async () => {
       try {
         await writeLink(shareLink(graphic, game.id));
@@ -1493,6 +1514,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       showToast(`Too Many Cards to Share (${MAX_SHARED_CARDS} at Most)`);
       return;
     }
+    noteUploadsLeftOut();
     shareThrough('link', async () => {
       return { url: await shareLink(graphic, game.id) };
     });
@@ -2761,6 +2783,42 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     riseInPool(added.map((item) => item.id));
   }
 
+  // Uploaded images go to the end of the card tray, as a pool's cards do
+  function addUploads(items: CardItem[], failed: string[]) {
+    setUploading(null);
+    if (splitPicker) setPicking(null);
+    const placed = importTrayCards(graphic.tray, items);
+    const added = items.slice(0, placed.tray.items.length - graphic.tray.items.length);
+    const next = { ...graphic, tray: placed.tray };
+    // Images are kept in the board itself, so they can fill this device's storage, after
+    // which nothing on the board would save. Saved first (as autosave would) to find out,
+    // unless saving had already stopped working.
+    const saved =
+      !added.length ||
+      saveFailed.current ||
+      writeStored(
+        'localStorage',
+        game.storageKey,
+        JSON.stringify({ ...doc, graphics: { ...doc.graphics, [doc.kind]: next } })
+      );
+    if (!saved) {
+      showToast('Not Enough Room on This Device for These Images');
+      return;
+    }
+    if (added.length) setGraphic(() => next);
+    const message = [
+      ...(added.length
+        ? [`Added ${added.length} ${added.length === 1 ? 'Image' : 'Images'} to the Card Tray`]
+        : []),
+      ...(failed.length
+        ? [`Couldn't Read ${failed.length === 1 ? failed[0] : `${failed.length} Images`}`]
+        : []),
+      ...placed.errors,
+    ].join('\n');
+    if (message) showToast(message, { undo: added.length > 0 });
+    if (added.length) riseInPool(added.map((item) => item.id));
+  }
+
   const poolsInTray = usePoolsInTray(
     source.pools,
     poolAdds,
@@ -3462,6 +3520,28 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   {!searchShown && (
                     <div className="flex flex-col gap-3">
                       <h3 className="tierbinder-heading">Advanced</h3>
+                      {/* Not designed yet: see docs/notes/uploads.md */}
+                      <Button
+                        variant="tertiary"
+                        className="self-start"
+                        disabled={busy}
+                        onClick={() => uploadInputRef.current?.click()}
+                      >
+                        Upload Images
+                      </Button>
+                      <input
+                        ref={uploadInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        onChange={(e) => {
+                          const files = [...(e.target.files ?? [])];
+                          // So picking the same file again still opens it
+                          e.target.value = '';
+                          if (files.length) setUploading(files);
+                        }}
+                      />
                       <div className="flex flex-col">
                         <Button
                           id="bulk-import-label"
@@ -4127,6 +4207,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
           )}
         </dialog>
 
+        {uploading && (
+          <UploadDialog files={uploading} onDone={addUploads} onCancel={() => setUploading(null)} />
+        )}
+
         {shownView && (
           <div
             ref={viewerRef}
@@ -4163,6 +4247,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   draggable={false}
                   className={styles.viewCard}
                   style={{
+                    // An uploaded image kept in its own shape shows whole, as on the board
+                    ...(face.fit === 'whole' &&
+                      ({ objectFit: 'contain', boxShadow: 'none' } as const)),
                     borderRadius: `${(CARD_CORNER_RADIUS / CARD_WIDTH) * 100}% / ${(CARD_CORNER_RADIUS / CARD_HEIGHT) * 100}%`,
                   }}
                 />

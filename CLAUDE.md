@@ -51,6 +51,7 @@ How each part works lives in `docs/notes/`. Read the notes for what you're chang
 - `editing.md`: selecting cards, the card menu, View, the Add Cards tab and search, the keyboard on the board, Clear, undo, the window and sidebar layout, and hiding the sidebar.
 - `flying-in.md`: how cards added from the sidebar come in: a search result flies, a pool rises into the card tray.
 - `tcgdex.md`: card data and images (TCGdex, CardCorpus, pokemon-tcg-data), licensing and search order.
+- `uploads.md`: cards made from people's own images (Upload Images, the crop dialog, keeping them in the board, leaving them out of links), and what's left to design.
 - `magic.md`: Magic's card data (Scryfall, its limits and image rules), search, bulk import, sets and pools.
 - `saving.md`: autosave, document versions and strict parsing.
 - `share-links.md`: Save & Share's buttons and board links.

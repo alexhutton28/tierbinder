@@ -28,3 +28,10 @@ export function isImageHost(url: string) {
     return false;
   }
 }
+
+// An image someone uploaded (uploads.ts), kept in the board itself as a data URL; share links
+// leave such cards out. Only the formats uploads.ts writes, never SVG, which can carry links
+// and script. Never loaded by the server.
+const UPLOADED = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+export const isUploaded = (url: string) => UPLOADED.test(url);
