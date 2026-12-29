@@ -1,16 +1,17 @@
 # Sports cards: feasibility
 
-Could TierBinder add basketball, football and baseball cards, and where would their data and images come from? Researched December 29, 2026, from each provider's own pages and terms. Nothing was signed up for, so anything that needs an API key to check is marked as unchecked. This is a write-up only: no code changes.
+Could TierBinder add basketball, football and baseball cards, real or from video games, and where would their data and images come from? Researched December 29, 2026, from each provider's own pages and terms. Nothing was signed up for, so anything that needs an API key to check is marked as unchecked. This is a write-up only: no code changes.
 
 ## Recommendation
 
-Sports cards are feasible, but not on free plans. Unlike Pokémon (TCGdex) and Magic (Scryfall), there is no free, keyless, openly licensed source of sports card data and images. Every source that can show card pictures on a public site is a paid API.
+Both kinds are reachable, in different ways. Real sports cards need a paid API: unlike Pokémon (TCGdex) and Magic (Scryfall), there is no free, keyless, openly licensed source of their data and pictures. Of the video game cards (Madden Ultimate Team, EA SPORTS FC Ultimate Team, MLB The Show's Diamond Dynasty, NBA 2K's MyTEAM), only MLB The Show has a public API, and it's free, needs no key and gives a finished picture of every card. Madden, FC and 2K have none open to us.
 
 1. **Now, for free:** uploaded images (open PR #168) already let anyone put their own sports cards on any board. Nothing more is needed to try the idea.
-2. **When paying is fine:** CardSight AI is the best fit for search. It covers all three sports back to 1933, has a picture endpoint per card, and its plans run $14.95 to $74.95 a month for real traffic, with a free tier to test on.
-3. **Before building on it:** get a free CardSight key to check the two things its public docs don't say (how many cards have pictures, and whether each picture counts as a call), and ask CardSight in writing whether a free public site may show its card pictures.
+2. **Easiest next game: MLB The Show.** Its official API (from the game's own site) lists every Diamond Dynasty card, about 3,650 in MLB The Show 26, with card pictures, much like Scryfall does for Magic. It's baseball only, and its terms are the open question (see "Video game cards" below), so ask the studio before launching it.
+3. **Real cards, when paying is fine:** CardSight AI is the best fit for search. It covers all three sports back to 1933, has a picture endpoint per card, and its plans run $14.95 to $74.95 a month for real traffic, with a free tier to test on. Before building on it, get a free key to check the two things its public docs don't say (how many cards have pictures, and whether each picture counts as a call), and ask CardSight in writing whether a free public site may show its card pictures.
+4. **Football and basketball** have no free route either way: Madden and NBA 2K cards have no API, and FC's is closed to new sites. Those sports wait for the paid real-card route (or uploads).
 
-That fits `CLAUDE.md`'s rule to stay on free plans until the tool is solid: the search can wait for the move to paid plans (Vercel Pro and the rest), and uploads cover sports cards until then.
+That fits `CLAUDE.md`'s rule to stay on free plans until the tool is solid: MLB The Show could come first at no cost, the paid search can wait for the move to paid plans (Vercel Pro and the rest), and uploads cover the rest until then.
 
 ## What a source has to give us
 
@@ -74,6 +75,49 @@ It's simpler to wire up than CardSight (plain picture addresses could go in `IMA
 - **JunkWaxData/cardlists:** free MIT-licensed JSON checklists, but baseball only, no pictures and untouched since January 2025.
 - **TheSportsDB:** player and team artwork, not cards. Only relevant if TierBinder ever ranked players rather than cards.
 
+## Video game cards
+
+Alex's idea (December 29): cards from sports video games might be easier to get than real ones. They're a different thing to rank: virtual player cards with ratings, made fresh each year by the game's publisher, rather than printed cards. Checked the same way as the real-card sources.
+
+| Game                              | Sport      | Official API                                   | Pictures                                               | Cost | Terms                                             | Fit               |
+| --------------------------------- | ---------- | ---------------------------------------------- | ------------------------------------------------------ | ---- | ------------------------------------------------- | ----------------- |
+| MLB The Show 26 (Diamond Dynasty) | Baseball   | Yes: public JSON on the game's site, no key    | A finished card picture per card, small and large WebP | Free | No API terms; PlayStation's site terms are strict | **Best of these** |
+| EA SPORTS FC 26 (Ultimate Team)   | Soccer     | Only the FC Community API, closed to new sites | n/a                                                    | n/a  | n/a                                               | No                |
+| Madden NFL 27 (Ultimate Team)     | Football   | None                                           | Only on fan sites (MUT.GG), with no public API         | n/a  | n/a                                               | No (scraping)     |
+| NBA 2K26 (MyTEAM)                 | Basketball | None found                                     | Only on fan sites, with no public API                  | n/a  | n/a                                               | No (scraping)     |
+
+### MLB The Show
+
+- **The API:** each year's game has its own site (`mlb26.theshow.com`) with documented public APIs under `/apis/docs`: Items, Item, Listings, Player Search, Meta Data, Roster Updates and more. `GET /apis/items.json?type=mlb_card&page=N` returns 25 cards a page; MLB The Show 26 had 146 pages (about 3,650 cards) when checked. No key or sign-in, except for a player's own inventory.
+- **Pictures:** each card has `baked_img` and `baked_img_lg`, the whole finished card as WebP on `cards.theshow.com`, so a card looks as it does in the game.
+- **Data:** name, team, position, overall rating (`ovr`), rarity, series (for example Live), year, and every rating. Enough for search, a set filter (by series) and pools (for example the top Diamonds).
+- **Fit:** almost exactly Magic's pattern: a `games.ts` entry, a card source like `api/magic/`, `cards.theshow.com` in `IMAGE_HOSTS`, and a small local list for search like Magic's `sets.json`, refreshed by the weekly card data run. No key means nothing to hide and no proxy needed beyond the existing one for export. It's portrait like our cards (to check across series), and there are few enough cards that search could match names locally as Pokémon and Magic do.
+- **Yearly reset:** each March brings a new game on a new address (`mlb27.theshow.com`) with new cards. Past years' sites have stayed up (MLB The Show 25's API docs still load), but saved boards would name last year's pictures, so a board could break if an old year's host goes. The page could offer the current year only, or one game page per year.
+- **Terms, the open question:** the API pages state no terms of their own. Their footer links PlayStation's website terms, which give content for personal, non-commercial viewing and forbid publicly showing it, building your own database from it and automated data mining. Read strictly, that covers the API too; but the API is published openly, with docs, for anyone to call. The cards also carry MLB and players' union licenses through Sony, which the footer notes are "used with permission". So, as with CardSight: ask San Diego Studio (or Sony's licensing contact) in writing before launch, and keep a "not affiliated" line in the credits.
+- **Limits:** none stated. Treat it as Scryfall: spaced requests, cached a day, one per thing a person does. Not checked directly: this environment's network refused the API's host, so the fields above come from the docs and one response read through a fetch tool.
+
+### EA SPORTS FC
+
+- EA's FC Community API (July 2026) lets players connect their own EA account to approved sites, which can read that account's Ultimate Team players, formations and tactics. Only FUT.GG, FUTBIN and FUTWIZ are approved, and EA says it's "not accepting requests at this time". It's account data, not a catalog of every card, and has no pictures.
+- The card databases (FUTBIN, FUT.GG, FUTWIZ) have no public API; using them would be scraping, which `CLAUDE.md` rules out.
+- EA's content policy is friendlier than PlayStation's: fan sites may show EA game content, passive ads are fine, and a "not endorsed by or affiliated with EA or its licensors" line is required. But it gives no permission for licensed content (players, clubs, leagues), which is used "at your own risk", and that's most of what a card is.
+
+### Madden NFL
+
+No official API for Ultimate Team items; EA's site publishes player ratings, not cards. The card databases (MUT.GG and others) offer no public API or export. Out, for the same scraping reason. EA's content policy would apply as for FC.
+
+### NBA 2K
+
+Not asked about, but it's the basketball equivalent: no official API for MyTEAM cards was found, only fan databases. Out.
+
+### Compared with real cards
+
+- **Cost:** MLB The Show is free, like Scryfall; real cards cost $15 to $75 a month or more.
+- **Sports:** MLB The Show covers baseball only; the paid real-card APIs cover all three.
+- **Pictures:** The Show's are finished, consistent card art for every card. Real-card pictures depend on the provider's scans, and coverage of parallels is unknown.
+- **Rights:** neither is clear. Real cards have no fan policy at all and the APIs pass the risk on; The Show has an open API but strict site terms. Both call for asking in writing first.
+- **Audience:** a different crowd. Real cards suit collectors (rookie cards, "9 cards that made me"); game cards suit players ranking the best cards to use this season, which is closer to TierBinder's Pokémon and Magic tier lists.
+
 ## Card pictures and rights
 
 This is the biggest risk, and no API makes it go away. (Not legal advice.)
@@ -111,7 +155,7 @@ Rough size: comparable to adding Magic, plus the picture proxy with a key and th
 
 ## Next steps, if wanted
 
-1. Sign up for CardSight's free tier (Alex's call, since it's an account in his name) and check picture coverage for a few players per sport, old and new, base and parallels, and whether picture fetches count as calls.
-2. Ask CardSight in writing whether a free public tier list site may show its pictures, and how long they may be cached.
-3. Decide on three pages or one, and the badges and card backs.
+1. For MLB The Show: ask San Diego Studio whether a free public tier list site may use the items API and card pictures, and check its card shapes across series. If yes, it can be built like Magic, at no cost.
+2. For real cards: sign up for CardSight's free tier (Alex's call, since it's an account in his name) and check picture coverage for a few players per sport, old and new, base and parallels, and whether picture fetches count as calls. Ask CardSight in writing whether a free public tier list site may show its pictures, and how long they may be cached.
+3. Decide on three pages or one for real cards, and the badges and card backs.
 4. Build search for one sport first behind a flag, using uploads (#168) for the rest until it proves itself.
