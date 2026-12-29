@@ -8,10 +8,10 @@ Both kinds are reachable, in different ways. Real sports cards need a paid API: 
 
 1. **Now, for free:** uploaded images (open PR #168) already let anyone put their own sports cards on any board. Nothing more is needed to try the idea.
 2. **Easiest next game: MLB The Show.** Its official API (from the game's own site) lists every Diamond Dynasty card, about 3,650 in MLB The Show 26, with card pictures, much like Scryfall does for Magic. It's baseball only, and its terms are the open question (see "Video game cards" below), so ask the studio before launching it.
-3. **Real cards, when paying is fine:** CardSight AI is the best fit for search. It covers all three sports back to 1933, has a picture endpoint per card, and its plans run $14.95 to $74.95 a month for real traffic, with a free tier to test on. Before building on it, get a free key to check the two things its public docs don't say (how many cards have pictures, and whether each picture counts as a call), and ask CardSight in writing whether a free public site may show its card pictures.
-4. **Football and basketball** have no free route either way: Madden and NBA 2K cards have no API, and FC's is closed to new sites. Those sports wait for the paid real-card route (or uploads).
+3. **Real football cards, free to start:** CardSight AI's free plan is the one free source with pictures (see "Football: free options" below). Its pricing page says card pictures and autocomplete don't count against the plan, so the 750 calls a month go on searches alone: enough for a small football page with cached, deliberate searches, not for a busy one. It covers all three sports back to 1933, and paid plans ($14.95 to $74.95 a month) take over if it grows. Before building, get a free key (an account in Alex's name) to check how many football cards have pictures, and ask CardSight in writing whether a free public site may show them.
+4. **Video game football and basketball** have no route: Madden and NBA 2K cards have no API, and FC's is closed to new sites.
 
-That fits `CLAUDE.md`'s rule to stay on free plans until the tool is solid: MLB The Show could come first at no cost, the paid search can wait for the move to paid plans (Vercel Pro and the rest), and uploads cover the rest until then.
+That fits `CLAUDE.md`'s rule to stay on free plans until the tool is solid: MLB The Show and a small CardSight football page could both start at no cost, paid plans can wait until either outgrows its free limits (along with the move to Vercel Pro), and uploads cover the rest until then.
 
 ## What a source has to give us
 
@@ -51,9 +51,10 @@ To match the other two games, a source needs:
   - We'd need terms of use of our own that restrict use at least as much as theirs (section 3(d)). TierBinder has none today.
   - Card pictures are "Third-Party Materials" (section 9): CardSight doesn't stand behind their copyright and can remove them. Its legal cover excludes them.
   - No training AI on its data or pictures. Not removing copyright or trademark notices.
-- **Unchecked, needs a free key:** how many cards (and parallels) actually have pictures, whether a picture fetch counts as a call, and how long a picture may sit in Vercel's cache.
+- **Not counted:** its pricing page says card picture endpoints and autocomplete don't count toward a plan's calls. Searches, catalog lookups, sets and prices presumably do. The Free plan has no overage: at 750 calls it stops until the next month.
+- **Unchecked, needs a free key:** how many cards (and parallels) actually have pictures, what autocomplete returns (card suggestions or only words), and how long a picture may sit in Vercel's cache.
 
-**What the calls would cost:** if every search and every picture is a call, one 30-card board is roughly 5 searches and 30 pictures, about 35 calls. That's about 20 boards a month for all visitors on Free, 140 on Pro and 850 on Premium. Our proxy's cache helps for cards many people use, but the terms want caches refreshed, and opening a shared board loads its pictures again for each new visitor. If pictures don't count as calls, the numbers get much better. This is the main thing the free key should answer.
+**What the calls would cost:** pictures don't count, so a board costs only its searches: one 30-card board is roughly 5 searches, so Free covers about 150 boards a month for all visitors together, Pro about 1,000 and Premium about 6,000. Opening a shared board costs nothing. Caching each search's results for a day (as Magic's are) stretches that further, since many people search for the same stars.
 
 ### Hobby Card Index (runner-up)
 
@@ -74,6 +75,33 @@ It's simpler to wire up than CardSight (plain picture addresses could go in `IMA
 - **Ximilar:** recognizes a photo of a card (10 credits a card, 1,000 free a month). Useful later for "scan a card to add it", not for search.
 - **JunkWaxData/cardlists:** free MIT-licensed JSON checklists, but baseball only, no pictures and untouched since January 2025.
 - **TheSportsDB:** player and team artwork, not cards. Only relevant if TierBinder ever ranked players rather than cards.
+
+## Football: free options
+
+Alex's follow-up (December 29): there must be some free source, even if it doesn't cover everything, so start with football. Looked again for free tiers, open datasets, checklist sites with exports and free marketplace or grading APIs.
+
+**Answer:** one free source is usable with pictures, CardSight AI's free plan. Everything else free either has no pictures, isn't allowed on a public site, or would mean scraping.
+
+| Source                                  | Football coverage                                                                                     | Pictures                                                                     | Cost and limits                                                                   | Public web app                                                              | Usable                                   |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------- |
+| CardSight AI, Free plan                 | Every era, 1933 on, all makers                                                                        | Yes, per card; not counted against the plan                                  | Free, no card; 750 counted calls a month (searches), 4 a second, stops at the cap | Allowed for end users; needs our own terms of use; pictures at our own risk | **Yes, small scale**                     |
+| My Card Checklist (mycardchecklist.com) | 320 sets, 2019 to 2026, about 430,000 cards (Panini and Topps)                                        | Shows maker pictures, no rights to reuse stated                              | CSV or Excel export, free with an account                                         | Terms unread; data is the makers' own checklists                            | Names only, maybe                        |
+| Makers' own checklists (Panini, Topps)  | Each new release                                                                                      | No                                                                           | Free downloads                                                                    | Facts like names and numbers, not pictures                                  | Names only                               |
+| PSA Public API                          | Any graded card                                                                                       | Not documented                                                               | Free, 100 calls a day, needs a PSA account                                        | Its End User Agreement wasn't readable here                                 | No: looks up one slab by its cert number |
+| eBay Browse API                         | Whatever is listed                                                                                    | Listing photos                                                               | Free, needs an eBay developer account                                             | Only to help people buy on eBay, at most 6 hours old                        | No                                       |
+| The Met's Burdick Collection            | Football cards 1894 to 1959                                                                           | Only public domain ones, and the football cards checked had none to download | Free, no key                                                                      | CC0 for public domain items                                                 | No: too few, too old                     |
+| TCDB (tcdb.com)                         | Huge, every era                                                                                       | Member scans                                                                 | No API or export                                                                  | n/a                                                                         | No (scraping)                            |
+| GitHub and Kaggle                       | Nothing licensed for football found; one personal gist of about 100 hand-picked cards with no license | Some                                                                         | Free                                                                              | No license                                                                  | No                                       |
+| Madden Ultimate Team                    | Game cards                                                                                            | On fan sites only                                                            | No API                                                                            | n/a                                                                         | No                                       |
+
+### How a free football page could work
+
+1. **Search through CardSight's free plan**, with the free autocomplete for suggestions while typing and a counted search only when someone picks or presses Enter. Each search's results are cached for a day (as Magic's are), so popular players cost one call a day, not one per visitor.
+2. **Pictures through our own route** with the key added (`PROXY_ONLY`-style), which costs no calls. Shared boards load free.
+3. **When the month's 750 searches run out**, search says so and suggests uploads (#168) until the 1st. A daily cap of about 25 searches spreads them over the month.
+4. **Optionally, names without pictures** from the makers' checklists or My Card Checklist's export (if its terms allow), to match typed names locally as Pokémon and Magic do, so fewer searches reach CardSight. Pictures would still come from CardSight or uploads.
+
+What this still needs from Alex: a free CardSight account (his name, no card), short terms of use for TierBinder (CardSight requires them), and a yes on the picture-rights risk in "Card pictures and rights".
 
 ## Video game cards
 
@@ -136,12 +164,12 @@ Adding a game is well trodden (`docs/notes/games.md`). For sports cards:
 - **Pages:** three games in `GAMES` (`games.ts`), each with its own folder, address and `storageKey`, as `games.md` requires so boards never mix: for example `/baseball-cards`, `/football-cards` and `/basketball-cards`. They'd share one card source, one search route and one picture route, with the sport fixed per page. One `/sports-cards` page with a sport filter is the other option; three pages match how people search and how the game badge works. Badges need about four letters each (for example BASE, FTBL, BSKT), and Alex would draw three card backs (`design/card-backs/<id>.svg`).
 - **Card source:** a new entry in `gameCards.ts` (`search`, `sets`, `pools`, `halves`, bulk import), much like Magic's, with an `api/sports/` folder beside `api/magic/` holding the client, request spacing (4 a second on Free) and caching. Magic's `scryfall.ts` is the pattern.
 - **Search is different:** Pokémon and Magic match what's typed against a full local list of card names (`planSearch`). CardSight's terms rule out keeping a full copy, so search would ask the API each time, with typos left to its fuzzy search, and each search costs a call. Results are paged, which `loadMore` in `Editor.tsx` already handles for Magic.
-- **Pictures:** the key can't reach the browser, so a picture would load through our server: either the existing `api/image` taught to add the key for CardSight's host only (like `PROXY_ONLY` hosts, which never load straight from the browser), or a new `api/sports/image?id=`. A card would save the picture's CardSight address, as Magic cards save Scryfall's, so share links stay valid. The proxy's cache headers decide how often a picture is paid for again.
+- **Pictures:** the key can't reach the browser, so a picture would load through our server: either the existing `api/image` taught to add the key for CardSight's host only (like `PROXY_ONLY` hosts, which never load straight from the browser), or a new `api/sports/image?id=`. A card would save the picture's CardSight address, as Magic cards save Scryfall's, so share links stay valid. Pictures don't count against CardSight's plans, so caching them is only for speed.
 - **Parallels:** a single player-year can have dozens of parallels (Silver Prizm, refractors numbered /99 and so on). Search would show base cards first and let people pick a parallel, ideally only where it has its own picture.
 - **Sideways cards:** many sports cards are printed landscape, but every card on a board is portrait (100 by 140, `canvas/size.ts`). A landscape picture would need turning, or showing whole inside the card's space, which #168's "Keep original shape" (`fit: 'whole'`) already does for uploads.
 - **Split cards:** nothing found forbids cutting sports cards to their top halves, unlike Scryfall's rule for Magic, but CardSight's terms bar removing copyright notices, so `halves: false` is the cautious start.
 - **Pools and sets:** featured pools (for example rookie cards of a season) would be listed by hand, as Magic's Top Commanders is. A set filter is possible but has tens of thousands of sets across years, so it would need a year picker first.
-- **Abuse protection:** the API routes' existing guard (`vercel.json`) and firewall rule (`launch.md`) cover new routes, which matters more when every call costs money. A daily cap in our own code would stop a runaway bill.
+- **Abuse protection:** the API routes' existing guard (`vercel.json`) and firewall rule (`launch.md`) cover new routes, which matters more when searches are capped or cost money. A daily cap in our own code would stop one visitor using up the month's searches, or a runaway bill on a paid plan.
 
 Rough size: comparable to adding Magic, plus the picture proxy with a key and the parallels picker. Most of the editor needs no change.
 
@@ -149,13 +177,13 @@ Rough size: comparable to adding Magic, plus the picture proxy with a key and th
 
 1. **Cost against the free-plan rule.** Real use needs a paid plan ($14.95 to $74.95 a month on CardSight, $99 and up elsewhere), and Vercel Pro is needed before anything commercial anyway.
 2. **Picture rights.** No fan policy covers sports cards, and the APIs leave the risk with us.
-3. **Calls per board.** If each picture is a call, the free tier lasts about 20 boards a month for everyone together.
+3. **Free-plan ceiling.** At about 5 searches a board, CardSight's free plan covers roughly 150 boards a month for everyone together, then search stops until the next month.
 4. **Picture coverage.** Unknown until tested with a key: parallels and older cards may lack pictures.
 5. **One provider.** CardSight is young; if it stopped, boards would lose their pictures with no fallback like TCGdex's to CardCorpus.
 
 ## Next steps, if wanted
 
 1. For MLB The Show: ask San Diego Studio whether a free public tier list site may use the items API and card pictures, and check its card shapes across series. If yes, it can be built like Magic, at no cost.
-2. For real cards: sign up for CardSight's free tier (Alex's call, since it's an account in his name) and check picture coverage for a few players per sport, old and new, base and parallels, and whether picture fetches count as calls. Ask CardSight in writing whether a free public tier list site may show its pictures, and how long they may be cached.
+2. For football: sign up for CardSight's free plan (Alex's call, since it's an account in his name) and check picture coverage for a range of football cards, old and new, base and parallels, and what autocomplete returns. Ask CardSight in writing whether a free public tier list site may show its pictures, and how long they may be cached. If both check out, build a football page on the free plan as in "How a free football page could work".
 3. Decide on three pages or one for real cards, and the badges and card backs.
 4. Build search for one sport first behind a flag, using uploads (#168) for the rest until it proves itself.
