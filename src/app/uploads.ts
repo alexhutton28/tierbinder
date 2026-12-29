@@ -84,12 +84,23 @@ export async function readImage(file: File) {
 
 export const forgetImage = (img: HTMLImageElement) => URL.revokeObjectURL(img.src);
 
-// WebP where the browser writes it (not Safari), else JPEG, or PNG for a picture that may be
-// see-through (a JPEG would turn that black)
-function encode(canvas: HTMLCanvasElement, clear: boolean) {
+const OPAQUE = 255;
+
+function seeThrough(context: CanvasRenderingContext2D) {
+  const { data } = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+  for (let i = 3; i < data.length; i += 4) if (data[i] < OPAQUE) return true;
+  return false;
+}
+
+// WebP where the browser writes it (not Safari), else JPEG, or PNG for a picture that's
+// partly see-through (a JPEG would turn that black; a PNG photo is many times larger)
+function encode(context: CanvasRenderingContext2D, mayBeClear: boolean) {
+  const { canvas } = context;
   const webp = canvas.toDataURL('image/webp', QUALITY);
   if (webp.startsWith('data:image/webp')) return webp;
-  return clear ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', QUALITY);
+  return mayBeClear && seeThrough(context)
+    ? canvas.toDataURL('image/png')
+    : canvas.toDataURL('image/jpeg', QUALITY);
 }
 
 // Null when the canvas can't be drawn (out of memory, or a picture too large for it)
@@ -121,7 +132,7 @@ export function makeUpload(
     canvas.width,
     canvas.height
   );
-  const url = encode(canvas, clear);
+  const url = encode(context, clear);
   if (!isUploaded(url)) return null;
   return {
     id: newId(),

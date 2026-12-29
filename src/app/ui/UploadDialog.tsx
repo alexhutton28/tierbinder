@@ -24,7 +24,7 @@ import styles from './UploadDialog.module.css';
 
 // A share of the crop's width, per arrow key press
 const KEY_STEP = 0.05;
-const ZOOM_STEP = 0.01;
+const ZOOM_STEP = 0.1;
 
 type Choice = { name: string; crop: Crop; whole: boolean };
 
@@ -34,7 +34,7 @@ const defaults = (file: File): Choice => ({
   whole: false,
 });
 
-// See-through formats are drawn as PNG where the browser can't write WebP (uploads.ts)
+// A JPEG is never see-through, so there's no need to look (uploads.ts)
 const mayBeClear = (file: File) => !/jpe?g$/i.test(file.type);
 
 const make = (img: HTMLImageElement, file: File, choice: Choice) =>
@@ -98,7 +98,8 @@ export default function UploadDialog({
       className={`${styles.dialog} tierbinder-popup`}
       onCancel={(e) => {
         e.preventDefault();
-        onCancel();
+        // Add All is under way: it ends by adding them, which Cancel would leave half done
+        if (!busy) onCancel();
       }}
       onKeyDown={(e) => e.stopPropagation()}
     >
@@ -173,8 +174,9 @@ function Step({
   const size = image && { width: image.naturalWidth, height: image.naturalHeight };
   const setCrop = (crop: Crop) => setChoice((c) => ({ ...c, crop }));
 
+  // From the latest crop, since a drag's moves can come faster than renders
   function pan(dx: number, dy: number) {
-    if (size) setCrop(panCrop(size, choice.crop, dx, dy));
+    if (size) setChoice((c) => ({ ...c, crop: panCrop(size, c.crop, dx, dy) }));
   }
 
   function onPointerMove(e: React.PointerEvent) {
@@ -227,7 +229,8 @@ function Step({
     <div className="flex flex-col gap-4">
       <div
         ref={frameRef}
-        role="img"
+        role="application"
+        aria-roledescription="crop"
         tabIndex={choice.whole ? -1 : 0}
         aria-label={
           choice.whole

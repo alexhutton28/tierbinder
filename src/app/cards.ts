@@ -32,6 +32,12 @@ export function faceOf({ name, set, number, image, fit }: CardFace): CardFace {
   return { name, set, number, image, ...(fit && { fit }) };
 }
 
+// The card with a new top face, none of the old one's kept (an uploaded image's `fit`, a
+// card's set and number)
+export function withTop({ id, kind, split }: CardItem, face: CardFace): CardItem {
+  return { id, kind, ...faceOf(face), ...(split && { split }) };
+}
+
 const isText = (value: unknown): value is string => typeof value === 'string';
 
 export function parseCardFace(value: unknown): CardFace | null {
