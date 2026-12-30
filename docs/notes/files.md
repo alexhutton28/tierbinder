@@ -10,7 +10,7 @@ All paths are in `src/app/`.
 - `games.ts`: each game's address, title and saved boards' key, and each kind of board's address and title under it (`boardPages`). `pokemon-tcg/layout.tsx` holds the editor; `pokemon-tcg/page.tsx` and `pokemon-tcg/[board]/page.tsx` are only the addresses' titles and structured data (`JsonLd.tsx`), as `magic-the-gathering/`'s are. See `games.md`.
 - `gameCards.ts`: what each game does with cards (its search, sets, pools, bulk import, cutting cards in half), by the game's `id`; `magic.ts` is Magic's part of it. See `games.md` and `magic.md`.
 - `newestPool.ts`: Pokémon's newest set's Featured Card Pool, first but for one with `firstOn`, worked out from the card data as the site is built (`pokemon-tcg/layout.tsx`).
-- `pools.ts`: Pokémon's other Featured Card Pools (`FEATURED_POOLS`), their order (`poolsFor`: a pool with `firstOn` leads on that kind of board, as Best Decks 2026 does on a grid), which of a pool's cards aren't on the board yet (`freshItems`) and `poolCard`/`corpusCard`, which name their cards.
+- `pools.ts`: Pokémon's other Featured Card Pools (`FEATURED_POOLS`), their order (`poolsFor`: a pool with `firstOn` leads on that kind of board, as Best Decks of 2026 does on a grid), which of a pool's cards aren't on the board yet (`freshItems`) and `poolCard`/`corpusCard`, which name their cards.
 - `boardText.ts`: the board in words, for screen readers and the arrow keys (`placesOf`, `keyPlaces`, `describeBoard`, `cardNews`).
 - `history.ts`: what undo compares to decide on a step (`cardsAndInk`, `toolsOnly`, `HISTORY_LIMIT`); the history itself is `Editor.tsx`'s.
 - `storage.ts`: `readStored` and `writeStored`, browser storage that may be blocked or full.
