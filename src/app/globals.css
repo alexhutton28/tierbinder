@@ -610,7 +610,7 @@ textarea.tierbinder-field {
 .tierbinder-menu.dropdown {
   --menu-open: var(--duration-dropdown);
 
-  transform-origin: center top;
+  transform-origin: var(--dropdown-origin, center top);
 }
 
 .tierbinder-menu.closing {
