@@ -40,7 +40,7 @@ const splitCard = (top: CardResult, bottom: CardResult): PoolCard => ({ ...top, 
 export const FEATURED_POOLS: Pool[] = [
   {
     // In the order Alex listed them
-    name: 'Best Decks 2026',
+    name: 'Best Decks of 2026',
     firstOn: 'grid',
     cards: [
       poolCard('TWM', '130', 'Dragapult ex', 'sv/sv06/130'),
