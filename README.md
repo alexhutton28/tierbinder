@@ -1,7 +1,7 @@
 # TierBinder
 
 Make TCG tier lists and graphics, and export them as images. Live at
-[tierbinder.big-a.fun](https://tierbinder.big-a.fun).
+[tierbinder.com](https://www.tierbinder.com).
 
 It's built with Next.js, React and Konva, and card data and images come from
 [TCGdex](https://tcgdex.dev), with images it doesn't have yet from

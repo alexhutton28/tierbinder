@@ -11,6 +11,34 @@ const STALLED = 1000;
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+// Calls `place` every frame, starting now, with how far along it is (0 to 1), eased and as
+// time goes (for a fade of its own length). Returns a function that stops it where it is.
+export function runSlide(duration: number, place: (t: number, time: number) => void) {
+  let frame = 0;
+  let timer = 0;
+  const begun = performance.now();
+  const next = () => {
+    frame = requestAnimationFrame(step);
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      cancelAnimationFrame(frame);
+      place(1, 1);
+    }, STALLED);
+  };
+  const step = (now: number) => {
+    const t = Math.min(1, Math.max(0, (now - begun) / duration));
+    place(easeOut(t), t);
+    if (t < 1) next();
+    else clearTimeout(timer);
+  };
+  place(0, 0);
+  next();
+  return () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
+}
+
 // Between two spots. A card changing rows goes from one end of the tray to the other, so it
 // fades out and in rather than crossing every other card. Dealing one row into two, which
 // changes the size, moves them all together.
@@ -78,28 +106,5 @@ export function slideCards(
     place(1);
     return;
   }
-
-  let frame = 0;
-  let timer = 0;
-  const begun = performance.now();
-  slide.stop = () => {
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
-  };
-  const next = () => {
-    frame = requestAnimationFrame(step);
-    clearTimeout(timer);
-    timer = window.setTimeout(() => {
-      cancelAnimationFrame(frame);
-      place(1);
-    }, STALLED);
-  };
-  const step = (now: number) => {
-    const t = Math.min(1, Math.max(0, (now - begun) / duration));
-    place(easeOut(t));
-    if (t < 1) next();
-    else clearTimeout(timer);
-  };
-  place(0);
-  next();
+  slide.stop = runSlide(duration, place);
 }

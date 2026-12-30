@@ -18,7 +18,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(DEPLOY_URL),
   ...pageMetadata(SITE_NAME, SITE_DESCRIPTION, '/'),
   applicationName: SITE_NAME,
-  robots: INDEXED ? { index: true, follow: true } : { index: false, follow: false },
+  // Search engines may show the share image large in results
+  robots: INDEXED
+    ? { index: true, follow: true, 'max-image-preview': 'large' }
+    : { index: false, follow: false },
 };
 
 // `cover` lets the page draw under the iOS status bar

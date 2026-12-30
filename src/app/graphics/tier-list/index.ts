@@ -7,6 +7,7 @@ import {
   defaultTierList,
   defaultTierStyle,
   dropTarget,
+  heldTarget,
   nudgeCard,
   importCards,
   moveCard,
@@ -62,9 +63,9 @@ const tierList: GraphicType<TierList> = {
     moveCard(list, id, tier, list.tiers[tier].items.filter((i) => i.id !== id).length),
   nudgeCard: (list, id, direction) => nudgeCard(list, id, direction),
   addBeside,
-  // Before the first card whose center is to its right
-  dropCard: (list, item, point) => {
-    const target = dropTarget(list, '', point.x, point.y);
+  // From the sidebar, before the first card whose center is to its right
+  dropCard: (list, item, point, held) => {
+    const target = (held ? heldTarget : dropTarget)(list, '', point.x, point.y);
     return insertCard(list, item, target.tierIndex, target.index);
   },
   ungroupedImport: 'tray',

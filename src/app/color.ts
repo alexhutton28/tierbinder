@@ -38,3 +38,11 @@ export function darkReadsBetter(color: string, dark: string) {
   const background = luminance(hex);
   return contrast(background, luminance(dark)) > contrast(background, 1);
 }
+
+// What a color not yet picked is drawn in
+export const inkOn = (background: string) =>
+  darkReadsBetter(background, PETREL_950) ? PETREL_950 : PETREL_50;
+
+// A place waiting for a card, in the ink that reads on the board: a grid's empty slot, and
+// where a card held over a tier list would go
+export const EMPTY_SLOT_OPACITY = 0.12;

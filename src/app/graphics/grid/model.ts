@@ -1,12 +1,5 @@
 import { newId, parseCardItem, type CardItem } from '../../cards';
-import {
-  PETREL_50,
-  PETREL_850,
-  PETREL_900,
-  PETREL_950,
-  darkReadsBetter,
-  parseColor,
-} from '../../color';
+import { PETREL_850, PETREL_900, parseColor } from '../../color';
 import type { Direction } from '../../canvas/keyboard';
 import {
   BOARD_HEIGHT,
@@ -144,10 +137,6 @@ const EVEN_SHRINK = 0.9;
 const CARD_RATIO = CARD_HEIGHT / CARD_WIDTH;
 
 export const shownTitle = (grid: Grid) => (grid.showTitle ? grid.title.trim() : '');
-
-// What a color not yet picked is drawn in
-export const inkOn = (background: string) =>
-  darkReadsBetter(background, PETREL_950) ? PETREL_950 : PETREL_50;
 
 export type SlotBox = {
   x: number;

@@ -1,5 +1,5 @@
 import type Konva from 'konva';
-import type { Graphic } from '../graphics';
+import { typeOf, type Graphic } from '../graphics';
 import { BOARD_HEIGHT, CARD_WIDTH, boardWidth, exportScale, exportSize } from './size';
 import { imageTrayHeight, layoutImageTray } from './tray';
 
@@ -24,6 +24,10 @@ export function drawExport(stage: Konva.Stage, graphic: Graphic, includeTray: bo
   };
   try {
     set(stage, { x: 0, scaleX: 1, scaleY: 1 });
+    // Cards parted around a dragged one, or still sliding into place
+    for (const { item, x, y } of typeOf(graphic.kind).layout(graphic)) {
+      set(stage.findOne(`#${item.id}`), { x, y });
+    }
     if (includeTray) {
       const tray = stage.findOne<Konva.Group>('.tray');
       set(tray, { x: 0, y: BOARD_HEIGHT });
