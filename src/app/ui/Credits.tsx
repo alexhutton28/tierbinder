@@ -119,7 +119,9 @@ export default function Credits({ game }: { game: GameId }) {
                 <a href="https://edhrec.com/commanders" target="_blank" rel="noopener noreferrer">
                   EDHREC<span className="sr-only"> (opens in a new tab)</span>
                 </a>
-                &apos;s most played commanders of the past two years, as of December 2026.
+                &apos;s most played commanders of the past two years. Game Changers is the 40 cards
+                EDHREC ranks most played from Wizards of the Coast&apos;s Commander list of that
+                name. Both are as of December 2026.
               </p>
             ) : (
               <p>

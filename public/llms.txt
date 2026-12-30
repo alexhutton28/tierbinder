@@ -21,7 +21,7 @@ TierBinder covers the Pokémon Trading Card Game (TCG) and Magic: The Gathering,
 ## Features
 
 - Card search: find cards by name, forgiving typos and accents, or by set code and number (such as TWM 130), and filter the results by set.
-- Featured card pools: add a ready-made group of cards to the card tray in one go, such as Best Decks 2026 or Mega Evolution Cards for Pokémon, or Top Commanders for Magic, or list the newest set's cards in the search.
+- Featured card pools: add a ready-made group of cards to the card tray in one go, such as Best Decks of 2026 or Mega Evolution Cards for Pokémon, or Top Commanders or Game Changers for Magic, or list the newest set's cards in the search.
 - Bulk import: paste a deck list, one card per line with an optional count, set code and number, and group cards under `#` lines (one per tier, for example).
 - Card tray: an optional holding area under the board for cards not placed yet.
 - Split cards (Pokémon only): two cards in one spot, showing the top half of each, one above the other.
