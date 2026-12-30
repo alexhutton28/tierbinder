@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.82 · December 28, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.82 · December 30, 2026 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
