@@ -535,7 +535,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const [resultFlyout, setResultFlyout] = React.useState(false);
   const { shown: shownFlyout, closing: flyoutClosing } = useLinger(resultFlyout || null);
   // Measured from layout sizes (offsetWidth and the like), since the menu and flyout open
-  // stretching from a scale
+  // scaled down
   React.useLayoutEffect(() => {
     const menu = resultMenuRef.current;
     if (!menu || !shownResultMenu) return;
@@ -620,8 +620,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const moveRowRef = React.useRef<HTMLButtonElement>(null);
   // Set further down, where the board's size is
   const [shiftedMenu, setShiftedMenu] = React.useState<{ key: string; left: number } | null>(null);
-  // Measured from layout sizes, from the board's box, since the menu opens stretching from
-  // a scale. The flyout's own offset includes its gap.
+  // Measured from layout sizes, from the board's box, since the menu opens scaled down.
+  // The flyout's own offset includes its gap.
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;
     const row = moveRowRef.current;
@@ -657,8 +657,8 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     // Placed again when the menu moves while it's open (its rows changing width)
   }, [moveFlyout, wide, shiftedMenu?.left]);
   // Under b8 the board's foot can be near the middle of the window, and a menu reaching
-  // past the page would scroll it. Measured from layout sizes, since it opens stretching
-  // from a scale.
+  // past the page would scroll it. Measured from layout sizes, since it opens scaled
+  // down.
   const [raisedMenu, setRaisedMenu] = React.useState<{ key: string; top: number } | null>(null);
   React.useLayoutEffect(() => {
     const menu = cardMenuRef.current;

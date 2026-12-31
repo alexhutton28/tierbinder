@@ -282,20 +282,20 @@ function Step({
         />
       </label>
 
-      {!choice.whole && (
-        <label className="tierbinder-prop">
-          <span className="tierbinder-prop-label">Zoom</span>
-          <input
-            type="range"
-            min={1}
-            max={MAX_ZOOM}
-            step={ZOOM_STEP}
-            value={choice.crop.zoom}
-            disabled={!image}
-            onChange={(e) => setCrop({ ...choice.crop, zoom: Number(e.target.value) })}
-          />
-        </label>
-      )}
+      {/* Kept in place while the shape is kept, so the toggle moves nothing under it (the
+      design system's no layout shift) */}
+      <label className="tierbinder-prop">
+        <span className="tierbinder-prop-label">Zoom</span>
+        <input
+          type="range"
+          min={1}
+          max={MAX_ZOOM}
+          step={ZOOM_STEP}
+          value={choice.crop.zoom}
+          disabled={!image || choice.whole}
+          onChange={(e) => setCrop({ ...choice.crop, zoom: Number(e.target.value) })}
+        />
+      </label>
 
       <Toggle checked={choice.whole} onChange={(whole) => setChoice((c) => ({ ...c, whole }))}>
         Keep original shape

@@ -5,15 +5,15 @@ const newest: Pool = { name: 'Newest', filter: 'NEW', cards: [] };
 const names = (pools: Pool[]) => pools.map((pool) => pool.name);
 
 describe('the featured pools', () => {
-  it('lead with Best Decks 2026 on a grid, and the newest set elsewhere', () => {
+  it('lead with Best Decks of 2026 on a grid, and the newest set elsewhere', () => {
     expect(names(poolsFor('grid', newest))).toEqual([
-      'Best Decks 2026',
+      'Best Decks of 2026',
       'Newest',
       'Mega Evolution Cards',
     ]);
     expect(names(poolsFor('tier-list', newest))).toEqual([
       'Newest',
-      'Best Decks 2026',
+      'Best Decks of 2026',
       'Mega Evolution Cards',
     ]);
   });

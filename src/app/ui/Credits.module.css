@@ -93,10 +93,13 @@
   width: var(--anchor-width);
   padding: var(--spacing-3);
   color: var(--tb-muted);
+  text-align-last: auto;
 }
 
-/* Outranks .tierbinder-popup's overflow: hidden */
+/* Outranks .tierbinder-popup's overflow: hidden, and .tierbinder-anchored's min-width: on a
+   phone the line is as wide as the window, and would push the popup past its edge */
 .credits .popup {
+  min-width: 0;
   overflow-y: auto;
 }
 

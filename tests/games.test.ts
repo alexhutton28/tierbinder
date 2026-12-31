@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import nextConfig from '../next.config';
 import { GRAPHIC_TYPES } from '../src/app/graphics';
+import { MAX_TRAY_CARDS } from '../src/app/canvas/tray';
 import { newDoc, showing } from '../src/app/document';
 import { gameCards } from '../src/app/gameCards';
 import {
@@ -67,9 +68,16 @@ describe('game pages', () => {
   it('gives each game its own sets and pools', () => {
     const [pokemon, magic] = [POKEMON, MAGIC].map((game) => gameCards(game.id));
     const names = (pools: { name: string }[]) => pools.map((pool) => pool.name);
-    expect(names(magic.pools)).toEqual(['Top Commanders']);
+    expect(names(magic.pools)).toEqual(['Top Commanders', 'Game Changers']);
     expect(names(pokemon.pools)).not.toContain('Top Commanders');
-    expect(magic.pools[0].cards).toHaveLength(20);
+    expect(magic.pools.map((pool) => pool.cards.length)).toEqual([20, 40]);
+    for (const { cards } of magic.pools) {
+      expect(cards.length).toBeLessThanOrEqual(MAX_TRAY_CARDS);
+      expect(new Set(cards.map((card) => card.name)).size).toBe(cards.length);
+      // The set list has no digital-only sets, whose prints the search can't find
+      const listed = new Set(magic.sets.map((set) => set.code));
+      expect(cards.filter((card) => !listed.has(card.set))).toEqual([]);
+    }
     expect(magic.sets.find((s) => s.code === 'LEA')?.name).toBe('Limited Edition Alpha');
     expect(magic.sets).not.toBe(pokemon.sets);
   });

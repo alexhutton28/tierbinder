@@ -32,11 +32,12 @@
 
 /* Its right edge under the badge's */
 .list {
+  --dropdown-origin: right top;
+
   left: max(
     var(--edge),
     var(--anchor-left, 0px) + var(--anchor-width, 0px) - var(--anchor-popup-width, 0px)
   );
-  transform-origin: right top;
 }
 
 .option {

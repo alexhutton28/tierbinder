@@ -596,7 +596,7 @@ textarea.tierbinder-field {
    closed from the keyboard (data-input on <html>, ui/modality.ts), it shows and goes at
    once: motion would only make the shortcut feel slow. */
 .tierbinder-menu {
-  --menu-folded: scaleX(0.2);
+  --menu-folded: scale(0.9);
   --menu-open: var(--duration-menu);
 
   transform-origin: left center;
@@ -611,10 +611,9 @@ textarea.tierbinder-field {
 }
 
 .tierbinder-menu.dropdown {
-  --menu-folded: scaleY(0.2);
   --menu-open: var(--duration-dropdown);
 
-  transform-origin: center top;
+  transform-origin: var(--dropdown-origin, center top);
 }
 
 .tierbinder-menu.closing {
