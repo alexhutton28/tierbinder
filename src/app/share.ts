@@ -3,8 +3,11 @@
 // characters for a small board and a few thousand for a full one.
 
 import { parseGraphic } from './document';
+import type { CardItem } from './cards';
 import type { GameId } from './games';
 import { typeOf, type Graphic } from './graphics';
+import { isUploaded } from './imageHosts';
+import { mapEveryCard } from './splits';
 
 const HASH_KEY = 'board';
 // So a later format can still read today's links
@@ -53,9 +56,29 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   return out;
 }
 
+const isUploadedCard = (item: CardItem) =>
+  isUploaded(item.image) || (item.split !== undefined && isUploaded(item.split.image));
+
+// How many of the board's cards, card tray included, are someone's own images
+export function uploadedCards(graphic: Graphic) {
+  const items = [
+    ...typeOf(graphic.kind)
+      .layout(graphic)
+      .map((p) => p.item),
+    ...graphic.tray.items,
+  ];
+  return items.filter(isUploadedCard).length;
+}
+
+// The board without them, for a share link
+export const withoutUploads = (graphic: Graphic) =>
+  mapEveryCard(graphic, (item) => (isUploadedCard(item) ? null : item));
+
+// Without uploaded images (uploads.ts): they stay on the device they were added on
 export async function shareLink(graphic: Graphic, game: GameId = 'pokemon') {
+  const shared = withoutUploads(graphic);
   // Parsing gives ids and cards' `kind` back
-  const board = game === 'pokemon' ? graphic : { ...graphic, game };
+  const board = game === 'pokemon' ? shared : { ...shared, game };
   const json = JSON.stringify(board, (key, value) =>
     key === 'id' || (key === 'kind' && value === 'card') ? undefined : value
   );
@@ -84,7 +107,9 @@ export async function readShareHash(
     const bytes = await pipe(fromBase64Url(data), new DecompressionStream('deflate-raw'));
     const board = JSON.parse(new TextDecoder().decode(bytes));
     if ((board?.game ?? 'pokemon') !== game) return null;
-    const graphic = parseGraphic(board);
+    const parsed = parseGraphic(board);
+    // shareLink never puts one in, so a link that has one was made by hand
+    const graphic = parsed && withoutUploads(parsed);
     if (!graphic) return null;
     return sharedCards(graphic) <= MAX_SHARED_CARDS ? graphic : null;
   } catch {

@@ -26,6 +26,7 @@ import {
   resultKey,
   toFace,
   toItem,
+  withTop,
   type CardFace,
   type CardItem,
   type CardResult,
@@ -71,7 +72,15 @@ import {
 import { freshItems, loadableCards, type Pool } from './pools';
 import { useStableHandlers } from './canvas/stableHandlers';
 import { warmCards } from './canvas/warmCards';
-import { MAX_SHARED_CARDS, isShareHash, readShareHash, shareLink, sharedCards } from './share';
+import {
+  MAX_SHARED_CARDS,
+  isShareHash,
+  readShareHash,
+  shareLink,
+  sharedCards,
+  uploadedCards,
+  withoutUploads,
+} from './share';
 import { readStored, writeStored } from './storage';
 import { gameCards } from './gameCards';
 import { DEFAULT_SEARCH, sortDirection as sortLabel, type SearchOptions } from './searchOptions';
@@ -102,6 +111,7 @@ import { useTooltips } from './ui/tooltip';
 import { launchFlights, wholeOnScreen } from './ui/flights';
 import { titleCase, cardCount } from './text';
 import Bindey from './ui/Bindey';
+import UploadDialog from './ui/UploadDialog';
 import GameSwitcher from './ui/GameSwitcher';
 import { Logo, LOGO_HEIGHT, LOGO_MARK_WIDTH } from './ui/Logo';
 
@@ -132,6 +142,10 @@ const TRAY_HINT_KEY = 'tierbinder-tray-hint-seen';
 function withTray(g: Graphic, tray: Tray | { error: string }): Placed<Graphic> {
   return 'error' in tray ? tray : ({ ...g, tray: { ...tray, enabled: true } } as Graphic);
 }
+
+// For comparing boards' styles: uploaded images' data would be most of the text, every render
+const withoutImages = (g: Graphic) =>
+  JSON.stringify(g, (key, value) => (key === 'image' ? undefined : value));
 
 const removedMessage = (n: number) => `Removed ${cardCount(n)} From the Card Tray`;
 
@@ -488,6 +502,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   const [tool, setTool] = React.useState(DEFAULT_TOOL);
   const traySectionRef = React.useRef<HTMLDivElement>(null);
   const importRef = React.useRef<HTMLDivElement>(null);
+  const uploadInputRef = React.useRef<HTMLInputElement>(null);
+  const uploadButtonRef = React.useRef<HTMLButtonElement>(null);
+  // The files picked to upload, while the upload dialog shows them
+  const [uploading, setUploading] = React.useState<File[] | null>(null);
   // The ids each pool added last, so clicking it again takes back exactly those
   const [poolAdds, setPoolAdds] = React.useState<Record<string, string[]>>({});
   const [tab, setTab] = React.useState<Tab>('add');
@@ -1413,12 +1431,22 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     boardBoxRef.current?.focus({ preventScroll: true });
   };
 
+  // Links leave uploaded images out (share.ts), which the person sharing should know
+  function noteUploadsLeftOut() {
+    const count = uploadedCards(graphic);
+    if (count)
+      showToast(
+        `The Link Leaves Out ${count === 1 ? 'Your Uploaded Image' : `Your ${count} Uploaded Images`}`
+      );
+  }
+
   // A link too big to open isn't made
   function copyLink() {
-    if (sharedCards(graphic) > MAX_SHARED_CARDS) {
+    if (sharedCards(withoutUploads(graphic)) > MAX_SHARED_CARDS) {
       showToast(`Too Many Cards to Share (${MAX_SHARED_CARDS} at Most)`);
       return;
     }
+    noteUploadsLeftOut();
     whileWorking('link', async () => {
       try {
         await writeLink(shareLink(graphic, game.id));
@@ -1489,10 +1517,11 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     });
 
   function shareBoardLink() {
-    if (sharedCards(graphic) > MAX_SHARED_CARDS) {
+    if (sharedCards(withoutUploads(graphic)) > MAX_SHARED_CARDS) {
       showToast(`Too Many Cards to Share (${MAX_SHARED_CARDS} at Most)`);
       return;
     }
+    noteUploadsLeftOut();
     shareThrough('link', async () => {
       return { url: await shareLink(graphic, game.id) };
     });
@@ -1718,7 +1747,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   // short.
   const hasContents = type.hasContents(graphic);
   const trayCards = trayShown ? graphic.tray.items.length : 0;
-  const styled = JSON.stringify(type.restyle(graphic)) !== JSON.stringify(graphic);
+  const styled = withoutImages(type.restyle(graphic)) !== withoutImages(graphic);
   const boardClears: ClearChoice[] = [
     ...(hasContents ? [{ label: 'Clear Board', onSelect: clearBoard }] : []),
     ...(trayCards ? [{ label: 'Clear Card Tray', onSelect: clearTray }] : []),
@@ -2576,7 +2605,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     }
     if (dropped) {
       const face = toFace(dropped.card);
-      if (label === 'Replace top half') updateCard(id, (i) => ({ ...i, ...face }));
+      if (label === 'Replace top half') updateCard(id, (i) => withTop(i, face));
       if (label === 'Replace bottom half' || label === 'Add as split card') {
         updateCard(id, (i) => ({ ...i, split: face }));
       }
@@ -2589,7 +2618,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     if (label === 'Replace top half') startPicking(id, 'top');
     if (label === 'Make split card' || label === 'Replace bottom half') startPicking(id, 'bottom');
     if (label === 'Swap halves') {
-      updateCard(id, (i) => (i.split ? { ...i, ...i.split, split: faceOf(i) } : i));
+      updateCard(id, (i) => (i.split ? withTop({ ...i, split: faceOf(i) }, i.split) : i));
     }
     if (label === 'Unsplit') applyPlaced(separateCard(graphic, id));
   }
@@ -2761,6 +2790,49 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     riseInPool(added.map((item) => item.id));
   }
 
+  // Flushed, so the dialog has gone and focus can leave it: back to Upload Images, or the
+  // board when there's none
+  function closeUpload() {
+    flushSync(() => setUploading(null));
+    (uploadButtonRef.current ?? boardBoxRef.current)?.focus({ preventScroll: true });
+  }
+
+  // Uploaded images go to the end of the card tray, as a pool's cards do
+  function addUploads(items: CardItem[], failed: string[]) {
+    closeUpload();
+    if (splitPicker) setPicking(null);
+    const placed = importTrayCards(graphic.tray, items);
+    const added = items.slice(0, placed.tray.items.length - graphic.tray.items.length);
+    const next = { ...graphic, tray: placed.tray };
+    // Images are kept in the board itself, so they can fill this device's storage, after
+    // which nothing on the board would save. Saved first (as autosave would) to find out,
+    // unless saving had already stopped working.
+    const saved =
+      !added.length ||
+      saveFailed.current ||
+      writeStored(
+        'localStorage',
+        game.storageKey,
+        JSON.stringify({ ...doc, graphics: { ...doc.graphics, [doc.kind]: next } })
+      );
+    if (!saved) {
+      showToast('Not Enough Room on This Device for These Images');
+      return;
+    }
+    if (added.length) setGraphic(() => next);
+    const message = [
+      ...(added.length
+        ? [`Added ${added.length} ${added.length === 1 ? 'Image' : 'Images'} to the Card Tray`]
+        : []),
+      ...(failed.length
+        ? [`Couldn't Read ${failed.length === 1 ? failed[0] : `${failed.length} Images`}`]
+        : []),
+      ...placed.errors,
+    ].join('\n');
+    if (message) showToast(message, { undo: added.length > 0 });
+    if (added.length) riseInPool(added.map((item) => item.id));
+  }
+
   const poolsInTray = usePoolsInTray(
     source.pools,
     poolAdds,
@@ -2819,7 +2891,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     if (picking && pickingCard) {
       const face = toFace(card);
       updateCard(picking.id, (i) =>
-        picking.part === 'top' ? { ...i, ...face } : { ...i, split: face }
+        picking.part === 'top' ? withTop(i, face) : { ...i, split: face }
       );
       setPicking(null);
       return;
@@ -3462,6 +3534,16 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   {!searchShown && (
                     <div className="flex flex-col gap-3">
                       <h3 className="tierbinder-heading">Advanced</h3>
+                      {/* Not designed yet: see docs/notes/uploads.md */}
+                      <Button
+                        ref={uploadButtonRef}
+                        variant="tertiary"
+                        className="self-start"
+                        disabled={busy}
+                        onClick={() => uploadInputRef.current?.click()}
+                      >
+                        Upload Images
+                      </Button>
                       <div className="flex flex-col">
                         <Button
                           id="bulk-import-label"
@@ -4127,6 +4209,23 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
           )}
         </dialog>
 
+        {/* Outside the Advanced section, which a search starting while the picker is open
+        would take away with it */}
+        <input
+          ref={uploadInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            // So picking the same file again still opens it
+            e.target.value = '';
+            if (files.length) setUploading(files);
+          }}
+        />
+        {uploading && <UploadDialog files={uploading} onDone={addUploads} onCancel={closeUpload} />}
+
         {shownView && (
           <div
             ref={viewerRef}
@@ -4163,6 +4262,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                   draggable={false}
                   className={styles.viewCard}
                   style={{
+                    // An uploaded image kept in its own shape shows whole, as on the board
+                    ...(face.fit === 'whole' &&
+                      ({ objectFit: 'contain', boxShadow: 'none' } as const)),
                     borderRadius: `${(CARD_CORNER_RADIUS / CARD_WIDTH) * 100}% / ${(CARD_CORNER_RADIUS / CARD_HEIGHT) * 100}%`,
                   }}
                 />

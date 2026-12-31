@@ -186,6 +186,9 @@ body {
   /* Chosen by eye */
   --tb-dialog-width: 352px;
 
+  /* The upload dialog's card-shaped crop; a placeholder until it's designed */
+  --tb-upload-frame: 200px;
+
   /* Off the spacing scale on purpose, picked by eye between its 16px and 32px: it's for
      this one job, so reach for a step of the scale elsewhere rather than reusing it */
   --tb-section-gap: 24px;

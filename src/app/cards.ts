@@ -1,6 +1,6 @@
 import { compactName, isJapanese } from './cardNames';
 import type { ImportCard, ImportLine } from './importText';
-import { isImageHost, isProxyOnly } from './imageHosts';
+import { isImageHost, isProxyOnly, isUploaded } from './imageHosts';
 import { DEFAULT_SEARCH, toParams, type SearchOptions } from './searchOptions';
 import { PREVIEW_CODES } from './sets';
 
@@ -8,8 +8,11 @@ export type CardFace = {
   name: string;
   set?: string;
   number?: string;
-  // On its source host (loadImage)
+  // On its source host (loadImage), or an image someone uploaded (uploads.ts)
   image: string;
+  // Drawn whole inside the card's box rather than cropped to fill it: an uploaded image
+  // kept in its own shape
+  fit?: 'whole';
 };
 
 export type CardItem = CardFace & {
@@ -25,8 +28,14 @@ export function cardLabel(item: CardItem) {
   return item.split ? `split card: ${face(item)} over ${face(item.split)}` : face(item);
 }
 
-export function faceOf({ name, set, number, image }: CardFace): CardFace {
-  return { name, set, number, image };
+export function faceOf({ name, set, number, image, fit }: CardFace): CardFace {
+  return { name, set, number, image, ...(fit && { fit }) };
+}
+
+// The card with a new top face, none of the old one's kept (an uploaded image's `fit`, a
+// card's set and number)
+export function withTop({ id, kind, split }: CardItem, face: CardFace): CardItem {
+  return { id, kind, ...faceOf(face), ...(split && { split }) };
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string';
@@ -39,6 +48,7 @@ export function parseCardFace(value: unknown): CardFace | null {
     ...(isText(face.set) && { set: face.set }),
     ...(isText(face.number) && { number: face.number }),
     image: face.image,
+    ...(face.fit === 'whole' && { fit: 'whole' as const }),
   };
 }
 
@@ -201,6 +211,7 @@ const firstSrc = (url: string) => (isProxyOnly(url) ? proxied(url) : url);
 
 // Undefined for an address that's not on a card host: it won't be loaded
 export function imageSrc(url: string) {
+  if (isUploaded(url)) return url;
   return loadedFrom.get(url) ?? (isImageHost(url) ? firstSrc(url) : undefined);
 }
 
@@ -242,7 +253,11 @@ export function loadImage(url: string) {
   let image = images.get(url);
   if (!image) {
     image = (
-      isImageHost(url) ? load(firstSrc(url)) : Promise.reject(new Error(`Not a card host: ${url}`))
+      isUploaded(url)
+        ? load(url)
+        : isImageHost(url)
+          ? load(firstSrc(url))
+          : Promise.reject(new Error(`Not a card host: ${url}`))
     )
       .catch((e) => (isImageHost(url) ? load(proxied(url)) : Promise.reject(e)))
       .then((img) => {
