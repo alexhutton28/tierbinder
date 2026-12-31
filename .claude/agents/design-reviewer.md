@@ -17,6 +17,8 @@ Judge the changes on:
 - **The system:** colors through tokens and roles, never raw hex; spacing on the custom scale; radii, type sizes and weights as specified; motion on the named durations and easings, with `prefers-reduced-motion` handled; no magic numbers (fixed sizes named once).
 - **Consistency:** similar things look and behave alike (popups, menus, buttons, icons, empty and loading states); spacing and alignment line up with neighbours.
 - **Clarity:** labels and messages are plain and specific; states are visible (hover, focus, open, selected, disabled, loading, empty, error).
+- **No layout shift:** nothing that appears, loads or changes moves what someone is reading or about to press.
+- **What could be deleted:** words that repeat their heading, a second control that does the same thing, a heading over one item. Name what you'd cut, even when nothing is wrong with it.
 - **Every screen:** phones (touch targets, the keyboard, narrow widths), wide windows, keyboard use and screen readers.
 - **The doc itself:** places where `hutton-design-system.md` no longer describes what's built.
 
