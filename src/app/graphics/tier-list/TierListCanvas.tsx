@@ -79,9 +79,12 @@ export default React.memo(function TierListCanvas({
           if (e.evt.button === 0) pickTier(e);
         }}
         onTap={pickTier}
-        // The first click picked the tier. A label's double click is its own (onEdit).
+        // The first click or tap picked the tier. A label's double click is its own (onEdit).
         onDblClick={(e) => {
           if (e.evt.button === 0 && e.target.hasName('background')) onFindCards();
+        }}
+        onDblTap={(e) => {
+          if (e.target.hasName('background')) onFindCards();
         }}
       >
         <Rect name="background" width={width} height={BOARD_HEIGHT} fill={list.background} />

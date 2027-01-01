@@ -2788,10 +2788,12 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     showToast(removedMessage(ids.length), { undo: true });
   }
 
-  // Flushed, so the field can take focus. Not on touch screens: a double tap there would
-  // unfold a folded sidebar and bring up the keyboard over the board.
+  // Flushed, so the field can take focus. On touch screens the field isn't focused, since
+  // the keyboard would come up over the board, and in presentation mode a double tap leaves
+  // the sidebar folded.
   function findCards() {
-    if (matchMedia('(pointer: coarse)').matches) return;
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && presenting) return;
     const pick = lastPick.current;
     if (pick && releaseAt.current - pick.at <= Konva.dblClickWindow) return;
     flushSync(() => {
@@ -2799,7 +2801,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       setSidebarHidden(false);
       setSidebarFolded(false);
     });
-    searchInputRef.current?.focus();
+    if (!touch) searchInputRef.current?.focus();
   }
 
   // The pools close with it, so focus goes to the search field rather than being lost (not
