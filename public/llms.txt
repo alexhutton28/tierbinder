@@ -26,7 +26,7 @@ TierBinder covers the Pokémon Trading Card Game (TCG) and Magic: The Gathering,
 - Card tray: an optional holding area under the board for cards not placed yet.
 - Split cards (Pokémon only): two cards in one spot, showing the top half of each, one above the other.
 - Board shapes: Wide (16:9), Square (1:1), Portrait (4:5), Tall (3:4) and Story (9:16), each sized for where it's posted.
-- Export: save the board as a PNG image at its shape's size, copy it, or share it from a phone.
+- Export: save the board as a PNG image at its shape's size, copy it, or share it from a phone, with an optional Made in TierBinder bar at its foot.
 - Share links: a board link carries the whole board (up to 400 cards) inside the link itself, so nothing is uploaded or stored on a server.
 - Saving: boards autosave in the browser, one of each kind for each game, with undo.
 

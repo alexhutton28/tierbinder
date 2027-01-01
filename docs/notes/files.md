@@ -15,6 +15,7 @@ All paths are in `src/app/`.
 - `history.ts`: what undo compares to decide on a step (`cardsAndInk`, `toolsOnly`, `HISTORY_LIMIT`); the history itself is `Editor.tsx`'s.
 - `storage.ts`: `readStored` and `writeStored`, browser storage that may be blocked or full.
 - `canvas/exportImage.ts`: `drawExport`, the board's image at its export size; `Editor.tsx`'s `renderBlob` waits for the card images and calls it.
+- `canvas/madeInBar.ts`: the optional Made in TierBinder bar at an image's foot: loading its logo and fonts (`loadMadeInBar`), and drawing it (`drawMadeInBar`).
 - `ui/SearchResults.tsx`: the search results' tiles, their paging, dragging, long press and image retries. Each tile is memoized too, so dragging a result or loading another page doesn't re-render the tiles already there. Its styles are in `Editor.module.css`.
 - `ui/FeaturedPools.tsx`: the Featured Card Pools' buttons and their image retries. `Editor.tsx` adds and takes back their cards (`addPool`, `removePool`) and keeps which images failed, since those cards aren't added.
 - `ui/useLinger.ts`: `useLinger`, what keeps a menu's (or View's) last value on screen while it folds closed.

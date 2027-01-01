@@ -1,5 +1,6 @@
 import type Konva from 'konva';
 import { typeOf, type Graphic } from '../graphics';
+import { MADE_IN_BAR_HEIGHT, drawMadeInBar, type MadeInBar } from './madeInBar';
 import { BOARD_HEIGHT, CARD_WIDTH, boardWidth, exportScale, exportSize } from './size';
 import { imageTrayHeight, layoutImageTray } from './tray';
 
@@ -7,12 +8,19 @@ import { imageTrayHeight, layoutImageTray } from './tray';
 // is still 1080
 const EXPORT_MARGIN = 0.5;
 
-// The nodes on screen are moved for the image and put back. Konva draws as toBlob is
+// The nodes on screen are moved for the image and put back. Konva draws as toCanvas is
 // called, so that's done before the screen next draws.
-export function drawExport(stage: Konva.Stage, graphic: Graphic, includeTray: boolean) {
+export function drawExport(
+  stage: Konva.Stage,
+  graphic: Graphic,
+  includeTray: boolean,
+  // Null for none
+  madeInBar: MadeInBar | null
+) {
   const width = boardWidth(graphic.shape);
   const tallTray = includeTray ? imageTrayHeight(graphic.tray.items.length, width) : 0;
-  const size = exportSize(graphic.shape, BOARD_HEIGHT + tallTray);
+  const barTop = BOARD_HEIGHT + tallTray;
+  const size = exportSize(graphic.shape, barTop + (madeInBar ? MADE_IN_BAR_HEIGHT : 0));
   const editorOnly = stage.find('.editor');
   editorOnly.forEach((node) => node.hide());
   const restore: (() => void)[] = [];
@@ -52,13 +60,17 @@ export function drawExport(stage: Konva.Stage, graphic: Graphic, includeTray: bo
       }
     }
     const pixelRatio = exportScale(graphic.shape);
-    return stage.toBlob({
+    const canvas = stage.toCanvas({
       pixelRatio,
       x: 0,
       y: 0,
       width: (size.width + EXPORT_MARGIN) / pixelRatio,
       height: (size.height + EXPORT_MARGIN) / pixelRatio,
-    }) as Promise<Blob>;
+    });
+    if (madeInBar) drawMadeInBar(canvas, madeInBar, barTop, pixelRatio);
+    return new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No image'))), 'image/png')
+    );
   } finally {
     editorOnly.forEach((node) => node.show());
     restore.reverse().forEach((put) => put());
