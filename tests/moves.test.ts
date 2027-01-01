@@ -14,7 +14,15 @@ import {
 } from '../src/app/canvas/tray';
 import { typeOf } from '../src/app/graphics';
 import * as canvas from '../src/app/graphics/blank/model';
-import { CARD_WIDTH, SHAPES, boardWidth } from '../src/app/canvas/size';
+import { MADE_IN_BAR_HEIGHT } from '../src/app/canvas/madeInBar';
+import {
+  BOARD_HEIGHT,
+  CARD_WIDTH,
+  SHAPES,
+  boardWidth,
+  exportScale,
+  exportSize,
+} from '../src/app/canvas/size';
 import {
   CARDS_PADDING,
   LABEL_WIDTHS,
@@ -244,6 +252,17 @@ describe('blank canvas', () => {
     const [a, b] = [card('a'), card('b')].reduce(canvas.addCard, canvasWith()).items;
     expect(b.y).toBe(a.y);
     expect(b.x).toBeGreaterThanOrEqual(a.x + 100);
+  });
+});
+
+describe('made in TierBinder bar', () => {
+  it('adds its height to the image, and only its height', () => {
+    for (const { id, exportWidth, exportHeight } of SHAPES) {
+      expect(exportSize(id)).toEqual({ width: exportWidth, height: exportHeight });
+      const { width, height } = exportSize(id, BOARD_HEIGHT + MADE_IN_BAR_HEIGHT);
+      expect(width).toBe(exportWidth);
+      expect(height - exportHeight).toBe(Math.floor(MADE_IN_BAR_HEIGHT * exportScale(id)));
+    }
   });
 });
 

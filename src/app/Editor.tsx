@@ -35,6 +35,7 @@ import { CardBackContext } from './canvas/cardBack';
 import CardTray from './canvas/CardTray';
 import { outlineRings } from './canvas/outline';
 import { drawExport } from './canvas/exportImage';
+import { loadMadeInBar } from './canvas/madeInBar';
 import { ARROWS, nextCard, type Direction } from './canvas/keyboard';
 import { riseIn } from './canvas/rise';
 import {
@@ -343,6 +344,7 @@ const SEARCH_DELAY = 300;
 const SCROLL_WAIT = 800;
 
 const RESULT_SIZE_KEY = 'tierbinder-result-size';
+const MADE_IN_BAR_KEY = 'tierbinder-made-in-bar';
 
 export default function Editor({ game, newestPool }: { game: Game; newestPool: Pool | null }) {
   const source = gameCards(game.id);
@@ -993,6 +995,13 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   }, [shownMenu, boardRoom]);
   const trayTop = BOARD_HEIGHT + TRAY_GAP / (scale || 1);
   const [includeTray, setIncludeTray] = React.useState(false);
+  // Kept on the device, not in the board, so a shared board doesn't bring it along
+  const [includeBar, setIncludeBar] = React.useState(
+    () => readStored('localStorage', MADE_IN_BAR_KEY) === '1'
+  );
+  React.useEffect(() => {
+    writeStored('localStorage', MADE_IN_BAR_KEY, includeBar ? '1' : '0');
+  }, [includeBar]);
   // Desktops may have a share sheet too, but a file is what's expected there. Neither
   // changes during a visit.
   const [shareSheet] = React.useState(canShareImages);
@@ -1437,6 +1446,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
     kind: 'share' | 'link';
     graphic: Graphic;
     tray: boolean;
+    bar: boolean;
     data: ShareData;
   } | null>(null);
   function shareThrough(kind: 'share' | 'link', make: () => Promise<ShareData | null>) {
@@ -1445,16 +1455,16 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
       kept &&
       kept.kind === kind &&
       kept.graphic === graphic &&
-      // The link holds the card tray either way; only the image follows Include Card Tray
-      // in Export
-      (kind === 'link' || kept.tray === exportTray)
+      // Only the image follows the Image section's toggles; the link holds the card tray
+      // either way
+      (kind === 'link' || (kept.tray === exportTray && kept.bar === includeBar))
         ? kept.data
         : null;
     whileWorking(kind, async () => {
       // Nothing is awaited before sharing a ready one, so it's in the tap itself
       const data = ready ?? (await make());
       if (!data) return false;
-      readyShare.current = { kind, graphic, tray: exportTray, data };
+      readyShare.current = { kind, graphic, tray: exportTray, bar: includeBar, data };
       // Not awaited: WebKit's share promise sometimes never settles, which would leave
       // every button waiting on it
       navigator
@@ -1476,7 +1486,7 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
   // arrives would keep the stand-in font
   React.useEffect(() => {
     readyShare.current = null;
-  }, [graphic, fontFamily]);
+  }, [graphic, fontFamily, interfaceFont]);
 
   const shareImage = () =>
     shareThrough('share', async () => {
@@ -2926,9 +2936,10 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
         .map(loadImage)
     );
     await document.fonts.ready;
+    const bar = includeBar ? await loadMadeInBar(interfaceFont) : null;
     // Let React draw the cards whose images just finished loading
     await new Promise((resolve) => setTimeout(resolve, 100));
-    return drawExport(stage, graphic, exportTray);
+    return drawExport(stage, graphic, exportTray, bar);
   }
 
   const exportPng = () =>
@@ -3665,6 +3676,9 @@ export default function Editor({ game, newestPool }: { game: Game; newestPool: P
                         Include Card Tray in Export
                       </Toggle>
                     )}
+                    <Toggle checked={includeBar} onChange={setIncludeBar}>
+                      Made in TierBinder Bar
+                    </Toggle>
                   </div>
                   <div className="flex flex-col gap-3">
                     <HeadingInfo heading="Share Board" label="About sharing the board">

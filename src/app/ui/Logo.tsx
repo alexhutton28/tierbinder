@@ -2,7 +2,7 @@ import Image from 'next/image';
 import styles from './Logo.module.css';
 
 // Its viewBox is 56×66 around the binder
-const BINDER_SRC = '/bindey/bindey.svg';
+export const BINDER_SRC = '/bindey/bindey.svg';
 export const LOGO_HEIGHT = 25;
 export const LOGO_MARK_WIDTH = (56 * LOGO_HEIGHT) / 66;
 
