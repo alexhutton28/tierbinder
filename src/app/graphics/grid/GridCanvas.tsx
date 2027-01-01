@@ -68,11 +68,14 @@ export default React.memo(function GridCanvas({
         if (!e.target.findAncestor('.card') && slotUnder(e) < 0) onSelect(null);
         pickSlot(e);
       }}
-      // The first click picked the slot. A label's double click is its own (onEdit).
+      // The first click or tap picked the slot. A label's double click is its own (onEdit).
       onDblClick={(e) => {
         if (e.evt.button === 0 && e.target.hasName('background') && slotUnder(e) >= 0) {
           onFindCards();
         }
+      }}
+      onDblTap={(e) => {
+        if (e.target.hasName('background') && slotUnder(e) >= 0) onFindCards();
       }}
     >
       <Rect name="background" width={width} height={BOARD_HEIGHT} fill={grid.background} />

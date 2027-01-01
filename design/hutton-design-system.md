@@ -7,7 +7,7 @@
 
 This system records the tool as it is today. Where the code differs, it is tracked in issues and changes when that work is done: existing code is not rewritten to match.
 
-**Version 1.83 · December 30, 2026 · Design owner: Alex Hutton · Size: small**
+**Version 1.84 · January 1, 2027 · Design owner: Alex Hutton · Size: small**
 
 ## 1. Rule tiers
 
@@ -398,6 +398,7 @@ Places where the token rules do not apply. Keep raw values in named constants, m
 
 ## 15. Changelog
 
+- **January 1, 2027 · v1.84:** Double-tapping a tier's empty space or a grid slot opens Add Cards, as double-clicking does, with that tier or slot picked to add to. On touch screens the search isn't focused, so the keyboard stays down, and in presentation mode a double tap does nothing. The card tray still takes a double click only.
 - **December 30, 2026 · v1.83:** Two principles added: no layout shift, and critique it, then delete more. Menus, dropdowns and the popups like them grow open from 90% of their size and shrink back to it, in place of stretching one way from 20%, which squashed their words (picked from a comparison of 20%, 90% and 95%).
 - **December 30, 2026 · v1.82:** Magic has a third featured pool, Game Changers: the 40 most played cards on Commander's list of that name. Best Decks 2026 is now Best Decks of 2026.
 - **December 28, 2026 · v1.81:** While a card is dragged over a tier list, the others part around a faint slot where it would go, and it glides in when it's let go (see Motion). Picked from an easing gap, a springy one, a line, and four strengths of indicator: the line was too harsh.
